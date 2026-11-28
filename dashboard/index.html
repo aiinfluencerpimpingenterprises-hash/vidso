@@ -7089,8 +7089,10 @@ function afterAuthReady(opts = {}) {
     try { consumeYoutubeQuery() } catch (_) {}
     return
   }
-  document.documentElement.classList.remove('needs-gate', 'needs-paywall', 'needs-onboarding', 'needs-setup')
-  closePaywall()
+  // Plans opened from the setup (while the account check was still running) stay open.
+  const plansOpen = funnelLocked() && setupScreenOpen() && document.body.classList.contains('paywalled')
+  document.documentElement.classList.remove('needs-gate', 'needs-onboarding', 'needs-setup')
+  if (!plansOpen) { document.documentElement.classList.remove('needs-paywall'); closePaywall() }
   if (obIsSignupSession() && !_obDoneThisSession) startManagerSetup()
   else if (opts.restoreRoute !== false) restorePanelFromHash()
   maybeStartUiTour()
@@ -9414,12 +9416,15 @@ window.openPaywall = (opts = {}) => {
   if (!paywallOn() && !opts.force) { closePaywall(); return }
   if (_paywallOpening) return
   if (!opts.force && hasActivePlan()) { closePaywall(); return }
-  if (introPending()) return
+  // The sign-up setup holds back the automatic paywall, not one asked for there ("Create video", a longer
+  // length, Plans): "Create video" is what finishes the setup, so holding it back left a dead button.
+  if (introPending() && !(opts.force && setupScreenOpen())) return
   const modal = document.getElementById('paywall-modal')
   if (!modal) return
   _paywallOpening = true
   window.closeAccountSettings?.()
-  window.closeOnboarding?.()
+  // Only when the old survey is open: closing it also clears the sign-up flag the channel setup still needs.
+  if (!document.getElementById('onboarding-modal')?.classList.contains('hidden')) window.closeOnboarding?.()
   window.closeUiTour?.()
   setPaywallCycle(_paywallCycle)
   setPaywallStatus('', null)
@@ -9496,7 +9501,7 @@ document.addEventListener('visibilitychange', () => {
 window.requireActivePlan = (opts = {}) => {
   if (!paywallOn()) return true
   if (hasActivePlan()) return true
-  if (introPending()) return false
+  if (introPending() && !setupScreenOpen()) return false
   openPaywall({ force: true, reason: opts.reason || 'plan_required' })
   return false
 }
