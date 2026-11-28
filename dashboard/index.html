@@ -130,7 +130,7 @@
   // app immediately; unpaid users should see onboarding or the paywall, not a
   // blank #0B0B0C frame while /user/me runs.
   // New signups land in the app: the Manager runs the channel setup in the Agents chat.
-  if (needOb) document.documentElement.classList.add('needs-setup')
+  if (needOb) document.documentElement.classList.add('needs-setup', 'setup-run')
   // The channel setup at /create is free; the paywall waits for "Create video".
   // Plan not known yet (new device, cleared storage): a plain cover until the account check answers, not the paywall.
   else if (!paid && !/^\/create\/?$/.test(location.pathname)) document.documentElement.classList.add('needs-gate')
@@ -308,6 +308,9 @@ body{background:var(--bg);color:var(--ink);font-family:'Inter',-apple-system,Bli
 /* The Editor fills the screen exactly: no page scroll under it. */
 html:has(#panel-edit.active) .content{padding-bottom:10px!important;overflow:hidden}
 html:has(#panel-create.active .cc-banner) #app-chrome{position:absolute;top:0;left:0;right:0;z-index:60}
+/* First-run channel setup after sign-up: the setup alone, no sidebar until it is done or skipped. */
+html.setup-run #app-side,html.setup-run #nav-hamburger{display:none!important}
+html.setup-run:root{--side-w:0px}
 html:has(#panel-create.active .cc-banner) .app-topnav{background:transparent!important}
 html.nav-scrolled:has(#panel-create.active .cc-banner) .app-topnav{background:rgba(11,11,12,.86)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 html:has(#panel-create.active .cc-banner) .content{padding-top:calc(var(--app-chrome-h,64px) + 28px)}
@@ -7173,6 +7176,13 @@ async function checkAuth() {
   }
   if (!getToken()) { showModal(); return }
   revealOnboardingNow()
+  // A sign-up: open the channel setup now. The account check (with its Whop lookup for unpaid
+  // accounts) can take 10-15s, and the setup needs nothing from it.
+  // (revealOnboardingNow above may already have set a stand-in user from the token.)
+  if (obIsSignupSession() && !_obDoneThisSession) {
+    if (!currentUser) currentUser = userStubFromToken()
+    if (currentUser) { document.documentElement.classList.remove('needs-gate', 'needs-paywall'); startManagerSetup() }
+  }
   const applyMe = async () => {
     currentUser = await api.user.me()
   }
@@ -7858,6 +7868,7 @@ function obMarkSeen() {
 }
 function obFinishStep() {
   _obDoneThisSession = true
+  document.documentElement.classList.remove('setup-run')
   obMarkSeen()
   obClearNeedFlag() // setup is done: a reload must not start it again
 }
@@ -8171,7 +8182,12 @@ window.finishOnboarding = (dest) => {
 }
 
 /** First run: open the Agents chat and let the Manager set up the channel. */
+let _setupShown = false
 function startManagerSetup() {
+  // Already opened early (before the account check finished): leave it as the user has it.
+  if (_setupShown && document.getElementById('panel-create')?.classList.contains('active')) return
+  _setupShown = true
+  document.documentElement.classList.add('setup-run')
   try { switchPanel('agents', document.getElementById('nav-agents'), { allowLocked: true }) } catch (_) {}
   // Not forced: an account that already finished (or skipped) setup goes straight to the app.
   // Already set up: straight on to the app, and the paywall for an account with no plan.
