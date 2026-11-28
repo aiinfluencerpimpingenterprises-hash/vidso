@@ -10914,7 +10914,10 @@ async function fvThumbAgent(opts = {}) {
   if (fvState.thumbBusy) return
   // No video in this chat (or its script failed): a thumbnail can still be made on its own, from
   // the topic in the request ("a thumbnail for a video on memecoins") or the last one asked for.
-  let script = fvState.script
+  // A video made on the server hands in its own script, topic and a drawn scene.
+  const fromServer = !opts.script && !fvState.script && fvState.serverRun?.data?.script && fvState.extrasFor === fvState.serverRun.id ? fvState.serverRun.data : null
+  let script = opts.script || fvState.script || fromServer?.script || null
+  if (fromServer && !opts.topic) opts = { ...opts, topic: fromServer.topic || '', sceneImage: opts.sceneImage || (fromServer.scenes?.images || [])[0] || '' }
   const alone = !script
   if (alone) {
     const t = fvThumbTopicFrom(note) || fvThumbTopicFrom(opts.request) || fvState.thumbTopic || ''
@@ -10925,7 +10928,7 @@ async function fvThumbAgent(opts = {}) {
   fvState.thumbBusy = true
   const epoch = fvState.runEpoch || 0
   const stale = () => (fvState.runEpoch || 0) !== epoch
-  const topic = alone ? script.topic : (document.getElementById('fv-topic')?.value || script.topic || '')
+  const topic = opts.topic || (alone ? script.topic : (document.getElementById('fv-topic')?.value || script.topic || ''))
   const title = script.title || topic
   const refs = (Array.isArray(opts.refs) ? opts.refs : []).filter((u) => /^https?:/.test(String(u || ''))).slice(0, 3)
   // A change to the thumbnail we already have edits that image (same style, same layout);
@@ -10963,7 +10966,7 @@ async function fvThumbAgent(opts = {}) {
       const planned = await planThumbnail({ title, topic, hook: openingOf(script, 2), artStyle, recipe, avoid: opts.next && prev ? prev.subject : '', note })
       const concept = planned?.concept || fallbackConcept({ title, recipeKey: recipe })
       fvState.lastThumbConcept = concept
-      const scene = (fvState.sceneProject?.scenes || []).find((x) => x.image && /^https?:/.test(x.image))
+      const scene = opts.sceneImage ? { image: opts.sceneImage } : (fvState.sceneProject?.scenes || []).find((x) => x.image && /^https?:/.test(x.image))
       const styleRef = art ? styleSample(art.id) : ''
       // A video picked with "Make one like this": its thumbnail leads the references, for its design.
       const likeThumb = /^https?:/.test(String(vis.look?.thumb || '')) ? vis.look.thumb : ''
@@ -11204,14 +11207,15 @@ window.fvAgentsState = () => {
     busyScript: r.status === 'running' && ['script', 'expand', 'hook'].includes(r.stage),
     topic: r.topic || local.topic,
     script: r.script || null,
-    thumb: null,
+    // Thumbnail and description are made in this tab for the server's video (fvServerRunExtras).
+    thumb: fvState.extrasFor === r.id && fvState.thumb ? { ...fvState.thumb } : null,
     media: r.media ? { duration: r.media.duration, clips: 0, voiceover: r.media.voiceover } : null,
     renderUrl: r.videoUrl || '',
     stage: r.status === 'done' ? 'done' : r.stage,
     startedAt: r.startedAt || 0,
     madeIn: r.finishedAt && r.startedAt ? fvClock((r.finishedAt - r.startedAt) / 1000) : '',
     scenes: r.scenes || null,
-    publish: null,
+    publish: fvState.extrasFor === r.id ? fvState.publish || null : null,
   }
 }
 function fvLocalAgentsState() {
@@ -11298,10 +11302,47 @@ function fvServerRunSettings(topic, { channel } = {}) {
   }
 }
 function fvServerRunActive() { return fvState.serverRun?.data?.status === 'running' }
+// A server-made video's thumbnail and YouTube description: made in this tab by the same agents as
+// in-tab videos, as soon as the script and title exist, and remembered per run so a reload keeps them.
+// If the tab was closed meanwhile they are made when it next sees the run.
+const FV_RUN_META_KEY = 'tubeops_run_meta'
+function fvRunMetaAll() { try { return JSON.parse(localStorage.getItem(FV_RUN_META_KEY) || '{}') || {} } catch (_) { return {} } }
+function fvSaveRunMeta(id, patch) {
+  try {
+    const all = fvRunMetaAll()
+    all[id] = { ...(all[id] || {}), ...patch, at: Date.now() }
+    const keep = Object.entries(all).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 20)
+    localStorage.setItem(FV_RUN_META_KEY, JSON.stringify(Object.fromEntries(keep)))
+  } catch (_) {}
+}
+function fvServerRunExtras(run) {
+  if (!run?.id || !run.script?.title || run.status === 'error' || run.status === 'cancelled') return
+  const past = ['media', 'scenes_plan', 'scenes_draw', 'compose', 'render', 'save', 'done']
+  if (run.status !== 'done' && !past.includes(run.stage)) return
+  if (fvState.extrasFor === run.id) return
+  fvState.extrasFor = run.id
+  const meta = fvRunMetaAll()[run.id] || {}
+  fvState.thumb = meta.thumb?.url ? meta.thumb : null
+  fvState.publish = meta.publish?.description ? meta.publish : null
+  const ask = { script: run.script, topic: run.topic || run.script.topic || '' }
+  if (!fvState.thumb) {
+    const sceneImage = (run.scenes?.images || []).find((u) => /^https?:/.test(String(u || ''))) || ''
+    Promise.resolve(fvThumbAgent({ ...ask, sceneImage })).then(() => {
+      if (fvState.extrasFor === run.id && fvState.thumb?.url) fvSaveRunMeta(run.id, { thumb: { url: fvState.thumb.url, style: fvState.thumb.style || '', styleId: fvState.thumb.styleId || '', title: fvState.thumb.title || '' } })
+    }).catch(() => {})
+  }
+  if (!fvState.publish) {
+    Promise.resolve(fvPublishAgent(ask)).then(() => {
+      if (fvState.extrasFor === run.id && fvState.publish?.description) fvSaveRunMeta(run.id, { publish: fvState.publish })
+    }).catch(() => {})
+  }
+  fvAgentsChanged()
+}
 function fvAttachServerRun(run) {
   if (!run?.id) return
   fvState.serverRun = { id: run.id, data: run }
   try { localStorage.setItem(FV_SERVER_RUN_KEY, run.id) } catch (_) {}
+  fvServerRunExtras(run)
   fvAgentsChanged()
   if (fvServerPoll) clearInterval(fvServerPoll)
   if (run.status !== 'running') return
@@ -11313,6 +11354,7 @@ function fvAttachServerRun(run) {
       const out = await api.runs.get(run.id)
       if (!out?.run || fvState.serverRun?.id !== run.id) return
       fvState.serverRun.data = out.run
+      fvServerRunExtras(out.run)
       // Server runs: learn the narrator's pace once the narration exists (once per run).
       try {
         const r = out.run
@@ -11530,8 +11572,9 @@ window.fvPublishPreview = () => {
   const ch = buildChapters(s.sections || [], Number(fvState.media?.duration) || 0)
   return { description: fvState.publish?.description || '', tags: fvState.publish?.tags || [], chapters: ch, busy: !!fvState.publishBusy, error: fvState.publish?.error || '', full: fvPublishDescription() }
 }
-async function fvPublishAgent() {
-  const s = fvState.script
+async function fvPublishAgent(opts = {}) {
+  const run = fvState.serverRun?.data
+  const s = opts.script || fvState.script || (run?.script && fvState.extrasFor === fvState.serverRun?.id ? run.script : null)
   if (!s || fvState.publishBusy) return
   fvState.publishBusy = true
   fvState.publish = null
@@ -11542,7 +11585,7 @@ async function fvPublishAgent() {
   try {
     const out = await publishMeta({
       title: s.title || '',
-      topic: document.getElementById('fv-topic')?.value || s.topic || '',
+      topic: opts.topic || document.getElementById('fv-topic')?.value || s.topic || '',
       script: String(s.full_script || (s.sections || []).map((x) => x.text).join('\n\n')).slice(0, 6000),
       niche: window.vidsoNiche || '',
     })
