@@ -58,7 +58,13 @@ async function refreshSessionOnce() {
       } catch (e) {
         const latest = getRefreshToken()
         if (latest && latest !== rt) return true // rotated by another tab meanwhile
-        if (isInvalidRefreshError(e, e?.status)) e.code = e.code || 'refresh_invalid'
+        if (isInvalidRefreshError(e, e?.status)) {
+          e.code = e.code || 'refresh_invalid'
+          // The sign-in is gone for good: sign out here and let the page send the user to /login,
+          // instead of carrying on with "?" and "–" where the account should be.
+          try { clearSession() } catch (_) {}
+          try { window.dispatchEvent(new CustomEvent('tubeops:signed-out')) } catch (_) {}
+        }
         throw e
       }
     }
@@ -291,6 +297,11 @@ function planReady(me, expectedTier) {
   return got === want
 }
 
+/** The creator who referred this visitor (lib/referral.js), or ''. */
+function referralName() {
+  try { return String(window.TubeOpsRef?.get?.() || '').replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 40) } catch (_) { return '' }
+}
+
 function checkoutUrl(tier, interval, opts = {}) {
   const email = String(opts.email || emailFromToken() || '').trim()
   if (!email || !email.includes('@')) return ''
@@ -311,6 +322,9 @@ function checkoutUrl(tier, interval, opts = {}) {
   }
   u.searchParams.set('metadata[email]', email)
   if (tier) u.searchParams.set('metadata[tier]', String(tier))
+  // Creator referral: Whop credits its affiliate with this username (`a`), and the purchase keeps the name.
+  const ref = referralName()
+  if (ref) { u.searchParams.set('a', ref); u.searchParams.set('metadata[ref]', ref) }
   return u.toString()
 }
 
@@ -326,6 +340,7 @@ async function recordCheckoutIntent(opts = {}) {
       tier: opts.tier || '',
       cycle: opts.cycle || '',
       origin: opts.origin || appOrigin(),
+      ref: referralName(),
       fbp: opts.fbp || '',
       fbc: opts.fbc || '',
       test_event_code: opts.testEventCode || opts.test_event_code || '',
@@ -377,6 +392,9 @@ function syncProblem(sync) {
   if (s.reason === 'need_checkout') {
     return 'Start checkout from this signed-in account first. Apple Hide My Email is a different address than your TubeOps login.'
   }
+  if (s.reason === 'inconclusive') {
+    return 'We could not find your payment in Whop yet. Email support@tubeops.pro with your Whop receipt and we will unlock it right away.'
+  }
   if (s.reason === 'membership_taken') {
     return 'That payment is already attached to another TubeOps account. Sign in there, or contact support.'
   }
@@ -393,12 +411,20 @@ async function waitForProvisioned({ expectedTier, timeoutMs = 120000, intervalMs
   const started = Date.now()
   let last = null
   let force = true
+  let syncedAt = 0
+  let lastSync = null
   while (Date.now() - started < timeoutMs) {
     try {
       last = withCompedPlan(await req('GET', '/api/user/me'))
       if (!planIsActive(last)) {
-        last = mergeSync(last, await billingSync({ force, paidEmail }))
-        force = false
+        // The account check every tick, the deep Whop lookup only every 15s: a lookup per tick
+        // (about 48 in two minutes) risks Whop rate-limiting every buyer at once.
+        if (force || Date.now() - syncedAt >= 15000) {
+          lastSync = await billingSync({ force, paidEmail })
+          syncedAt = Date.now()
+          force = false
+        }
+        if (lastSync) last = mergeSync(last, lastSync)
       }
       if (typeof onTick === 'function') onTick(last)
       const active = planIsActive(last)

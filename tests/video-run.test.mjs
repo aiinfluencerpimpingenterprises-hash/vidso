@@ -105,3 +105,16 @@ test('a short narration is only re-recorded once', async () => {
   assert.equal(run.status, 'done', run.error)
   assert.equal(io.calls.filter((c) => c === 'gate POST /api/faceless/media').length, 2)
 })
+
+test('a re-recorded narration names the short recording so its credits go back', async () => {
+  const bodies = []
+  const io = fakeIo({ narration: [80, 180] })
+  const call = io.call.bind(io)
+  io.call = async (base, method, path, body) => { if (path === '/api/faceless/media') bodies.push(body); return call(base, method, path, body) }
+  const run = newRun({ id: 'run6', settings: SETTINGS, now: io.now() })
+  for (let i = 0; i < 80 && run.status === 'running'; i++) await advanceRun(run, io)
+  assert.equal(run.status, 'done', run.error)
+  assert.equal(bodies.length, 2)
+  assert.equal(bodies[0].replaces, undefined)
+  assert.deepEqual(bodies[1].replaces, ['m1'])
+})

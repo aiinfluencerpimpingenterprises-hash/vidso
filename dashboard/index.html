@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
+<script src="/lib/referral.js"></script>
 <script>!function(w,d,s,u,n,a,b){if(w[n])return;a=w[n]={q:[],t:+new Date,s:[],o:u,track:function(){a.q.push([+new Date].concat([].slice.call(arguments)))},setScope:function(){a.s=[].slice.call(arguments).filter(function(x){return typeof x==="string"});a.q.push([+new Date,"setScope"].concat(a.s))},scope:function(){var c=[].slice.call(arguments);return{track:function(){a.q.push([+new Date].concat([].slice.call(arguments)).concat([{__scope:c}]))}}}};b=d.createElement(s);b.async=1;b.src=u+"/s.js";d.getElementsByTagName(s)[0].parentNode.insertBefore(b,d.getElementsByTagName(s)[0])}(window,document,"script","https://t.whop.tw","whop");whop.setScope("biz_1rGZhPBGkczqgF");whop.track("page");</script>
 <title>TubeOps · Dashboard</title>
 <script>
@@ -7185,6 +7186,14 @@ async function checkAuth() {
       if (!currentUser) { showModal(); return }
     }
   }
+  // Back from a checkout made in this tab: the page the user paid from, not Whop's fixed return page.
+  if (billingReturnPending()) {
+    try {
+      const back = String(sessionStorage.getItem('vidso_checkout_return') || '')
+      sessionStorage.removeItem('vidso_checkout_return')
+      if (/^\/[a-z]/i.test(back) && !back.startsWith('//') && !back.includes('://') && !/^\/(login|signup)\b/.test(back)) history.replaceState(null, '', back.split('?')[0] + '?billing=success')
+    } catch (_) {}
+  }
   afterAuthReady({ restoreRoute: true })
   if (billingReturnPending()) {
     clearBillingReturn()
@@ -7213,6 +7222,13 @@ function meUnavailableStub() {
   return stub
 }
 
+// The sign-in died while the app was open (api.js refreshSessionOnce): go to /login, once.
+let _signedOutSent = false
+window.addEventListener('tubeops:signed-out', () => {
+  if (_signedOutSent || uiPreviewMode()) return
+  _signedOutSent = true
+  showModal()
+})
 function showModal() {
   if (uiPreviewMode()) { enterUiPreview(); return }
   persistPlanActive(false)
@@ -9223,7 +9239,11 @@ async function watchForPurchase(opts = {}) {
     document.documentElement.classList.add('needs-paywall')
     document.documentElement.classList.remove('needs-gate')
     const problem = api.billing.syncProblem()
-    setPaywallStatus(problem || 'Payment is not attached to this account yet. Contact support if you already paid.', 'err')
+    // Only someone who paid (a checkout from here, back from Whop, an email typed in, or "I already paid")
+    // hears that the payment isn't attached; everyone else just sees the plans.
+    const expectingPayment = !!(tier || opts.fromWhop || paidEmail || opts.manual)
+    if (expectingPayment) setPaywallStatus(problem || 'Payment is not attached to this account yet. Contact support if you already paid.', 'err')
+    else setPaywallStatus('', null)
     return false
   }).catch((e) => {
     _planPoll = null
@@ -9254,7 +9274,9 @@ window.startCheckout = async (tier) => {
   window._fvCheckout = { tier, at: Date.now() }
   // Open the tab while the click still counts as a user gesture. Safari (and
   // Chrome after ~5s) blocks a window.open that waits on the session request.
-  const tab = window.open('', '_blank')
+  // Instagram, TikTok and Facebook's own browsers "open" a tab that never shows: check out in this one.
+  const inApp = /Instagram|FBAN|FBAV|BytedanceWebview|musical_ly|TikTok|Line\//i.test(navigator.userAgent || '')
+  const tab = inApp ? null : window.open('', '_blank')
   trackInitiateCheckout(tier, _paywallCycle, { userId: currentUser?.id || currentUser?.user_id, email })
   setPaywallStatus('Opening checkout…', 'loading')
   const started = await api.billing.recordCheckoutIntent({ tier, cycle: _paywallCycle, ...pixelClickIds() }).catch(() => null)
@@ -9268,7 +9290,8 @@ window.startCheckout = async (tier) => {
     return
   }
   if (!tab || tab.closed) {
-    // Blocked anyway: check out in this tab. Whop returns to ?billing=success.
+    // Blocked anyway: check out in this tab. Whop returns to ?billing=success, and this page comes back.
+    try { sessionStorage.setItem('vidso_checkout_return', location.pathname + location.search) } catch (_) {}
     window.location.assign(url)
     return
   }
@@ -9286,14 +9309,14 @@ window.__paywallPricing = mountPricing(document.getElementById('paywall-plans'),
   onCta: (tier) => window.startCheckout(tier),
 })
 
-window.refreshPlanStatus = () => watchForPurchase({ timeoutMs: 45000 })
+window.refreshPlanStatus = () => watchForPurchase({ timeoutMs: 45000, manual: true })
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return
   const m = document.getElementById('paywall-modal')
-  if (m && !m.classList.contains('hidden') && m.classList.contains('is-member')) closePaywall()
+  if (m && !m.classList.contains('hidden') && (m.classList.contains('is-member') || m.classList.contains('is-closable'))) closePaywall()
 })
 document.getElementById('paywall-modal')?.addEventListener('click', (e) => {
-  if (e.target.id === 'paywall-modal' && e.currentTarget.classList.contains('is-member')) closePaywall()
+  if (e.target.id === 'paywall-modal' && (e.currentTarget.classList.contains('is-member') || e.currentTarget.classList.contains('is-closable'))) closePaywall()
 })
 
 /** The plan picked on the landing page before sign-up: open on its billing cycle with it ready to buy. */
@@ -9332,7 +9355,10 @@ function paywallForMember() {
     ? (q?.credits != null ? `${Number(q.credits).toLocaleString('en-US')} credits left this month, about ${q.minutes} min of video. Switch plans any time.` : 'Switch plans any time.')
     : 'Pick a plan to start making videos with your agents.')
   modal.classList.toggle('is-member', member)
-  const x = document.getElementById('paywall-x'); if (x) x.hidden = !member
+  // Members, and anyone on the free channel setup (/create), can close it.
+  const closable = member || setupScreenOpen()
+  modal.classList.toggle('is-closable', closable)
+  const x = document.getElementById('paywall-x'); if (x) x.hidden = !closable
   modal.querySelectorAll('.paywall-plan').forEach((card) => {
     const on = member && card.getAttribute('data-plan') === tier
     card.classList.toggle('is-current', on)
@@ -9421,6 +9447,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return
   const modal = document.getElementById('paywall-modal')
   if (!modal || modal.classList.contains('hidden')) return
+  // Back from the Whop tab: check for the payment. Nobody started a checkout: nothing to check.
+  if (!pendingCheckoutTier()) return
   watchForPurchase()
 })
 
@@ -12817,7 +12845,7 @@ function fvVideoCreditEstimate(seconds) {
   return estimateVideoCredits({ seconds, pace: vis.pace, mode: vis.mode, character: !!vis.characterUrl }).total
 }
 
-async function fvStartOneMediaJob(chunk, extras, voiceOpts, voiceId, label, first = false, onJob) {
+async function fvStartOneMediaJob(chunk, extras, voiceOpts, voiceId, label, first = false, onJob, replaces = []) {
   try { await ensureFreshToken() } catch (_) {}
   const { jobId } = await api.faceless.startMedia({
     script: {
@@ -12839,6 +12867,8 @@ async function fvStartOneMediaJob(chunk, extras, voiceOpts, voiceId, label, firs
     ...voiceOpts,
     scene_pace: fvVisual().pace || 'normal',
     ...(first ? { credits_needed: fvVideoCreditEstimate(fvOwnScriptSeconds() || extras.duration_seconds) } : {}),
+    // A re-record of a narration that came out short: the short one's credits go back (lib/gate-run.js).
+    ...(first && replaces.length ? { replaces } : {}),
   })
   try { onJob?.(jobId) } catch (_) {}
   return fvWaitForMediaJob(jobId, label)
@@ -13092,7 +13122,8 @@ window.fvStartMedia = async (force) => {
       const known = !job && !force ? fvPartJobs()[key] : ''
       if (known) { try { job = await fvWaitForMediaJob(known, label) } catch (e) { if (e?.cancelled) throw e; job = null } }
       if (stale()) return
-      if (!job) job = await fvStartOneMediaJob(chunks[i], extras, voiceOpts, voiceId, label, i === 0, (id) => fvRememberPartJob(key, id))
+      if (!job) job = await fvStartOneMediaJob(chunks[i], extras, voiceOpts, voiceId, label, i === 0, (id) => fvRememberPartJob(key, id), i === 0 ? (fvState.replaceJobs || []) : [])
+      if (i === 0) fvState.replaceJobs = null
       fvState.mediaParts[key] = job
       jobs.push(job)
     }
@@ -13108,7 +13139,8 @@ window.fvStartMedia = async (force) => {
     }
     // The narrator read faster than the script was sized for: lengthen it at the pace they really read and
     // record again, before any scenes are drawn, so the video comes out the length that was asked for.
-    if (await fvLengthenShortNarration(ready, picked, voiceId, epoch)) return window.fvStartMedia()
+    const shortJobs = chunks.map((c) => fvPartJobs()[partKey(c)]).filter(Boolean)
+    if (await fvLengthenShortNarration(ready, picked, voiceId, epoch)) { fvState.replaceJobs = shortJobs; return window.fvStartMedia() }
     if (stale()) return
     if (fvAiScenesOn()) {
       try { ready = await fvApplyAiScenes(ready) } catch (e) {

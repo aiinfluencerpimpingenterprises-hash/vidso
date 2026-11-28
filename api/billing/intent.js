@@ -142,6 +142,7 @@ export default async function handler(req, res) {
     ua: req.headers['user-agent'],
     eventId: purchaseEventId({ id: userId, email: emailsFromUser(user)[0] }, body.tier),
     testEventCode: sanitizeTestCode(body.test_event_code || body.testEventCode),
+    ref: String(body.ref || '').replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 40),
   })
   const origin = String(body.origin || req.headers.origin || 'https://www.tubeops.pro')
   const session = await createCheckoutSession({
@@ -150,6 +151,7 @@ export default async function handler(req, res) {
     email: emailsFromUser(user)[0],
     userId: user.id || user.user_id,
     origin,
+    ref: body.ref,
   })
   return send(res, 200, { ok: true, at: rec.at, url: session.url || '', source: session.source })
 }

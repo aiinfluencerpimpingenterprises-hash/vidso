@@ -87,3 +87,10 @@ test('api.js does not double-export restoreSession', () => {
   const list = /export \{[^}]*\brestoreSession\b/.test(src) ? 1 : 0
   assert.equal(fn + list, 1)
 })
+
+test('a dead refresh token is recognised whatever status the API wraps it in', () => {
+  assert.equal(isInvalidRefreshError('Invalid Refresh Token: Refresh Token Not Found', 500), true)
+  assert.equal(isInvalidRefreshError('refresh_token_not_found', 403), true)
+  assert.equal(isInvalidRefreshError('Internal server error', 500), false)
+  assert.equal(isInvalidRefreshError('Failed to fetch', undefined), false)
+})

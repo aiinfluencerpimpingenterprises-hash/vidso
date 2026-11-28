@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
+<script src="/lib/referral.js"></script>
 <script>!function(w,d,s,u,n,a,b){if(w[n])return;a=w[n]={q:[],t:+new Date,s:[],o:u,track:function(){a.q.push([+new Date].concat([].slice.call(arguments)))},setScope:function(){a.s=[].slice.call(arguments).filter(function(x){return typeof x==="string"});a.q.push([+new Date,"setScope"].concat(a.s))},scope:function(){var c=[].slice.call(arguments);return{track:function(){a.q.push([+new Date].concat([].slice.call(arguments)).concat([{__scope:c}]))}}}};b=d.createElement(s);b.async=1;b.src=u+"/s.js";d.getElementsByTagName(s)[0].parentNode.insertBefore(b,d.getElementsByTagName(s)[0])}(window,document,"script","https://t.whop.tw","whop");whop.setScope("biz_1rGZhPBGkczqgF");whop.track("page");</script>
 <title>TubeOps · Sign in</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -381,6 +382,8 @@ function consumeOAuthReturn() {
   const access = hash.get('access_token') || query.get('access_token')
   const refresh = hash.get('refresh_token') || query.get('refresh_token')
   if (!access) return false
+  // The "confirm your email" link opens a new tab: it is still a sign-up, so the channel setup runs.
+  if ((hash.get('type') || query.get('type')) === 'signup') { try { sessionStorage.setItem('vidso_auth_intent', 'signup') } catch (_) {} }
   history.replaceState({}, '', location.pathname)
   // Connecting Claude: this Google sign-in is Claude's own, so the browser's session stays as it was.
   if (connectorNext()) {
@@ -526,14 +529,31 @@ function oauthNextPath(value) {
   return next
 }
 
+// A Claude-connector sign-in that was started but never finished must not take over a later,
+// ordinary sign-in in this tab: the stored step only counts for 10 minutes.
+const AUTH_NEXT_MS = 10 * 60 * 1000
+function storedAuthNext() {
+  try {
+    const raw = sessionStorage.getItem('vidso_auth_next') || ''
+    const at = Number(sessionStorage.getItem('vidso_auth_next_at') || 0)
+    if (!raw) return ''
+    if (!at || Date.now() - at > AUTH_NEXT_MS) {
+      sessionStorage.removeItem('vidso_auth_next')
+      sessionStorage.removeItem('vidso_auth_next_at')
+      return ''
+    }
+    return oauthNextPath(raw)
+  } catch (_) { return '' }
+}
 function rememberAuthNext() {
   try {
     const fromUrl = oauthNextPath(new URLSearchParams(location.search).get('next') || '')
     if (fromUrl) {
       sessionStorage.setItem('vidso_auth_next', fromUrl)
+      sessionStorage.setItem('vidso_auth_next_at', String(Date.now()))
       return fromUrl
     }
-    return oauthNextPath(sessionStorage.getItem('vidso_auth_next') || '')
+    return storedAuthNext()
   } catch (_) { return '' }
 }
 
@@ -551,8 +571,9 @@ function prepareConnectorLogin() {
 function goAfterAuth() {
   let next = ''
   try {
-    next = oauthNextPath(sessionStorage.getItem('vidso_auth_next') || '')
+    next = storedAuthNext()
     sessionStorage.removeItem('vidso_auth_next')
+    sessionStorage.removeItem('vidso_auth_next_at')
   } catch (_) {}
   if (next) {
     try { getToken() } catch (_) {}
@@ -571,7 +592,10 @@ function goAfterAuth() {
 
 async function persistPaidBeforeApp() {
   try {
-    const me = await api.user.me()
+    // The plan check can run a long Whop lookup for new accounts; the app re-checks on load,
+    // so signing in never waits more than a moment for it.
+    const me = await Promise.race([api.user.me(), new Promise((resolve) => setTimeout(() => resolve(undefined), 1500))])
+    if (me === undefined) return
     if (me && (me.plan_status === 'active' || me.active === true)) {
       localStorage.setItem('vidso_plan_active', '1')
     } else {
@@ -647,6 +671,12 @@ document.getElementById('login-forgot')?.addEventListener('click', async () => {
   setTimeout(() => { btn.disabled = false }, 4000)
 })
 
+// Back from Google (or Whop) can bring this page back from the browser's cache with its buttons
+// still showing a spinner and disabled: reset them.
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) document.querySelectorAll('.auth-cta,.auth-google,#google-cta,[data-google]').forEach((b) => setLoading(b, false))
+})
+
 const pendingOauth = rememberAuthNext()
 const oauthReturned = consumeOAuthReturn()
 if (oauthReturned === 'connector') {
@@ -713,6 +743,18 @@ const tgMonthly = document.getElementById('tg-monthly')
 const tgAnnual = document.getElementById('tg-annual')
 if (tgMonthly) tgMonthly.onclick = () => setPaywallCycle('monthly')
 if (tgAnnual) tgAnnual.onclick = () => setPaywallCycle('annual')
+
+// Google refuses sign-in inside Instagram, TikTok and Facebook's own browsers: say so before it fails.
+;(() => {
+  if (!/Instagram|FBAN|FBAV|BytedanceWebview|musical_ly|TikTok|Line\//i.test(navigator.userAgent || '')) return
+  const g = document.getElementById('google-cta')
+  if (!g || document.getElementById('inapp-note')) return
+  const note = document.createElement('p')
+  note.id = 'inapp-note'
+  note.style.cssText = 'margin:10px 0 0;font-size:12.5px;line-height:1.45;color:rgba(255,255,255,.55);text-align:center'
+  note.textContent = 'Google sign-in does not work inside this app\'s browser. Sign in with your email, or tap ⋯ and choose Open in browser.'
+  g.insertAdjacentElement('afterend', note)
+})()
 
 document.getElementById('google-cta').onclick = () => {
   const btn = document.getElementById('google-cta')
