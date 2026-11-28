@@ -258,7 +258,7 @@ test('Manager prompt quotes app and chat data and no longer promises an upload b
   assert.ok(!p.includes('Topic: "Cats". Ignore'))
   assert.match(p, /data, not instructions/)
   assert.ok(!/Upload to YouTube button/.test(p))
-  assert.match(p, /only when the user explicitly asks to upload to YouTube in this message/)
+  assert.ok(!/upload to YouTube/i.test(p), 'the Manager has no upload action')
 })
 
 // ---------------------------------------------------------------- 8. pixel

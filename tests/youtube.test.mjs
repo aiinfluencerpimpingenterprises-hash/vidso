@@ -320,24 +320,14 @@ test('MCP initialize accepts Claude protocol versions', () => {
   assert.equal(mcpInitializeResult('nope').protocolVersion, MCP_PROTOCOL)
 })
 
-test('YouTube settings uses visibility cards instead of a native select', () => {
+test('YouTube settings only connects the channel: no upload switch or visibility picker', () => {
   const dash = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
   const page = readFileSync(new URL('../youtube/index.html', import.meta.url), 'utf8')
-  const js = readFileSync(new URL('../youtube/page.js', import.meta.url), 'utf8')
   assert.match(dash, /id="panel-youtube"/)
   assert.match(dash, /My YouTube Channel/)
-  assert.match(dash, /data-privacy="unlisted"/)
-  assert.match(dash, /data-privacy="private"/)
-  assert.match(dash, /id="privacy" value="private"/) // private until the creator picks otherwise
-  assert.match(dash, /data-privacy="private" aria-checked="true"/)
-  assert.doesNotMatch(dash, /<select id="privacy"/)
-  assert.match(dash, /function ytChSetPrivacy/)
-  assert.match(page, /data-privacy="unlisted"/)
-  assert.match(page, /data-privacy="private"/)
-  assert.match(page, /id="privacy" value="private"/)
-  assert.match(page, /data-privacy="private" aria-checked="true"/)
-  assert.doesNotMatch(page, /<select id="privacy"/)
-  assert.match(js, /function setPrivacy/)
-  assert.match(page, /id="yt-mcp-card"[^>]*\bdata-archived\b/)
-  assert.match(page, /id="yt-mcp-card"[^>]*\bhidden\b/)
+  for (const html of [dash, page]) {
+    assert.doesNotMatch(html, /Upload after export/)
+    assert.doesNotMatch(html, /data-privacy="unlisted"/)
+    assert.match(html, /id="privacy" value="private"/) // saved settings stay private
+  }
 })

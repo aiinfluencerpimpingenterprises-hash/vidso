@@ -37,10 +37,11 @@ import {
 } from '../lib/faceless-length.js'
 import { durationFromBody } from '../lib/quota.js'
 
-test('5 min chip is 750 words at 150 wpm', () => {
-  assert.equal(WORDS_PER_MINUTE, 150)
-  assert.equal(targetWordsFromSeconds(300), 750)
-  assert.equal(impliedSecondsFromWords(750), 300)
+test('5 min chip is 825 words at the narration pace of 165 wpm', () => {
+  assert.equal(WORDS_PER_MINUTE, 165)
+  assert.equal(targetWordsFromSeconds(300), 825)
+  assert.equal(targetWordsFromSeconds(180), 495)
+  assert.equal(impliedSecondsFromWords(825), 300)
   assert.equal(formatDurationSeconds(300), '5 min')
 })
 
@@ -64,8 +65,8 @@ test('script payload sends minutes on duration so a ?? 3 default cannot win', ()
   assert.equal(body.duration, 5)
   assert.equal(body.duration_seconds, 300)
   assert.equal(body.target_minutes, 5)
-  assert.equal(body.target_words, 750)
-  assert.equal(body.words_per_minute, 150)
+  assert.equal(body.target_words, 825)
+  assert.equal(body.words_per_minute, 165)
   assert.equal(body.aspect, '16:9')
 })
 
@@ -73,13 +74,14 @@ test('media extras keep duration in seconds', () => {
   const extra = facelessMediaPayloadExtras('long_300', 300)
   assert.equal(extra.duration, 300)
   assert.equal(extra.duration_seconds, 300)
-  assert.equal(extra.target_words, 750)
+  assert.equal(extra.target_words, 825)
 })
 
 test('a 3 min script is materially short of a 5 min target', () => {
-  assert.equal(LENGTH_TOLERANCE, 0.15)
+  assert.equal(LENGTH_TOLERANCE, 0.05)
   assert.equal(isMateriallyShort(180, 300), true)
-  assert.equal(isMateriallyShort(255, 300), false)
+  assert.equal(isMateriallyShort(255, 300), true)
+  assert.equal(isMateriallyShort(286, 300), false)
   assert.equal(isMateriallyShort(300, 300), false)
   const short = scriptWordCount({ full_script: Array.from({ length: 450 }, () => 'word').join(' ') })
   assert.equal(short, 450)
@@ -89,9 +91,9 @@ test('a 3 min script is materially short of a 5 min target', () => {
 test('gate enrich fills duration minutes when the client omitted the field', () => {
   const next = enrichScriptBody({ topic: '12 biggest airports', duration_id: 'long_300' }, 300)
   assert.equal(next.duration, 5)
-  assert.equal(next.target_words, 750)
+  assert.equal(next.target_words, 825)
   assert.equal(next.target_sections, 12)
-  assert.equal(next.words_per_section, 63)
+  assert.equal(next.words_per_section, 69)
   assert.match(next.brief, /5 min/)
   assert.equal(countSpokenWords('one two  three'), 3)
 })
@@ -132,7 +134,7 @@ test('script payload includes section budget for long targets', () => {
     durationSeconds: 1800,
   })
   assert.equal(body.outline, true)
-  assert.equal(body.final_target_words, 4500)
+  assert.equal(body.final_target_words, 4950)
   assert.equal(body.target_sections, 12)
   assert.equal(body.target_words, 720)
   assert.equal(body.words_per_section, 60)
@@ -201,7 +203,8 @@ test('script request keeps topic under the Railway 500 cap', () => {
 test('a 380 word draft is short of 450, but cap must not shrink it further', () => {
   assert.equal(isMateriallyShortWords(380, 450), true)
   assert.equal(isMateriallyShortWords(450, 450), false)
-  assert.equal(isMateriallyShortWords(383, 450), false)
+  assert.equal(isMateriallyShortWords(383, 450), true)
+  assert.equal(isMateriallyShortWords(428, 450), false)
   const script = {
     sections: [
       { id: 's1', heading: 'Hook', text: Array.from({ length: 140 }, () => 'word').join(' ') },

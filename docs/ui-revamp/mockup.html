@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TubeOps revamp mockup</title>
+<style>
+:root{
+  --bg:#0b0b0c;--p1:#111113;--p2:#17171a;--p3:#1e1e22;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);
+  --t1:rgba(255,255,255,.95);--t2:rgba(255,255,255,.62);--t3:rgba(255,255,255,.4);
+  --acc:#ff2d48;--acc-soft:rgba(255,45,72,.14);--r1:6px;--r2:10px;--r3:14px;
+  --font:"SF Pro Display",-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;
+  --img:'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/styles/';
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--t1);font:400 13px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg{display:block}
+.num{font-variant-numeric:tabular-nums}
+
+/* mockup switcher (not part of the app) */
+.mk{position:fixed;right:16px;bottom:16px;z-index:100;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(30,30,34,.92);backdrop-filter:blur(12px);border:1px solid var(--line2);box-shadow:0 20px 50px -10px rgba(0,0,0,.8)}
+.mk button{height:30px;padding:0 14px;border-radius:999px;color:var(--t2);font-size:12.5px}
+.mk button.on{background:#fff;color:#111}
+
+/* app shell */
+.app{display:grid;grid-template-columns:232px 1fr;grid-template-rows:44px 1fr;height:100vh}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+.logo{display:flex;align-items:center;gap:8px;width:204px;font:500 15px var(--font);letter-spacing:-.01em}
+.logo i{width:22px;height:22px;border-radius:6px;background:var(--acc);display:grid;place-items:center}
+.crumb{display:flex;align-items:center;gap:8px;color:var(--t3);font-size:12.5px}
+.crumb b{font-weight:400;color:var(--t1)}
+.sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);color:var(--t2);font-size:12px}
+.ava{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#ff5b70,#b3122a);display:grid;place-items:center;font-size:12px;font-weight:500}
+.nav{border-right:1px solid var(--line);padding:10px 8px;display:flex;flex-direction:column;gap:1px;background:var(--bg)}
+.nav a{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:8px;color:var(--t2);text-decoration:none;font-size:13px}
+.nav a svg{width:16px;height:16px;color:var(--t3)}
+.nav a.on{background:var(--p3);color:var(--t1)}
+.nav a.on svg{color:var(--acc)}
+.nav .new{color:var(--t1);margin-bottom:8px}
+.nav .new i{width:20px;height:20px;border-radius:50%;background:var(--acc);display:grid;place-items:center}
+.nav h6{font:400 11px var(--font);color:var(--t3);padding:14px 10px 6px}
+.nav .chat{height:30px;padding:0 10px;border-radius:8px;color:var(--t2);font-size:12.5px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav .chat.on{background:var(--p2);color:var(--t1)}
+.view{display:none;min-height:0;overflow:hidden;grid-column:2}
+.view.on{display:flex}
+
+/* ── 1. Agents: chat + canvas ─────────────────────────── */
+.chatcol{width:440px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+.thread{flex:1;overflow-y:auto;padding:22px 22px 10px;display:flex;flex-direction:column;gap:18px}
+.u{align-self:flex-end;max-width:80%;padding:9px 13px;border-radius:16px 16px 4px 16px;background:var(--p3);font-size:13.5px}
+.m{display:flex;gap:10px}
+.m .mav{width:24px;height:24px;flex:none;border-radius:7px;background:var(--acc);display:grid;place-items:center;margin-top:1px}
+.m .mav svg{width:13px;height:13px}
+.m .mb{flex:1;min-width:0;font-size:13.5px;line-height:1.55;color:var(--t1)}
+.m .mb p+p{margin-top:8px}
+.run{margin-top:10px;border:1px solid var(--line);border-radius:var(--r2);background:var(--p1);overflow:hidden}
+.run-h{display:flex;align-items:center;gap:8px;padding:9px 11px;font-size:12.5px;color:var(--t2)}
+.run-h b{font-weight:500;color:var(--t1)}
+.run-h .t{margin-left:auto;color:var(--t3)}
+.run-s{padding:2px 11px 10px 31px;display:flex;flex-direction:column;gap:7px;position:relative}
+.run-s::before{content:"";position:absolute;left:16px;top:2px;bottom:14px;width:1px;background:var(--line2)}
+.st{position:relative;font-size:12px;color:var(--t2)}
+.st::before{content:"";position:absolute;left:-19px;top:5px;width:7px;height:7px;border-radius:50%;background:#3a3a40}
+.st.ok::before{background:var(--t2)}
+.st.now{color:var(--t1)}
+.st.now::before{background:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+.st .thumbs{display:flex;gap:4px;margin-top:6px}
+.st .thumbs img{width:46px;height:26px;border-radius:4px;object-fit:cover}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+.ok-ico{width:14px;height:14px;color:var(--t2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);color:var(--t2);font-size:12px}
+.chip:hover{color:#fff;border-color:rgba(255,255,255,.2)}
+.composer{margin:8px 16px 16px;border:1px solid var(--line2);border-radius:var(--r3);background:var(--p1);padding:10px 10px 8px 14px}
+.composer .in{color:var(--t3);font-size:13.5px;min-height:22px}
+.composer .row{display:flex;align-items:center;gap:6px;margin-top:10px}
+.cbtn{height:26px;padding:0 8px;border-radius:7px;color:var(--t2);font-size:12px;display:inline-flex;align-items:center;gap:5px}
+.cbtn:hover{background:var(--p3)}
+.cbtn svg{width:14px;height:14px}
+.send{width:30px;height:30px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;margin-left:auto}
+.send svg{width:15px;height:15px}
+
+.canvas{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--p1)}
+.cv-h{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.cv-h b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cv-h .meta,.btn,.tabs button{white-space:nowrap}
+.cv-h .meta{color:var(--t3);font-size:12px}
+.tabs{display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--bg);border:1px solid var(--line)}
+.tabs button{height:26px;padding:0 11px;border-radius:7px;color:var(--t2);font-size:12px}
+.tabs button.on{background:var(--p3);color:var(--t1)}
+.btn{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);color:var(--t1);font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn svg{width:14px;height:14px}
+.cv-t{display:flex;align-items:center;gap:10px;padding:10px 18px 0}
+.cv-b{flex:1;overflow:auto;padding:20px 22px;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-content:start}
+.player{position:relative;aspect-ratio:16/9;border-radius:var(--r2);overflow:hidden;background:#000}
+.player img{width:100%;height:100%;object-fit:cover}
+.player .cap{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);padding:4px 10px;background:rgba(0,0,0,.55);border-radius:6px;font:600 20px var(--font);letter-spacing:-.01em}
+.player .cap em{font-style:normal;color:#ffd400}
+.ctrl{display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--t2);font-size:12px}
+.ctrl .bar{flex:1;height:4px;border-radius:2px;background:var(--p3);position:relative}
+.ctrl .bar i{position:absolute;left:0;top:0;bottom:0;width:34%;border-radius:2px;background:#fff}
+.ctrl .bar i::after{content:"";position:absolute;right:-5px;top:-3px;width:10px;height:10px;border-radius:50%;background:#fff}
+.parts{display:flex;gap:3px;margin-top:12px}
+.parts div{flex:1;height:30px;border-radius:5px;background:var(--p2);border:1px solid var(--line);padding:4px 6px;font-size:10.5px;color:var(--t3);overflow:hidden;white-space:nowrap}
+.parts div.on{border-color:rgba(255,255,255,.3);color:var(--t1)}
+.side{display:flex;flex-direction:column;gap:14px}
+.card{border:1px solid var(--line);border-radius:var(--r2);background:var(--p2);padding:12px}
+.card h5{font:500 12px var(--font);color:var(--t2);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.thumb{aspect-ratio:16/9;border-radius:7px;overflow:hidden;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb span{position:absolute;left:8px;bottom:8px;font:700 15px/1 var(--font);text-transform:uppercase;text-shadow:0 2px 8px #000}
+.ring{width:34px;height:34px;flex:none;position:relative}
+.ring svg{width:34px;height:34px;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px;font-weight:500}
+.kv{display:flex;justify-content:space-between;font-size:12px;color:var(--t2);padding:4px 0}
+.kv b{font-weight:400;color:var(--t1)}
+
+/* ── 2. Editor ─────────────────────────── */
+#v-editor{flex-direction:column;background:var(--bg)}
+.eb{display:flex;align-items:center;gap:10px;height:46px;padding:0 12px;border-bottom:1px solid var(--line)}
+.ib{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--t2)}
+.ib:hover{background:var(--p3);color:#fff}
+.ib svg{width:16px;height:16px}
+.eb .title{font-size:13px;font-weight:500}
+.eb .saved{font-size:11.5px;color:var(--t3)}
+.ew{flex:1;min-height:0;display:grid;grid-template-columns:52px 280px minmax(0,1fr) 280px;}
+.rail{border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0}
+.rail button{width:42px;padding:7px 0 5px;border-radius:9px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--t3);font-size:10px}
+.rail button svg{width:17px;height:17px}
+.rail button.on{background:var(--p3);color:var(--t1)}
+.drawer{border-right:1px solid var(--line);background:var(--p1);display:flex;flex-direction:column;min-height:0}
+.drawer h4{font:500 12.5px var(--font);padding:12px 14px 8px;display:flex;align-items:center}
+.drawer h4 span{margin-left:auto;font-weight:400;color:var(--t3);font-size:11.5px}
+.slist{flex:1;overflow:auto;padding:0 8px 10px;display:flex;flex-direction:column;gap:2px}
+.srow{display:flex;gap:9px;padding:6px;border-radius:9px;align-items:flex-start}
+.srow:hover{background:var(--p2)}
+.srow.on{background:var(--p3);box-shadow:inset 0 0 0 1px rgba(255,45,72,.45)}
+.srow img{width:64px;height:36px;border-radius:5px;object-fit:cover;flex:none}
+.srow div{min-width:0;font-size:11.5px;color:var(--t2);line-height:1.35}
+.srow div b{display:block;font-weight:500;color:var(--t1);font-size:11px;margin-bottom:1px}
+.stage{display:flex;flex-direction:column;min-width:0;min-height:0;background:#08080a}
+.stage .fr{flex:1;min-height:0;display:grid;place-items:center;padding:18px}
+.stage .fr .player{width:min(100%,720px);box-shadow:0 30px 80px -20px rgba(0,0,0,.9)}
+.trans{display:flex;align-items:center;gap:12px;justify-content:center;padding:8px 0 10px;color:var(--t2);font-size:12px}
+.play{width:32px;height:32px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center}
+.play svg{width:13px;height:13px}
+.insp{border-left:1px solid var(--line);background:var(--p1);overflow:auto}
+.insp h4{font:500 12.5px var(--font);padding:12px 14px;border-bottom:1px solid var(--line)}
+.grp{padding:12px 14px;border-bottom:1px solid var(--line)}
+.grp small{display:block;font-size:11px;color:var(--t3);margin-bottom:7px}
+.ta{border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--t1);line-height:1.5;background:var(--bg)}
+.seg{display:flex;padding:2px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.seg button{flex:1;height:24px;border-radius:6px;font-size:11.5px;color:var(--t2)}
+.seg button.on{background:var(--p3);color:var(--t1)}
+.row2{display:flex;gap:6px}
+.row2 .btn{flex:1;justify-content:center;height:30px}
+.sl{display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--t2)}
+.sl .tr{flex:1;height:3px;border-radius:2px;background:var(--p3);position:relative}
+.sl .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--t2)}
+.sl .tr i::after{content:"";position:absolute;right:-6px;top:-4.5px;width:12px;height:12px;border-radius:50%;background:#fff}
+.tl{height:250px;flex:none;border-top:1px solid var(--line);background:var(--p1);display:flex;flex-direction:column}
+.tl-bar{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-bottom:1px solid var(--line);color:var(--t2);font-size:11.5px}
+.tl-bar .zoom{display:flex;align-items:center;gap:8px;margin-left:auto}
+.tl-bar .zoom .tr{width:110px;height:3px;border-radius:2px;background:var(--p3);position:relative}
+.tl-bar .zoom .tr i{position:absolute;left:0;top:0;bottom:0;width:45%;background:var(--t3);border-radius:2px}
+.tl-body{flex:1;display:grid;grid-template-columns:120px 1fr;min-height:0;position:relative}
+.heads{border-right:1px solid var(--line)}
+.heads div{height:38px;display:flex;align-items:center;gap:7px;padding:0 10px;font-size:11.5px;color:var(--t2);border-bottom:1px solid rgba(255,255,255,.03)}
+.heads div:first-child{height:22px}
+.heads svg{width:13px;height:13px;color:var(--t3)}
+.heads div span{margin-right:auto}
+.tracks{position:relative;overflow:hidden}
+.ruler{height:22px;display:flex;border-bottom:1px solid var(--line)}
+.ruler span{flex:1;font-size:10px;color:var(--t3);padding:5px 0 0 4px;border-left:1px solid var(--line)}
+.trk{height:38px;display:flex;gap:2px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+.clip{height:100%;border-radius:5px;overflow:hidden;flex:none;position:relative;background:var(--p3)}
+.clip img{width:100%;height:100%;object-fit:cover;opacity:.9}
+.clip.sel{box-shadow:0 0 0 2px var(--acc)}
+.clip.cap{background:#2b2b31;font-size:10px;color:var(--t2);padding:0 6px;display:flex;align-items:center;white-space:nowrap}
+.wave{height:100%;flex:1;border-radius:5px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.32) 0 2px,transparent 2px 4px);-webkit-mask:radial-gradient(ellipse 6% 50% at 50% 50%,#000,transparent),linear-gradient(#000,#000);mask-composite:intersect;opacity:.6}
+.wave.v{background:linear-gradient(180deg,transparent 15%,rgba(110,160,255,.0) 15%),repeating-linear-gradient(90deg,#5b8cff 0 2px,transparent 2px 4px);height:100%;opacity:.55;border-radius:5px;clip-path:polygon(0 40%,3% 20%,6% 55%,9% 25%,12% 60%,15% 30%,18% 45%,21% 15%,24% 50%,27% 35%,30% 60%,33% 20%,36% 50%,39% 30%,42% 55%,45% 25%,48% 40%,51% 15%,54% 55%,57% 30%,60% 45%,63% 20%,66% 60%,69% 35%,72% 50%,75% 25%,78% 55%,81% 30%,84% 45%,87% 20%,90% 50%,93% 35%,96% 55%,100% 30%,100% 70%,96% 45%,93% 65%,90% 50%,87% 80%,84% 55%,81% 70%,78% 45%,75% 75%,72% 50%,69% 65%,66% 40%,63% 80%,60% 55%,57% 70%,54% 45%,51% 85%,48% 60%,45% 75%,42% 45%,39% 70%,36% 50%,33% 80%,30% 40%,27% 65%,24% 50%,21% 85%,18% 55%,15% 70%,12% 40%,9% 75%,6% 45%,3% 80%,0 60%)}
+.wave.mu{background:repeating-linear-gradient(90deg,#34c67a 0 2px,transparent 2px 4px);opacity:.45;clip-path:polygon(0 45%,5% 35%,10% 50%,15% 30%,20% 45%,25% 35%,30% 50%,35% 30%,40% 45%,45% 35%,50% 50%,55% 30%,60% 45%,65% 35%,70% 50%,75% 30%,80% 45%,85% 35%,90% 50%,95% 30%,100% 45%,100% 55%,95% 70%,90% 50%,85% 65%,80% 55%,75% 70%,70% 50%,65% 65%,60% 55%,55% 70%,50% 50%,45% 65%,40% 55%,35% 70%,30% 50%,25% 65%,20% 55%,15% 70%,10% 50%,5% 65%,0 55%)}
+.wv{flex:1;height:100%;display:flex;align-items:center;gap:1px;padding:0 4px;border-radius:5px;background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 30%,transparent);overflow:hidden}
+.wv i{flex:1;min-width:1px;border-radius:1px;background:var(--c);opacity:.75}
+.ph{position:absolute;top:0;bottom:0;left:34%;width:2px;background:var(--acc);z-index:3}
+.ph::before{content:"";position:absolute;top:0;left:-5px;width:12px;height:12px;background:var(--acc);clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}
+
+/* ── 3. Studio (Higgsfield-style) ─────────────────────────── */
+#v-studio{flex-direction:column;overflow:auto}
+.hero{position:relative;min-height:560px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px 60px;overflow:hidden}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.7}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,11,12,.55),rgba(11,11,12,.15) 35%,rgba(11,11,12,.6) 75%,var(--bg))}
+.hero>*:not(img){position:relative;z-index:1}
+.badge{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);backdrop-filter:blur(8px);font-size:12px;color:var(--t1)}
+.hero h1{margin:16px 0 22px;font:800 64px/.95 "Helvetica Neue",var(--font);letter-spacing:-.03em;text-transform:uppercase;text-align:center;font-stretch:condensed}
+.glass{width:min(860px,100%);border-radius:18px;padding:10px;background:rgba(20,20,23,.62);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.1);box-shadow:0 40px 90px -30px rgba(0,0,0,.9)}
+.steps{display:flex;gap:4px;padding:2px 2px 10px}
+.steps div{flex:1;font-size:11px;color:var(--t3);padding-top:7px;border-top:2px solid rgba(255,255,255,.12)}
+.steps div.on{color:var(--t1);border-color:var(--acc)}
+.steps div.ok{color:var(--t2);border-color:rgba(255,255,255,.5)}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tile{position:relative;aspect-ratio:16/10;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+.tile img{width:100%;height:100%;object-fit:cover}
+.tile span{position:absolute;left:8px;bottom:7px;font-size:11.5px;font-weight:500;text-shadow:0 1px 6px #000}
+.tile.on{box-shadow:0 0 0 2px var(--acc)}
+.compose2{display:flex;gap:10px;margin-top:10px;padding:12px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06)}
+.compose2 .in{flex:1;font-size:14px;color:var(--t2)}
+.compose2 .tools{display:flex;gap:6px;margin-top:22px}
+.go{width:150px;border-radius:10px;background:var(--acc);color:#fff;font:600 13px var(--font);letter-spacing:.06em;text-transform:uppercase}
+.gal{padding:10px 28px 90px}
+.gal h3{font:700 22px var(--font);letter-spacing:-.02em;text-transform:uppercase;margin-bottom:14px}
+.gal .g{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.gal .g div{border-radius:12px;overflow:hidden;background:var(--p1);border:1px solid var(--line)}
+.gal .g img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.gal .g p{padding:9px 11px 11px;font-size:12px;color:var(--t2)}
+.gal .g p b{display:block;font-weight:500;color:var(--t1);margin-bottom:2px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="logo"><i><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5v13l11-6.5z"/></svg></i>TubeOps</div>
+    <div class="crumb" id="crumb"><span>Agents</span><span>/</span><b>The rise and fall of Blockbuster</b></div>
+    <span class="sp"></span>
+    <span class="pill"><svg width="12" height="12" viewBox="0 0 24 24" fill="#ff2d48"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span class="num">2,000 cr</span></span>
+    <span class="ava">R</span>
+  </header>
+  <nav class="nav">
+    <a class="new" href="#"><i><svg width="11" height="11" viewBox="0 0 24 24" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></i>New video</a>
+    <a href="#" data-go="chat" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.3A8 8 0 1 1 21 12z"/></svg>Agents</a>
+    <a href="#" data-go="studio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4-2.5z"/></svg>Studio</a>
+    <a href="#" data-go="editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Editor</a>
+    <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="m8 2 4 4 4-4"/></svg>Channels</a>
+    <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19h16M7 15v-3M12 15V6M17 15v-6"/></svg>Research</a>
+    <h6>Recents</h6>
+    <div class="chat on">The rise and fall of Blockbuster</div>
+    <div class="chat">Why medieval peasants ate so well</div>
+    <div class="chat">The Antwerp diamond heist</div>
+    <div class="chat">What 10 minutes of stretching does</div>
+  </nav>
+
+  <!-- 1. AGENTS: chat + canvas -->
+  <section class="view on" id="v-chat">
+    <div class="chatcol">
+      <div class="thread">
+        <div class="u">Make a 10 minute documentary on the rise and fall of Blockbuster</div>
+        <div class="m"><span class="mav"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5v13l11-6.5z"/></svg></span><div class="mb">
+          <p>On it. Vault Mysteries style, 10 minutes, narrated by Charlie. The team is working in the canvas →</p>
+          <div class="run">
+            <div class="run-h"><svg class="ok-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><b>Script</b><span>1,420 words · hook 82</span><span class="t num">38s ›</span></div>
+          </div>
+          <div class="run">
+            <div class="run-h"><svg class="ok-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><b>Voice</b><span>Charlie · 9:48</span><span class="t num">52s ›</span></div>
+          </div>
+          <div class="run">
+            <div class="run-h"><span class="dot"></span><b>Scenes</b><span>Drawing 31 of 58</span><span class="t num">2:10</span></div>
+            <div class="run-s">
+              <div class="st ok">Planned 58 scenes from the narration</div>
+              <div class="st ok">Matched the Anamorphic look and a consistent narrator character</div>
+              <div class="st now">Drawing scenes<div class="thumbs"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/styles/anamorphic.jpg"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/styles/archive.jpg"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/styles/oil.jpg"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/styles/renaissance.jpg"></div></div>
+              <div class="st">Animate 6 key scenes</div>
+            </div>
+          </div>
+        </div></div>
+        <div class="u">Make the thumbnail darker and put "$5B GONE" on it</div>
+        <div class="m"><span class="mav"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5v13l11-6.5z"/></svg></span><div class="mb">
+          <p>Done. Darker grade, "$5B GONE" bottom-left, subject kept on the right third. It's in the canvas under Thumbnail.</p>
+          <div class="chips"><button class="chip">Try another angle</button><button class="chip">Bigger text</button><button class="chip">Use it</button></div>
+        </div></div>
+      </div>
+      <div class="composer">
+        <div class="in">Ask for changes, or a new video…</div>
+        <div class="row">
+          <button class="cbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button class="cbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2.5"/></svg>Vault Mysteries</button>
+          <button class="cbtn">10 min</button>
+          <button class="send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="canvas">
+      <div class="cv-h">
+        <span class="dot"></span><b>The Rise and Fall of Blockbuster</b><span class="meta">Vault Mysteries · 9:48</span>
+        <span class="sp"></span>
+        <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/></svg>Open in Editor</button>
+        <button class="btn pri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export</button>
+      </div>
+      <div class="cv-t"><div class="tabs"><button class="on">Preview</button><button>Script</button><button>Scenes</button><button>Thumbnail</button><button>Publish</button></div><span class="sp"></span><span class="meta" style="color:var(--t3);font-size:12px">Scenes drawing · 31 of 58</span></div>
+      <div class="cv-b">
+        <div>
+          <div class="player"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/styles/anamorphic.jpg"><div class="cap">Nobody came to rent <em>a single</em> movie</div></div>
+          <div class="ctrl"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5v13l11-6.5z"/></svg><span class="num">3:21</span><div class="bar"><i></i></div><span class="num">9:48</span></div>
+          <div class="parts"><div class="on">1 · The last night</div><div>2 · The offer</div><div>3 · Late fees</div><div>4 · The turn</div><div>5 · Bankrupt</div></div>
+        </div>
+        <div class="side">
+          <div class="card"><h5>Thumbnail <span class="sp"></span><span style="color:var(--t3);font-weight:400">v3</span></h5><div class="thumb"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/styles/archive.jpg"><span>$5B gone</span></div></div>
+          <div class="card"><h5><span class="ring"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="3"/><circle cx="17" cy="17" r="14" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="88" stroke-dashoffset="14" stroke-linecap="round"/></svg><b>84</b></span>Retention check</h5><div class="kv">Hook<b>Strong</b></div><div class="kv">Re-hooks<b>Every 1:20</b></div><div class="kv">Ending<b>No wrap-up</b></div></div>
+          <div class="card"><h5>Title</h5><div style="font-size:12.5px">Why Blockbuster Said No to Netflix</div><div style="font-size:11.5px;color:var(--t3);margin-top:4px">4 other options</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. EDITOR -->
+  <section class="view" id="v-editor">
+    <div class="eb">
+      <button class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+      <span class="title">The Rise and Fall of Blockbuster</span><span class="saved">Saved</span>
+      <button class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-2"/></svg></button>
+      <button class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h2"/></svg></button>
+      <span class="sp"></span>
+      <div class="seg" style="width:150px"><button class="on">16:9</button><button>9:16</button><button>1:1</button></div>
+      <button class="btn pri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export</button>
+    </div>
+    <div class="ew">
+      <div class="rail">
+        <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg>Media</button>
+        <button class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="8" height="6" rx="1.5"/><rect x="13" y="5" width="8" height="6" rx="1.5"/><rect x="3" y="13" width="8" height="6" rx="1.5"/><rect x="13" y="13" width="8" height="6" rx="1.5"/></svg>Scenes</button>
+        <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 6h14M12 6v13"/></svg>Text</button>
+        <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4M13 14h4M7 10h10"/></svg>Captions</button>
+        <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Audio</button>
+        <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16"/></svg>Brand</button>
+      </div>
+      <div class="drawer">
+        <h4>Scenes <span>58 · Anamorphic</span></h4>
+        <div class="slist" id="slist"></div>
+      </div>
+      <div class="stage">
+        <div class="fr"><div class="player"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/styles/anamorphic.jpg"><div class="cap">Nobody came to rent <em>a single</em> movie</div></div></div>
+        <div class="trans"><span class="num">00:03:21.12</span><button class="ib"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></button><button class="ib"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button><span class="num" style="color:var(--t3)">09:48.00</span></div>
+      </div>
+      <div class="insp">
+        <h4>Scene 14</h4>
+        <div class="grp"><small>Narration</small><div style="font-size:12px;color:var(--t2);line-height:1.5">“On September 10, 2010, a Blockbuster in Anchorage stayed open past midnight. But nobody came to rent a single movie.”</div></div>
+        <div class="grp"><small>Picture prompt</small><div class="ta">Empty video rental store at night, neon OPEN sign, rows of DVD cases, lone cashier, anamorphic lens flare</div><div class="row2" style="margin-top:8px"><button class="btn">Redraw</button><button class="btn">Animate · 4 cr</button></div></div>
+        <div class="grp"><small>Motion</small><div class="seg"><button>Still</button><button class="on">Slow zoom</button><button>Pan</button></div></div>
+        <div class="grp"><small>Duration</small><div class="sl"><span class="num">4.6s</span><div class="tr"><i style="width:46%"></i></div></div></div>
+        <div class="grp"><small>Transition in</small><div class="seg"><button class="on">Cut</button><button>Fade</button><button>Dip</button></div></div>
+      </div>
+    </div>
+    <div class="tl">
+      <div class="tl-bar">
+        <button class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3v18M18 3v18M6 12h12"/></svg></button>
+        <span>Split</span><span style="color:var(--t3)">S</span>
+        <span class="zoom"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="tr"><i></i></span><span>Snap</span></span>
+      </div>
+      <div class="tl-body">
+        <div class="heads">
+          <div></div>
+          <div><span>Scenes</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+          <div><span>Captions</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+          <div><span>Voice</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 6 9H2v6h4l5 4zM16 9a4 4 0 0 1 0 6"/></svg></div>
+          <div><span>Music</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 6 9H2v6h4l5 4zM16 9a4 4 0 0 1 0 6"/></svg></div>
+        </div>
+        <div class="tracks">
+          <div class="ruler"><span>0:00</span><span>1:00</span><span>2:00</span><span>3:00</span><span>4:00</span><span>5:00</span><span>6:00</span><span>7:00</span><span>8:00</span><span>9:00</span></div>
+          <div class="trk" id="trk-scenes"></div>
+          <div class="trk" id="trk-caps"></div>
+          <div class="trk"><div class="wv" id="wv-voice" style="--c:#6f9bff"></div></div>
+          <div class="trk"><div class="wv" id="wv-music" style="--c:#3ecf86"></div></div>
+          <div class="ph"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. STUDIO -->
+  <section class="view" id="v-studio">
+    <div class="hero">
+      <img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/styles/anamorphic.jpg" alt="">
+      <span class="badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="#ff2d48"><path d="M8 5.5v13l11-6.5z"/></svg>Studio · Vault Mysteries</span>
+      <h1>Make your<br>next video</h1>
+      <div class="glass">
+        <div class="steps"><div class="ok">1 · Channel</div><div class="on">2 · Script</div><div>3 · Settings</div><div>4 · Make</div></div>
+        <div class="tiles" id="tiles"></div>
+        <div class="compose2">
+          <div style="flex:1;display:flex;flex-direction:column"><div class="in">What's the video about? e.g. The rise and fall of Blockbuster</div>
+          <div class="compose2 tools" style="all:unset;display:flex;gap:6px;margin-top:22px"><span class="pill">Paste script</span><span class="pill">Reference video</span><span class="pill">10 min</span><span class="pill">Charlie</span></div></div>
+          <button class="go">Write it</button>
+        </div>
+      </div>
+    </div>
+    <div class="gal">
+      <h3>Made with TubeOps</h3>
+      <div class="g" id="gal"></div>
+    </div>
+  </section>
+</div>
+
+<div class="mk"><button data-go="chat" class="on">Agents: chat + canvas</button><button data-go="editor">Editor</button><button data-go="studio">Studio</button></div>
+
+<script>
+const IMG = (id) => 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/styles/' + id + '.jpg'
+const STY = ['anamorphic','archive','oil','renaissance','watercolor','ghibli','comic','biblical','mythic','ukiyoe','pencil','clay']
+const LINES = ['The last night in Anchorage','Nobody came to rent a movie','9,000 stores at the peak','Hastings flies to Dallas','The room laughed','Late fees: $800 million','Customers hated them','Netflix had 300,000 members','The board turns','Icahn moves in','Keyes bets on stores','Streaming arrives','Bankruptcy, 2010','One store left in Bend']
+document.getElementById('slist').innerHTML = LINES.map((t, i) => `<div class="srow${i === 1 ? ' on' : ''}"><img src="${IMG(STY[i % STY.length])}"><div><b>Scene ${i + 13} · 0:${String(10 + i * 4).padStart(2, '0')}</b>${t}</div></div>`).join('')
+const W = [5,4,7,3,6,5,4,8,3,5,6,4,7,5,4,6,3,5]
+document.getElementById('trk-scenes').innerHTML = W.map((w, i) => `<div class="clip${i === 6 ? ' sel' : ''}" style="width:${w * 0.95}%"><img src="${IMG(STY[i % STY.length])}"></div>`).join('')
+const CAPS = ['Nobody came','to rent','a single movie','9,000 stores','and a chance','to buy Netflix','for $50 million','The room laughed','But there was','one problem','Netflix had','300,000 members']
+document.getElementById('trk-caps').innerHTML = CAPS.map((c) => `<div class="clip cap" style="width:${7 + (c.length % 4)}%">${c}</div>`).join('')
+const G = [['history','Ancient Rome'],['crime','True crime'],['space','Space'],['finance','Money'],['psychology','Psychology']]
+document.getElementById('tiles').innerHTML = ['archive','anamorphic','watercolor','ghibli','comic'].map((s, i) => `<div class="tile${i === 1 ? ' on' : ''}"><img src="${IMG(s)}"><span>${['History','Mystery','Science','Kids','Story'][i]}</span></div>`).join('')
+document.getElementById('gal').innerHTML = [['oil','The Psychology of Night Owls','Big Brain · 412K views'],['archive','Why Rome Fell in a Day','Lore Explained · 1.2M views'],['anamorphic','The Antwerp Diamond Heist','Vault Mysteries · 88K views'],['watercolor','What 10 Minutes of Stretching Does','Body Clock · 230K views']].map(([s, t, m]) => `<div><img src="${IMG(s)}"><p><b>${t}</b>${m}</p></div>`).join('')
+function wave(id, n, base, amp, seed) { let x = seed; const r = () => (x = (x * 9301 + 49297) % 233280) / 233280; document.getElementById(id).innerHTML = Array.from({ length: n }, (_, i) => `<i style="height:${Math.max(8, Math.min(96, base + amp * (r() - 0.5) * 2 + Math.sin(i / 7) * 8))}%"></i>`).join('') }
+wave('wv-voice', 260, 46, 40, 7)
+wave('wv-music', 260, 30, 12, 3)
+const crumbs = { chat: ['Agents', 'The rise and fall of Blockbuster'], editor: ['Editor', 'The Rise and Fall of Blockbuster'], studio: ['Studio', 'New video'] }
+function go(v) {
+  document.querySelectorAll('.view').forEach((x) => x.classList.toggle('on', x.id === 'v-' + v))
+  document.querySelectorAll('[data-go]').forEach((x) => x.classList.toggle('on', x.dataset.go === v))
+  document.querySelector('.app').style.gridTemplateColumns = v === 'editor' ? '0 1fr' : '232px 1fr'
+  document.querySelector('.nav').style.display = v === 'editor' ? 'none' : ''
+  document.getElementById('crumb').innerHTML = `<span>${crumbs[v][0]}</span><span>/</span><b>${crumbs[v][1]}</b>`
+}
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); go(b.dataset.go) }))
+document.querySelectorAll('.tabs button,.seg button').forEach((b) => b.addEventListener('click', () => { b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)) }))
+</script>
+</body>
+</html>

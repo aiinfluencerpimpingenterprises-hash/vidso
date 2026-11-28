@@ -59,3 +59,12 @@ test('fal result parser reads images[].url', () => {
     ['https://a', 'https://b']
   )
 })
+
+test('urlsFromFalResult drops images the safety checker blacked out', () => {
+  assert.deepEqual(
+    urlsFromFalResult({ images: [{ url: 'https://black' }, { url: 'https://ok' }], has_nsfw_concepts: [true, false] }),
+    ['https://ok'],
+  )
+  assert.deepEqual(urlsFromFalResult({ images: [{ url: 'https://black' }], has_nsfw_concepts: [true] }), [])
+  assert.deepEqual(urlsFromFalResult({ images: [{ url: 'https://ok' }], has_nsfw_concepts: [false] }), ['https://ok'])
+})

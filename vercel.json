@@ -128,6 +128,10 @@
       "destination": "/dashboard/index.html"
     },
     {
+      "source": "/research",
+      "destination": "/dashboard/index.html"
+    },
+    {
       "source": "/create",
       "destination": "/dashboard/index.html"
     },
@@ -270,16 +274,6 @@
     },
     {
       "source": "/upscale/",
-      "destination": "/video-generation",
-      "permanent": false
-    },
-    {
-      "source": "/overview",
-      "destination": "/video-generation",
-      "permanent": false
-    },
-    {
-      "source": "/overview/",
       "destination": "/video-generation",
       "permanent": false
     },

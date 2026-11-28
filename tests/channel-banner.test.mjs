@@ -9,7 +9,7 @@ test('a channel banner is a wide, text-free scene about the channel, in its styl
   assert.match(p, /about scams/)
   assert.match(p, /stick figure/)
   assert.match(p, /No text/)
-  assert.equal(BANNER_ASPECT, '21:9')
+  assert.equal(BANNER_ASPECT, '16:9')
   assert.equal(BANNER_MODEL, 'nano-banana')
 })
 

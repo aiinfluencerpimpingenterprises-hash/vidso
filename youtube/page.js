@@ -36,7 +36,7 @@ function render(st) {
     thumb.removeAttribute('src')
     thumb.hidden = true
   }
-  $('auto').checked = st.autoUpload !== false
+  if ($('auto')) $('auto').checked = st.autoUpload !== false
   setPrivacy(st.privacy || 'private')
 }
 
@@ -80,7 +80,7 @@ $('connect')?.addEventListener('click', async () => {
     const st = await youtubeConnect('/youtube')
     if (!st) return
     render(st)
-    setMsg('Channel connected. New exports can upload automatically.', 'ok')
+    setMsg('Channel connected.', 'ok')
   } catch (e) {
     setMsg(e.message || 'Could not connect YouTube', 'err')
   }

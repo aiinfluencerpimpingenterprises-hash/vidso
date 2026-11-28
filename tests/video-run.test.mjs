@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { newRun, advanceRun, publicRun } from '../lib/video-run.js'
 
 /** Fake services: every call answers instantly; jobs finish on the second poll. */
-function fakeIo({ failRender = false } = {}) {
+function fakeIo({ failRender = false, narration = [180] } = {}) {
+  let mediaN = 0
   let t = 1_000_000
   const calls = []
   const polls = {}
@@ -21,10 +22,10 @@ function fakeIo({ failRender = false } = {}) {
       }
       if (path === '/api/faceless/script/section') return { text: words(120) }
       if (path === '/api/youtube/titles') return { titles: [{ title: 'What 10,000 Steps Does To You' }] }
-      if (path === '/api/faceless/media') return { jobId: 'm1' }
+      if (path === '/api/faceless/media') return { jobId: 'm' + (++mediaN) }
       if (path.startsWith('/api/faceless/media/')) {
         polls[path] = (polls[path] || 0) + 1
-        return polls[path] < 2 ? { status: 'processing', progress: 40 } : { status: 'completed', duration: 180, voiceover_url: 'https://cdn/vo.mp3', words: [{ word: 'a', start: 0, end: 0.3 }] }
+        return polls[path] < 2 ? { status: 'processing', progress: 40 } : { status: 'completed', duration: narration[Math.min(narration.length, Number(path.split('/m').pop())) - 1], voiceover_url: 'https://cdn/vo.mp3', words: [{ word: 'a', start: 0, end: 0.3 }] }
       }
       if (path === '/api/youtube/scenes') return { scenes: (body.scenes || []).map((s) => ({ i: s.i, prompt: 'scene ' + s.i })) }
       if (path === '/api/generate/image') return body.kind === 'video' ? { statusUrl: 'v', responseUrl: 'v' } : { statusUrl: 's', responseUrl: 'r' }
@@ -80,4 +81,27 @@ test('no topic means no run', async () => {
   const run = newRun({ id: 'run3', settings: { ...SETTINGS, topic: '' }, now: io.now() })
   await advanceRun(run, io)
   assert.equal(run.status, 'error')
+})
+
+test('a narration that comes out short gets a longer script and is recorded again', async () => {
+  const io = fakeIo({ narration: [80, 180] })
+  const run = newRun({ id: 'run4', settings: SETTINGS, now: io.now() })
+  const before = []
+  for (let i = 0; i < 80 && run.status === 'running'; i++) {
+    if (run.stage === 'media' && !run.lengthened) before.push(run.script && run.script.sections.map((x) => x.text).join(' ').split(/\s+/).length)
+    await advanceRun(run, io)
+  }
+  assert.equal(run.status, 'done', run.error)
+  assert.equal(io.calls.filter((c) => c === 'gate POST /api/faceless/media').length, 2)
+  assert.equal(run.media.duration, 180)
+  assert.ok(run.settings.wpm !== 165, 'sized with the pace the voice really read at')
+  assert.ok(run.log.some((e) => /getting longer/.test(e.text)))
+})
+
+test('a short narration is only re-recorded once', async () => {
+  const io = fakeIo({ narration: [80, 80] })
+  const run = newRun({ id: 'run5', settings: SETTINGS, now: io.now() })
+  for (let i = 0; i < 80 && run.status === 'running'; i++) await advanceRun(run, io)
+  assert.equal(run.status, 'done', run.error)
+  assert.equal(io.calls.filter((c) => c === 'gate POST /api/faceless/media').length, 2)
 })

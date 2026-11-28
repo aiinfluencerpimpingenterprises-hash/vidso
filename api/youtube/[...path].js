@@ -1,4 +1,4 @@
-import { evaluatePlan, toHttp } from '../../lib/enforce.js'
+import { evaluateFeature, evaluatePlan, toHttp } from '../../lib/enforce.js'
 import { cleanupStorage } from '../../lib/storage-cleanup.js'
 import { cors, readJson, requireUser, send, bearer } from '../_lib/http.js'
 import { handleRuns } from '../../lib/runs-api.js'
@@ -50,6 +50,10 @@ import { runPublishAgent } from '../../lib/publish-agent.js'
 import { runChannelAgent } from '../../lib/channel-agent.js'
 import { runReferenceAgent } from '../../lib/reference-agent.js'
 import { clampComposeSegments, runCompose, runScenePlanner } from '../../lib/scene-agent.js'
+import { findOutliers, normalizeQuery } from '../../lib/outliers.js'
+import { aboutKey, dailyIdeas, ideasDay } from '../../lib/ideas-agent.js'
+import { runRetentionReview } from '../../lib/retention-check.js'
+import { kvGetJson, kvSetJsonTtl } from '../../lib/kv.js'
 
 export const config = { maxDuration: 300 }
 
@@ -440,6 +444,80 @@ async function handleReference(req, res, body) {
   }
 }
 
+/** Outliers for a niche (lib/outliers.js), shared by every user for 3 hours. */
+async function cachedOutliers(query) {
+  const q = normalizeQuery(query)
+  const key = `outliers:v2:${q.niche}:${q.days}`
+  try {
+    const hit = await kvGetJson(key)
+    if (hit && Array.isArray(hit.videos) && Date.now() - Date.parse(hit.updated) < 3 * 3600 * 1000) return hit
+  } catch (_) {}
+  const out = await findOutliers(q)
+  // Keep only a full-enough scan, so a YouTube hiccup is not cached for everyone.
+  if (out.scanned >= Math.ceil(out.channels * 0.7)) { try { await kvSetJsonTtl(key, out, 3 * 3600) } catch (_) {} }
+  return out
+}
+
+/** Research page: breakout videos in a niche. */
+async function handleOutliers(req, res) {
+  const url = new URL(req.url || '/', 'http://x')
+  try {
+    return send(res, 200, await cachedOutliers({ niche: url.searchParams.get('niche') || 'all', days: url.searchParams.get('days') || 30 }))
+  } catch (e) {
+    return send(res, 502, { error: 'Could not load outliers right now. Try again in a minute.' })
+  }
+}
+
+/** Daily ideas for one channel from its niche's outliers (lib/ideas-agent.js), made once a day per channel. */
+async function handleIdeas(req, res, body) {
+  const key = falKey()
+  if (!key) return send(res, 501, { error: 'Ideas are not configured on this deployment.' })
+  const { niche } = normalizeQuery({ niche: String(body?.niche || '') })
+  if (niche === 'all') return send(res, 400, { error: 'Pick a niche first.' })
+  const about = String(body?.about || '').slice(0, 300)
+  const channel = String(body?.channel || '').slice(0, 80)
+  const avoid = (Array.isArray(body?.avoid) ? body.avoid : []).slice(0, 20).map((t) => String(t).slice(0, 120))
+  const cacheKey = `ideas:v1:${ideasDay()}:${niche}:${aboutKey(about + '|' + channel)}`
+  try {
+    const hit = await kvGetJson(cacheKey)
+    if (hit && Array.isArray(hit.ideas) && hit.ideas.length) return send(res, 200, hit)
+  } catch (_) {}
+  try {
+    const out = await dailyIdeas({ niche, about, channel, avoid, falKey: key, loadOutliers: cachedOutliers })
+    try { await kvSetJsonTtl(cacheKey, out, 26 * 3600) } catch (_) {}
+    return send(res, 200, out)
+  } catch (e) {
+    return send(res, 502, { error: e.message || 'Could not make ideas right now.' })
+  }
+}
+
+/** "Make one like this": read a YouTube video's look (closest art style and a short description). */
+async function handleLook(req, res, body) {
+  const key = falKey()
+  if (!key) return send(res, 501, { error: 'Matching a look is not configured on this deployment.' })
+  try {
+    const { runLookMatch } = await import('../../lib/look-match.js')
+    return send(res, 200, await runLookMatch({ url: String(body?.url || '').slice(0, 300), title: String(body?.title || '').slice(0, 160), falKey: key }))
+  } catch (e) {
+    return send(res, 502, { error: e.message || 'Could not read that video\'s look.' })
+  }
+}
+
+/** Retention check, AI pass: the weak moments in a script (lib/retention-check.js). Studio and Agency plans. */
+async function handleRetention(req, res, user, body) {
+  const gate = evaluateFeature({ user, feature: 'retention_score' })
+  if (!gate.ok) { const http = toHttp(gate); return send(res, http.status, http.body) }
+  const key = falKey()
+  if (!key) return send(res, 501, { error: 'The retention review is not configured on this deployment.' })
+  const sections = (Array.isArray(body?.sections) ? body.sections : []).slice(0, 30)
+    .map((s) => ({ heading: String(s?.heading || '').slice(0, 120), text: String(s?.text || '').slice(0, 2400) }))
+  try {
+    return send(res, 200, await runRetentionReview({ title: String(body?.title || '').slice(0, 140), sections, falKey: key }))
+  } catch (e) {
+    return send(res, 502, { error: e.message || 'Could not review the script right now.' })
+  }
+}
+
 /** Manager agent: what the crew should do with a chat message (see lib/manager-agent.js). */
 async function handleManager(req, res, body) {
   const key = falKey()
@@ -597,5 +675,9 @@ export default async function handler(req, res) {
   if (sub === 'channel' && req.method === 'POST') return handleChannel(req, res, await readJson(req))
   if (sub === 'reference' && req.method === 'POST') return handleReference(req, res, await readJson(req))
   if ((sub === 'scenes' || sub === 'compose') && req.method === 'POST') return handleScenes(req, res, await readJson(req), sub)
+  if (sub === 'outliers' && req.method === 'GET') return handleOutliers(req, res)
+  if (sub === 'ideas' && req.method === 'POST') return handleIdeas(req, res, await readJson(req))
+  if (sub === 'retention' && req.method === 'POST') return handleRetention(req, res, user, await readJson(req))
+  if (sub === 'look' && req.method === 'POST') return handleLook(req, res, await readJson(req))
   return send(res, 404, { error: 'Not found' })
 }

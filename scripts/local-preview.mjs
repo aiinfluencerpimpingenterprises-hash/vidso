@@ -20,6 +20,7 @@ const REWRITES = new Map([
   ['/edit', '/dashboard/index.html'],
   ['/brand', '/dashboard/index.html'],
   ['/channels', '/dashboard/index.html'],
+  ['/research', '/dashboard/index.html'],
   ['/connect', '/connect/index.html'],
   ['/create', '/dashboard/index.html'],
   ['/video-generation', '/dashboard/index.html'],
@@ -143,6 +144,23 @@ async function localAgentRoute(req, res, sub) {
       const { runReferenceAgent } = await import('../lib/reference-agent.js')
       try { return json(200, await runReferenceAgent({ url: body.url, falKey })) } catch (e) { return json(400, { error: e.message || 'Could not read that channel' }) }
     }
+    if (sub === 'look') {
+      const { runLookMatch } = await import('../lib/look-match.js')
+      try { return json(200, await runLookMatch({ url: body.url, title: body.title, falKey })) } catch (e) { return json(502, { error: e.message || 'Could not read that look' }) }
+    }
+    if (sub === 'retention') {
+      const { runRetentionReview } = await import('../lib/retention-check.js')
+      try { return json(200, await runRetentionReview({ title: body.title, sections: body.sections, falKey })) } catch (e) { return json(502, { error: e.message || 'Review failed' }) }
+    }
+    if (sub === 'ideas') {
+      const { dailyIdeas } = await import('../lib/ideas-agent.js')
+      const { findOutliers, normalizeQuery } = await import('../lib/outliers.js')
+      const { niche } = normalizeQuery({ niche: String(body.niche || '') })
+      if (niche === 'all') return json(400, { error: 'Pick a niche first.' })
+      try {
+        return json(200, await dailyIdeas({ niche, about: String(body.about || '').slice(0, 300), channel: String(body.channel || '').slice(0, 80), avoid: Array.isArray(body.avoid) ? body.avoid.slice(0, 20) : [], falKey, loadOutliers: findOutliers }))
+      } catch (e) { return json(502, { error: e.message || 'Could not make ideas' }) }
+    }
     if (sub === 'publish') {
       const { runPublishAgent } = await import('../lib/publish-agent.js')
       const out = await runPublishAgent({ title: body.title, topic: body.topic, script: String(body.script || '').slice(0, 6000), niche: body.niche, falKey })
@@ -187,10 +205,25 @@ async function localGenerate(req, res, sub) {
   }
 }
 
+// Local only: the Research page's outliers, straight from the public feeds (no login).
+async function localOutliers(req, res) {
+  const { findOutliers } = await import('../lib/outliers.js')
+  const url = new URL(req.url, 'http://localhost')
+  try {
+    const out = await findOutliers({ niche: url.searchParams.get('niche') || 'all', days: url.searchParams.get('days') || 30 })
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    res.end(JSON.stringify(out))
+  } catch (e) {
+    res.writeHead(502, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ error: e.message || 'Outliers failed' }))
+  }
+}
+
 const server = http.createServer((req, res) => {
+  if (req.method === 'GET' && cleanPath(req.url) === '/api/youtube/outliers') return localOutliers(req, res)
   const genRoute = req.method === 'POST' && (cleanPath(req.url).match(/^\/api\/generate\/(image|image-save)$/) || [])[1]
   if (genRoute) return localGenerate(req, res, genRoute)
-  const agentRoute = req.method === 'POST' && (cleanPath(req.url).match(/^\/api\/youtube\/(manager|titles|publish|scenes|compose|channel|reference|thumbnail)$/) || [])[1]
+  const agentRoute = req.method === 'POST' && (cleanPath(req.url).match(/^\/api\/youtube\/(manager|titles|publish|scenes|compose|channel|reference|thumbnail|ideas|retention|look)$/) || [])[1]
   if (agentRoute) return localAgentRoute(req, res, agentRoute)
   const rel = resolveRel(req.url)
   let file = safeFile(rel)

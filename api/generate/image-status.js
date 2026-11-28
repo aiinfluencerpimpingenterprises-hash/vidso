@@ -1,4 +1,4 @@
-import { dimsFromFalResult, urlsFromFalResult } from '../../lib/fal-image.js'
+import { dimsFromFalResult, falImageFlagged, urlsFromFalResult } from '../../lib/fal-image.js'
 import { urlsFromFalVideoResult } from '../../lib/fal-video.js'
 import { cors, readJson, requireUser, send } from '../_lib/http.js'
 import { claimFalRefund, readFalJobHandle, requestIdFromQueueUrl } from '../_lib/fal-job.js'
@@ -108,7 +108,11 @@ export default async function handler(req, res) {
     const imageUrls = urlsFromFalResult(result)
     const videoUrls = urlsFromFalVideoResult(result)
     const urls = [...new Set(videoUrls.concat(imageUrls))]
-    if (!urls.length) return send(res, 502, { error: 'No media came back' })
+    if (!urls.length) {
+      // Every image tripped fal's safety checker (it returns them black): a final failure, so the caller redraws.
+      if (Array.isArray(result.images) && result.images.length && result.images.every((_, i) => falImageFlagged(result, i))) return failed('The image was blocked by the safety filter')
+      return send(res, 502, { error: 'No media came back' })
+    }
     const dims = dimsFromFalResult(result)
     return send(res, 200, {
       done: true,

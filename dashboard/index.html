@@ -4379,6 +4379,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
     <button type="button" class="topnav-item" id="nav-manual" data-panel="manual" onclick="switchPanel('manual',this)">Studio</button>
     <button type="button" class="topnav-item" id="nav-edit" data-panel="edit" onclick="switchPanel('edit',this)">Editor</button>
     <button type="button" class="topnav-item" id="nav-brand" data-panel="brand" onclick="switchPanel('brand',this)">Channels</button>
+    <button type="button" class="topnav-item" id="nav-research" data-panel="research" onclick="switchPanel('research',this)">Research</button>
     <button type="button" class="topnav-item" id="nav-dashboard" data-archived hidden data-panel="dashboard" onclick="switchPanel('dashboard',this)">Dashboard</button>
     <button type="button" class="topnav-item" id="nav-imagegen" data-archived hidden data-panel="imagegen" onclick="switchPanel('imagegen',this)">Thumbnail Generator</button>
     <button type="button" class="topnav-item" id="nav-videogen" data-archived hidden data-panel="videogen" onclick="switchPanel('videogen',this)">Long Form Generator</button>
@@ -4453,6 +4454,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
   <button type="button" class="topnav-item" data-panel="manual" onclick="switchPanel('manual',this)">Studio</button>
   <button type="button" class="topnav-item" data-panel="edit" onclick="switchPanel('edit',this)">Editor</button>
   <button type="button" class="topnav-item" data-panel="brand" onclick="switchPanel('brand',this)">Channels</button>
+  <button type="button" class="topnav-item" data-panel="research" onclick="switchPanel('research',this)">Research</button>
   <button type="button" class="topnav-item" data-archived hidden data-panel="dashboard" onclick="switchPanel('dashboard',this)">Dashboard</button>
   <span class="nav-drawer-label" data-archived hidden>Generate</span>
   <button type="button" class="topnav-item" data-archived hidden data-panel="imagegen" onclick="switchPanel('imagegen',this)">Thumbnail Generator</button>
@@ -6179,7 +6181,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
     <div class="panel content-glow" id="panel-youtube">
       <div class="page-header">
         <h2>My YouTube Channel</h2>
-        <p>Connect a channel to upload finished videos from TubeOps.</p>
+        <p>Connect your channel so TubeOps can read its videos and stats.</p>
       </div>
       <div class="tool-card" id="yt-ch-card">
         <div id="yt-ch-gate" hidden>
@@ -6196,7 +6198,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
             <div class="yt-ch-hero">
               <img class="yt-ch-logo" src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/youtubelogo.png" alt="" width="56" height="56">
               <h3 class="ui-card-title">No channel connected</h3>
-              <p class="ui-card-desc">Link the YouTube channel you publish to. After that, long-form exports and My Files can upload in one click.</p>
+              <p class="ui-card-desc">Link your YouTube channel so TubeOps can read its videos and stats.</p>
               <button type="button" class="btn btn-primary" id="yt-ch-connect">Connect YouTube</button>
             </div>
           </div>
@@ -6210,37 +6212,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
               </div>
               <span class="yt-ch-badge" id="yt-ch-state">Connected</span>
             </div>
-            <div class="yt-ch-row">
-              <div>
-                <strong>Upload after export</strong>
-                <span class="yt-ch-hint">Send finished long-form renders to this channel automatically.</span>
-              </div>
-              <label class="vr-toggle">
-                <input type="checkbox" id="yt-ch-auto" checked>
-                <span class="sw" aria-hidden="true"></span>
-              </label>
-            </div>
-            <div class="yt-ch-vis">
-              <div class="yt-ch-vis-head">
-                <strong>Visibility</strong>
-                <span>For new uploads</span>
-              </div>
-              <input type="hidden" id="privacy" value="private">
-              <div class="yt-ch-vis-opts" role="radiogroup" aria-label="YouTube visibility">
-                <button type="button" class="yt-ch-vis-opt" role="radio" data-privacy="unlisted" aria-checked="false">
-                  <b>Unlisted</b>
-                  <span>Anyone with the link</span>
-                </button>
-                <button type="button" class="yt-ch-vis-opt is-on" role="radio" data-privacy="private" aria-checked="true">
-                  <b>Private</b>
-                  <span>Only you can watch</span>
-                </button>
-                <button type="button" class="yt-ch-vis-opt" role="radio" data-privacy="public" aria-checked="false">
-                  <b>Public</b>
-                  <span>Live on your channel</span>
-                </button>
-              </div>
-            </div>
+<input type="hidden" id="privacy" value="private">
             <div class="yt-ch-actions">
               <button type="button" class="btn btn-ghost" id="yt-ch-disconnect">Disconnect</button>
             </div>
@@ -6260,7 +6232,6 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
       <div class="files-lb-stage" id="files-lb-stage"></div>
       <div class="files-lb-bar">
         <div id="files-lb-name"></div>
-        <button type="button" class="btn btn-secondary btn-sm" id="files-lb-yt" hidden onclick="filesUploadToYoutube()">Upload to YouTube</button>
         <a id="files-lb-dl" class="btn btn-primary btn-sm" download>Download</a>
       </div>
       <div class="status" id="files-lb-yt-status" hidden></div>
@@ -6320,6 +6291,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
     <div class="panel content-glow" id="panel-manual"><div id="studio-root"></div></div>
     <div class="panel content-glow" id="panel-edit"><div id="edit-root"></div></div>
     <div class="panel content-glow" id="panel-brand"><div id="brand-root"></div></div>
+    <div class="panel content-glow" id="panel-research"><div id="research-root"></div></div>
     <div class="panel" id="panel-create"><div id="create-root"></div></div>
 
     <div class="panel content-glow" id="panel-videogen">
@@ -6709,7 +6681,6 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
                 <video id="fv-export-video" controls playsinline style="width:100%;max-width:360px;border-radius:12px;background:#000;display:block;margin:0 auto"></video>
                 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;justify-content:center">
                   <a class="btn btn-primary" id="fv-export-dl" download="tubeops-faceless.mp4">⬇ Download Video</a>
-                  <button type="button" class="btn btn-secondary" id="fv-yt-upload" hidden onclick="fvUploadToYoutube()">Upload to YouTube</button>
                   <button type="button" class="btn btn-ghost" onclick="fvStartExport(true)">↻ Render again</button>
                 </div>
                 <div class="status" id="fv-yt-status"></div>
@@ -6838,6 +6809,7 @@ import {
   uniqueSectionIds,
   dropRepeatedHook,
 } from '/lib/faceless-length.js'
+import { learnPace, voicePace, measuredPace } from '/lib/voice-pace.js'
 import { hookRewriteInstruction, openingOf, scoreHook } from '/lib/viral-playbook.js'
 import { hookFormulaFor, stripScriptWrapUp } from '/lib/retention.js'
 import { pickScriptFormat } from '/lib/script-formats.js'
@@ -6896,6 +6868,9 @@ import {
   composeScenes,
   setupChannel,
   readReference,
+  fetchDailyIdeas,
+  matchVideoLook,
+  reviewRetention,
   planThumbnail,
   judgeThumbnails,
 } from '/lib/youtube-client.js'
@@ -6906,6 +6881,7 @@ import { initFacelessStudio } from '/lib/faceless-studio.js'
 import { initAgentsChat } from '/lib/agents-chat.js'
 import { initStudioHub } from '/lib/studio-hub.js'
 import { initBrandStudio } from '/lib/brand-studio.js'
+import { initResearchPage } from '/lib/research-page.js'
 import { initChannelCreator } from '/lib/channel-creator.js'
 import { DEFAULT_IMAGE_MODEL, sceneImageModelFor } from '/lib/fal-image.js'
 import { estimateVideoCredits, creditCharge } from '/lib/studio-credits.js'
@@ -7613,7 +7589,7 @@ document.getElementById('yt-ch-connect')?.addEventListener('click', async () => 
     _ytStatus = st
     fvSyncYoutubeUploadBtn(st)
     renderYoutubeChannel(st)
-    ytChSetMsg('Channel connected. New exports can upload automatically.', 'ok')
+    ytChSetMsg('Channel connected.', 'ok')
   } catch (e) {
     ytChSetMsg(e.message || 'Could not connect YouTube', 'err')
   }
@@ -7649,7 +7625,7 @@ function consumeYoutubeQuery() {
   if (yt === 'connect' || yt === 'import' || yt === 'connected' || yt === 'error' || wantPage) {
     window.switchPanel('youtube')
     if (err) ytChSetMsg(err === 'not_configured' ? 'YouTube is not configured on this deployment yet.' : err, 'err')
-    else if (yt === 'connected') ytChSetMsg('Channel connected. New exports can upload automatically.', 'ok')
+    else if (yt === 'connected') ytChSetMsg('Channel connected.', 'ok')
     if (yt === 'connect') {
       const off = document.getElementById('yt-ch-off')
       if (off && !off.hidden) document.getElementById('yt-ch-connect')?.click()
@@ -9516,16 +9492,16 @@ function populateUser() {
 
 // ── PANELS + clean URL routes (TubeOps-style) ───────────────────────────────
 const DEFAULT_PANEL = 'create'
-const DEFAULT_PATH = '/agents'
+const DEFAULT_PATH = '/agents' // the new-chat screen is home: chat box, today's ideas, outlier videos
 const HOME_PATHS = new Set(['/', '/overview', '/analytics', '/upscale'])
 const titles = {
-  home:'Agents', agents:'Agents', manual:'Studio', edit:'Editor', brand:'Channels', create:'Create your channel', dashboard:'Dashboard', clipper:'Clipping', ranking:'Ranking', imagegen:'Thumbnail Generator',
+  home:'Agents', agents:'Agents', manual:'Studio', edit:'Editor', brand:'Channels', research:'Research', create:'Create your channel', dashboard:'Dashboard', clipper:'Clipping', ranking:'Ranking', imagegen:'Thumbnail Generator',
   videogen:'Long Form Generator', ytvideogen:'YouTube Generator', facelessstudio:'Faceless Studio', tools:'Short Form Tools',
   captions:'AI Captions', voiceover:'AI Voiceover', editor:'Video Editor', reframe:'AI Reframe',
   downloader:'Video Downloader',   files:'My Files', youtube:'My YouTube Channel', commentary:'Video Commentary', mcp:'MCP'
 }
 const PANEL_PATHS = {
-  agents:'/agents', manual:'/studio', edit:'/edit', brand:'/channels', create:'/create', dashboard:'/dashboard', clipper:'/clipping', ranking:'/ranking', imagegen:'/image-generation',
+  agents:'/agents', manual:'/studio', edit:'/edit', brand:'/channels', research:'/research', create:'/create', dashboard:'/dashboard', clipper:'/clipping', ranking:'/ranking', imagegen:'/image-generation',
   videogen:'/video-generation', ytvideogen:'/youtube-generation', facelessstudio:'/faceless-studio', tools:'/tools',
   captions:'/captions', voiceover:'/voiceover', editor:'/editor', reframe:'/reframe',
   downloader:'/downloader', files:'/files', youtube:'/youtube', commentary:'/commentary', mcp:'/connectors'
@@ -9611,7 +9587,7 @@ window.switchPanel = (id, btn, opts = {}) => {
   const titleEl = document.getElementById('topbar-title')
   if (titleEl) {
     titleEl.textContent = titles[id]
-    const hasPageHeader = ['agents','manual','edit','brand','create','dashboard','clipper','tools','ranking','imagegen','videogen','ytvideogen','facelessstudio','files','youtube'].includes(id)
+    const hasPageHeader = ['agents','manual','edit','brand','research','create','dashboard','clipper','tools','ranking','imagegen','videogen','ytvideogen','facelessstudio','files','youtube'].includes(id)
     titleEl.classList.toggle('is-hidden', hasPageHeader)
     document.body.classList.toggle('has-page-header', hasPageHeader)
     document.body.classList.toggle('editor-open', id === 'editor')
@@ -10022,7 +9998,7 @@ async function fvApplyAiScenes(job) {
     try {
       // Straight to the image route (not fvGenerateThumbImage) so scene stills don't fill My Files.
       const data = await api.generate.image({
-        prompt: sceneImagePrompt({ scene: prompts[sc.i] || sc.text, style: style.id, character: vis.characterDesc, aspect: fvState.aspect }),
+        prompt: sceneImagePrompt({ scene: prompts[sc.i] || sc.text, style: style.id, character: vis.characterDesc, aspect: fvState.aspect, look: vis.look?.note }),
         model: sceneImageModelFor(refs.length > 0),
         scene: true,
         aspect_ratio: fvState.aspect || '16:9',
@@ -10049,7 +10025,7 @@ async function fvApplyAiScenes(job) {
       if (stale()) return
       try {
         const data = await api.generate.image({
-          prompt: sceneImagePrompt({ scene: sc.text, style: style.id, character: vis.characterDesc, aspect: fvState.aspect }),
+          prompt: sceneImagePrompt({ scene: sc.text, style: style.id, character: vis.characterDesc, aspect: fvState.aspect, look: vis.look?.note }),
           model: sceneImageModelFor(refs.length > 0),
           scene: true,
           aspect_ratio: fvState.aspect || '16:9',
@@ -10110,6 +10086,7 @@ async function fvApplyAiScenes(job) {
   } else fvState.aiSceneWarning = ''
   fvState.sceneProject = {
     style: style.id,
+    look: String(vis.look?.note || ''), // a redrawn scene keeps the copied look
     styleName: style.name,
     videoModel: videoModel.id,
     aspect: fvState.aspect || '16:9',
@@ -10184,7 +10161,7 @@ window.fvRedrawScene = async (i, prompt) => {
   const vis = fvVisual()
   const p = String(prompt || sc.prompt || sc.text).trim().slice(0, 600)
   const data = await api.generate.image({
-    prompt: sceneImagePrompt({ scene: p, style: fvState.sceneProject.style, character: vis.characterDesc, aspect: fvState.sceneProject.aspect }),
+    prompt: sceneImagePrompt({ scene: p, style: fvState.sceneProject.style, character: vis.characterDesc, aspect: fvState.sceneProject.aspect, look: fvState.sceneProject.look || '' }),
     model: sceneImageModelFor(!!vis.characterUrl),
     scene: true,
     aspect_ratio: fvState.sceneProject.aspect,
@@ -10258,6 +10235,16 @@ window.fvStillScene = (i) => {
 }
 /** Manager setup: a channel name and first-episode topics, or null. */
 window.fvSetupChannel = (args) => setupChannel(args)
+/** Today's ideas for a channel, from its niche's outliers (lib/daily-ideas.js asks once a day). */
+window.fvDailyIdeas = (args) => fetchDailyIdeas(args)
+window.fvMatchLook = (args) => matchVideoLook(args)
+/** Retention check, AI pass: the weak moments in the script (Studio and Agency plans). */
+window.fvReviewRetention = (args) => reviewRetention(args)
+/** True when the signed-in plan includes a feature (lib/entitlements.js). Signed out or previewing: shown, the server still checks. */
+window.fvHasFeature = (feature) => {
+  if (!currentUser) return true
+  try { return evaluateFeature({ user: currentUser, feature }).ok } catch (_) { return true }
+}
 /** Channel setup: read a YouTube channel the user wants to be like. */
 window.fvReadReference = (url) => readReference(url)
 window.fvMusicList = () => FV_MUSIC.map((m) => ({ id: m.id, name: m.name, url: m.url }))
@@ -10328,7 +10315,7 @@ window.fvLengthenVideo = async (durationId) => {
   fvCrewSet('script', 'working', 'Making the script ' + (picked.label || 'longer'))
   fvAgentsChanged()
   try {
-    const payload = facelessScriptPayload({ topic, aspect: fvState.aspect, durationId: picked.id, durationSeconds: picked.seconds, nextTopic: fvState.nextTopic || '' })
+    const payload = facelessScriptPayload({ topic, aspect: fvState.aspect, durationId: picked.id, durationSeconds: picked.seconds, nextTopic: fvState.nextTopic || '', wpm: voicePace(fvState.voiceId) })
     let data = rebuildFullScript({ ...s, aspect: fvState.aspect, topic })
     data = await fvExpandScriptToLength(data, topic, payload, picked, scriptTimeoutMs(picked.seconds))
     data = rebuildFullScript({ ...data, title: s.title, title_options: s.title_options })
@@ -10802,8 +10789,9 @@ function fvCrewMediaDone() {
     try { window.fvStartExport() } catch (_) {}
     // Agent mode: a voiceover shorter than the target is still a finished video; render it and say so.
     if ((!fvState.crew || fvState.crew.stage !== 'render') && !document.getElementById('fv-export-short-btn')?.hidden) {
-      const why = (document.getElementById('fv-export-status')?.textContent || '').trim()
-      fvCrewSet('manager', 'working', 'Rendering the shorter cut' + (why ? ': ' + why : ''))
+      const got = Number(fvState.media?.duration) || 0
+      const want = fvPickedDuration()?.seconds || 0
+      fvCrewSet('manager', 'working', got && want ? `Narration came out ${fvFmtTime(got)} of the ${fvFmtTime(want)} you asked for, so the video is ${fvFmtTime(got)} long` : 'Rendering the video')
       try { window.fvStartExport({ allowShort: true }) } catch (_) {}
     }
     // fvStartExport sets the render stage before its first await; anything else means it stopped for the user.
@@ -10977,8 +10965,12 @@ async function fvThumbAgent(opts = {}) {
       fvState.lastThumbConcept = concept
       const scene = (fvState.sceneProject?.scenes || []).find((x) => x.image && /^https?:/.test(x.image))
       const styleRef = art ? styleSample(art.id) : ''
-      image_urls = [...refs, vis.characterUrl, scene?.image, styleRef].filter((u) => /^https?:/.test(String(u || ''))).slice(0, 4)
-      prompt = thumbnailImagePrompt({ concept, title, artStyle, hasRefs: image_urls.length > 0 }) + (note ? ' The creator asked for: ' + note : '')
+      // A video picked with "Make one like this": its thumbnail leads the references, for its design.
+      const likeThumb = /^https?:/.test(String(vis.look?.thumb || '')) ? vis.look.thumb : ''
+      image_urls = [...refs, likeThumb, vis.characterUrl, scene?.image, styleRef].filter((u) => /^https?:/.test(String(u || ''))).slice(0, 4)
+      prompt = thumbnailImagePrompt({ concept, title, artStyle, hasRefs: image_urls.length > 0 }) +
+        (likeThumb ? ' One reference image is the thumbnail of a successful video this one is modelled on: match its design (' + String(vis.look?.thumbNote || 'layout, text treatment and colours').slice(0, 240) + '), but with this video\'s own subject and words; never copy its text, people or logos.' : '') +
+        (note ? ' The creator asked for: ' + note : '')
       fvState.thumbConceptNow = { ...concept, recipe: THUMB_RECIPES[recipe]?.name || '' }
     }
     // New thumbnails: two versions of the brief, and a vision judge keeps the cleaner, stronger one.
@@ -11077,7 +11069,6 @@ function fvPaintDelivery(scrollTo) {
     if (o) window.fvSetTitle(o.title)
   }))
   box.querySelector('[data-dl-thumb]')?.addEventListener('click', () => fvThumbAgent({ next: !!t.url }))
-  box.querySelector('[data-dl-yt]')?.addEventListener('click', () => window.fvUploadToYoutube())
   if (scrollTo) {
     try { box.scrollIntoView({ behavior: 'smooth', block: 'start' }) } catch (_) {}
   }
@@ -11162,7 +11153,7 @@ function fvQueueSaveEditProject() {
   clearTimeout(fvEditSaveT)
   fvEditSaveT = setTimeout(() => { try { fvSaveEditProject() } catch (_) {} }, 600)
 }
-window.fvEditProjects = () => fvEditProjects().map((x) => ({ id: x.id, title: x.title, thumb: x.thumb, savedAt: x.savedAt, scenes: x.project?.scenes?.length || 0, duration: Number(x.media?.duration) || 0, rendered: !!x.renderUrl, current: x.id === fvState.editProjectId && !!fvState.sceneProject }))
+window.fvEditProjects = () => fvEditProjects().map((x) => ({ id: x.id, title: x.title, thumb: x.thumb, savedAt: x.savedAt, scenes: x.project?.scenes?.length || 0, duration: Number(x.media?.duration) || 0, rendered: !!x.renderUrl, renderUrl: /^https?:/.test(String(x.renderUrl || '')) ? x.renderUrl : '', current: x.id === fvState.editProjectId && !!fvState.sceneProject }))
 /** Load a saved video back into the pipeline so the Editor (and a re-render) can use it. */
 window.fvOpenEditProject = (id) => {
   const rec = fvEditProjects().find((x) => x.id === id)
@@ -11292,6 +11283,8 @@ function fvServerRunSettings(topic, { channel } = {}) {
     aspect: fvState.aspect || '16:9',
     angle: fvState.angle || 'auto',
     voiceId: fvState.voiceId || '',
+    // How fast this narrator really reads (learned from its past narrations), so the script fits the length.
+    wpm: voicePace(fvState.voiceId),
     voiceSettings: voiceSettingsPayload(fvState.voiceSettings || readVoiceControls('fv')),
     visual: { ...fvVisual() },
     caption: {
@@ -11320,6 +11313,11 @@ function fvAttachServerRun(run) {
       const out = await api.runs.get(run.id)
       if (!out?.run || fvState.serverRun?.id !== run.id) return
       fvState.serverRun.data = out.run
+      // Server runs: learn the narrator's pace once the narration exists (once per run).
+      try {
+        const r = out.run
+        if (r?.media?.duration && r?.script && fvState.paceLearned !== r.id) { fvState.paceLearned = r.id; learnPace(r.settings?.voiceId || fvState.voiceId, scriptWordCount(r.script), r.media.duration) }
+      } catch (_) {}
       if (out.run.status !== 'running') {
         clearInterval(fvServerPoll); fvServerPoll = 0
         if (out.run.videoUrl) fvRememberVideo({ url: out.run.videoUrl, title: out.run.script?.title || out.run.topic || '' })
@@ -11905,7 +11903,7 @@ function fvScriptSpokenSeconds(script) {
 }
 
 function fvScriptIsShort(script, targetSeconds) {
-  const targetWords = targetWordsFromSeconds(targetSeconds)
+  const targetWords = targetWordsFromSeconds(targetSeconds, voicePace(fvState.voiceId))
   return isMateriallyShortWords(scriptWordCount(script), targetWords)
 }
 
@@ -12425,7 +12423,7 @@ window.fvContinueToMedia = (allowShort) => {
   const words = scriptWordCount(fvState.script)
   const implied = impliedSecondsFromWords(words)
   fvLengthTrace('continue-media', { seconds: picked.seconds, words, implied })
-  const targetWords = targetWordsFromSeconds(picked.seconds)
+  const targetWords = targetWordsFromSeconds(picked.seconds, voicePace(fvState.voiceId))
   const tooThin = words < Math.ceil(targetWords * 0.5)
   if (!allowShort && tooThin && !fvState.allowShortScript) {
     fvShowShortScriptAction(true)
@@ -12481,6 +12479,8 @@ function fvSetMediaStatus(msg, kind) {
 
 function fvRenderMediaResult(job) {
   fvState.media = job
+  // Learn this narrator's real pace (script words ÷ narration length) for sizing its next script.
+  try { learnPace(fvState.voiceId || job?.voice_id, scriptWordCount(fvState.script), job?.duration) } catch (_) {}
   fvCloseTimelineGaps()
   document.getElementById('fv-media-progress-wrap').style.display = 'none'
   document.getElementById('fv-media-result').style.display = ''
@@ -12916,6 +12916,51 @@ async function fvBuildMediaViaTtsFallback() {
   }
 }
 
+/**
+ * The narration came back materially shorter than the picked length (the voice reads faster than the pace the
+ * script was sized with). Learn this voice's real pace, lengthen the script to the target at that pace and say so.
+ * Once per video, and never for a script the user wrote or chose to keep short. True when the script changed.
+ */
+async function fvLengthenShortNarration(job, picked, voiceId, epoch) {
+  const dur = Number(job?.duration) || 0
+  if (!dur || !picked?.seconds || !fvState.script) return false
+  if (!isMateriallyShort(dur, picked.seconds)) return false
+  if (fvState.allowShortScript || fvState.ownScriptSeconds > 0 || fvState.narrationLengthened === epoch) return false
+  const words = scriptWordCount(fvState.script)
+  const pace = measuredPace(words, dur)
+  if (!pace) return false
+  fvState.narrationLengthened = epoch
+  try { learnPace(voiceId, words, dur) } catch (_) {}
+  const why = 'Narration came out ' + formatDurationSeconds(dur) + ', so the script is getting longer to reach ' + formatDurationSeconds(picked.seconds)
+  fvCrewSet('voice', 'working', why)
+  fvSetMediaStatus(why + '…', 'loading')
+  try {
+    const topic = fvState.script.topic || (document.getElementById('fv-topic')?.value || '').trim() || fvState.script.title || ''
+    const payload = facelessScriptPayload({
+      topic,
+      aspect: fvState.aspect,
+      durationId: picked.id,
+      durationSeconds: picked.seconds,
+      nextTopic: fvState.nextTopic || '',
+      wpm: voicePace(voiceId),
+    })
+    fvLengthTrace('narration-short', { seconds: picked.seconds, narration: dur, words, pace: Math.round(pace), targetWords: payload.final_target_words || payload.target_words })
+    let data = JSON.parse(JSON.stringify(fvState.script))
+    data = await fvExpandScriptToLength(data, topic, payload, picked, scriptTimeoutMs(picked.seconds))
+    data = rebuildFullScript(stripScriptWrapUp(data))
+    if ((fvState.runEpoch || 0) !== epoch) return false
+    if (scriptWordCount(data) <= words) return false
+    fvRenderScript(data)
+    fvSetScriptAiLock(true)
+    try { sessionStorage.setItem('vidso_faceless_draft', JSON.stringify(data)) } catch {}
+    fvCrewSet('voice', 'working', 'Recording the longer script (' + scriptWordCount(data) + ' words)')
+    return true
+  } catch (e) {
+    try { console.warn('[narration-short]', e) } catch (_) {}
+    return false
+  }
+}
+
 window.fvStartMedia = async (force) => {
   if (!fvState.script) return
   const epoch = fvState.runEpoch || 0
@@ -12938,7 +12983,7 @@ window.fvStartMedia = async (force) => {
   try { picked = fvRequireDuration() } catch (e) {
     return fvSetMediaStatus(e.message, 'err')
   }
-  const extras = facelessMediaPayloadExtras(picked.id, picked.seconds)
+  const extras = facelessMediaPayloadExtras(picked.id, picked.seconds, voicePace(fvState.voiceId))
   const voiceOpts = voiceSettingsPayload(
     fvState.voiceTouched ? (fvState.voiceSettings || fvState.script.voice_settings || readVoiceControls('fv')) : fvCurrentVoiceSettings(),
   )
@@ -13018,6 +13063,10 @@ window.fvStartMedia = async (force) => {
         voiceover_urls: parts,
       }
     }
+    // The narrator read faster than the script was sized for: lengthen it at the pace they really read and
+    // record again, before any scenes are drawn, so the video comes out the length that was asked for.
+    if (await fvLengthenShortNarration(ready, picked, voiceId, epoch)) return window.fvStartMedia()
+    if (stale()) return
     if (fvAiScenesOn()) {
       try { ready = await fvApplyAiScenes(ready) } catch (e) {
         fvState.aiSceneError = e.message || 'AI scenes failed'
@@ -14401,7 +14450,6 @@ function fvPollRenderJob(jobId, picked, btn) {
         fvState.deliveryOn = true
         fvState.madeIn = fvState.runStartedAt ? fvClock((Date.now() - fvState.runStartedAt) / 1000) : ''
         fvPaintDelivery(true)
-        fvMaybeAutoUploadYoutube()
       } catch (e) {
         // About 3 minutes of failed checks before giving up; the job is kept so it can be resumed.
         if (fvIsNetworkBlip(e) && ++misses < 120) {
@@ -14527,29 +14575,6 @@ window.fvUploadToYoutube = async (opts = {}) => {
   }
 }
 
-// Auto-upload posts each video once: re-renders (caption changes, scene edits, Render again) never
-// post another copy. Remembered per narration job, across reloads.
-const FV_YT_AUTO_KEY = 'tubeops_yt_auto_uploaded'
-function fvAutoUploadedIds() { try { return JSON.parse(localStorage.getItem(FV_YT_AUTO_KEY) || '[]') } catch (_) { return [] } }
-async function fvMaybeAutoUploadYoutube() {
-  if (!fvState.renderUrl) return
-  const vid = String(fvState.media?.jobId || fvState.editProjectId || (fvState.script?.title ? 'title:' + fvState.script.title : ''))
-  if (!vid || fvAutoUploadedIds().includes(vid)) return
-  try {
-    const st = await youtubeStatus()
-    _ytStatus = st
-    fvSyncYoutubeUploadBtn(st)
-    if (st?.connected && st.autoUpload === true && fvState.ytAutoFor !== vid) {
-      fvState.ytAutoFor = vid // no second auto-upload of this video while the first is going
-      fvState.ytVideoId = null
-      await window.fvUploadToYoutube({ auto: true })
-      if (fvState.ytVideoId) { try { localStorage.setItem(FV_YT_AUTO_KEY, JSON.stringify([vid, ...fvAutoUploadedIds()].slice(0, 200))) } catch (_) {} }
-      else fvState.ytAutoFor = null // failed: the next render may try again
-    }
-  } catch (_) {
-    fvSyncYoutubeUploadBtn({ connected: false })
-  }
-}
 
 window.fvRegenerateSection = async (sectionId) => {
   fvSetStatus('AI already wrote this script. Edit the section by hand.', 'err', 2)
@@ -15020,6 +15045,7 @@ window.fvGenerateScript = async () => {
       durationId: picked.id,
       durationSeconds: picked.seconds,
       nextTopic: fvState.nextTopic || '',
+      wpm: voicePace(fvState.voiceId),
     })
     const angleNote = angleBrief(fvState.angle)
     if (angleNote) payload.brief = [payload.brief, angleNote].filter(Boolean).join(' ')
@@ -15695,6 +15721,9 @@ try {
 try {
   window.brandStudio = initBrandStudio({ root: document.getElementById('brand-root') })
 } catch (e) { console.warn('[brand] init failed', e) }
+try {
+  window.researchPage = initResearchPage({ root: document.getElementById('research-root') })
+} catch (e) { console.warn('[research] init failed', e) }
 try {
   window.channelCreator = initChannelCreator({ root: document.getElementById('create-root'), getUser: () => currentUser })
 } catch (e) { console.warn('[create] init failed', e) }

@@ -164,8 +164,10 @@ test('dashboard YouTube connect is reachable from settings and the profile menu'
   assert.doesNotMatch(dashboard, /id="nav-yt-mcp-btn"[^>]*\bdata-archived\b/)
   assert.match(dashboard, /id="settings-yt-link"/)
   assert.doesNotMatch(dashboard, /id="settings-yt-link"[^>]*\bdata-archived\b/)
-  assert.match(dashboard, /id="fv-yt-upload"/)
-  assert.match(dashboard, /id="files-lb-yt"/)
+  // Upload to YouTube buttons are gone from the app.
+  assert.doesNotMatch(dashboard, /id="fv-yt-upload"/)
+  assert.doesNotMatch(dashboard, /id="files-lb-yt"/)
+  assert.doesNotMatch(dashboard, />Upload to YouTube</)
   assert.match(dashboard, /youtubeTitleFromFileName/)
   assert.doesNotMatch(dashboard, /btn\.textContent = .*Connect YouTube/)
 })
