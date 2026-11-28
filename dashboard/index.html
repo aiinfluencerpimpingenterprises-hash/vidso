@@ -6813,6 +6813,7 @@ import {
 import { learnPace, voicePace, measuredPace } from '/lib/voice-pace.js'
 import { hookRewriteInstruction, openingOf, scoreHook } from '/lib/viral-playbook.js'
 import { hookFormulaFor, stripScriptWrapUp } from '/lib/retention.js'
+import { improveScriptRetention } from '/lib/retention-fix.js'
 import { pickScriptFormat } from '/lib/script-formats.js'
 import {
   TTS_CHUNK_CHARS,
@@ -7014,11 +7015,31 @@ function applyAuthRouteTab() {
   else if (path === '/login') switchTab('login')
 }
 
+/** An account with no channel yet that never finished setup (in this browser): it gets the channel setup,
+ *  however it signed in. Google from the "Sign in" tab used to skip it, because only sign-ups were flagged. */
+function fvNeedsChannelSetup() {
+  try {
+    const a = window.agentsChat
+    if (!a || !currentUser || currentUser._stub) return false
+    return !a.setupDone?.() && !(a.profiles?.list?.() || []).length
+  } catch (_) { return false }
+}
+/** True when the account was created in the last 15 minutes (a sign-up, however it came in). */
+function fvAccountIsNew() {
+  const at = Date.parse(currentUser?.created_at || currentUser?.createdAt || '')
+  return Number.isFinite(at) && Date.now() - at < 15 * 60 * 1000
+}
+
 function afterAuthReady(opts = {}) {
   if (!uiPreviewForced()) clearUiPreviewFlag()
+  // A brand-new account counts as a sign-up even when it came in through "Sign in" (e.g. Google):
+  // it gets the channel setup, and the sign-up event fires once.
+  const signedUpHere = obIsSignupSession()
+  if (!signedUpHere && !_obDoneThisSession && (fvAccountIsNew() || fvNeedsChannelSetup())) obSetNeedFlag()
   // A stand-in user (account check failed) never decides the plan: keep what was known.
   if (!currentUser?._stub) { persistPlanActive(hasActivePlan()); document.getElementById('gate-note')?.remove() }
-  if (obIsSignupSession()) trackCompleteRegistration(currentUser?.email)
+  // The sign-up event: sign-ups flagged by the sign-in page, and new accounts that came in through "Sign in".
+  if (signedUpHere || fvAccountIsNew()) trackCompleteRegistration(currentUser?.email)
   // Returning logins skip the tour. First-run tour only follows this session's signup onboarding.
   if (!obIsSignupSession() && !_obDoneThisSession) _tourDoneThisSession = true
   else if (tourHasSeen()) _tourDoneThisSession = true
@@ -8153,7 +8174,8 @@ window.finishOnboarding = (dest) => {
 function startManagerSetup() {
   try { switchPanel('agents', document.getElementById('nav-agents'), { allowLocked: true }) } catch (_) {}
   // Not forced: an account that already finished (or skipped) setup goes straight to the app.
-  try { if (window.agentsChat?.startSetup() === false) { obFinishStep(); switchPanel('agents', document.getElementById('nav-agents'), { allowLocked: true }) } } catch (e) { console.warn('[setup] could not start', e) }
+  // Already set up: straight on to the app, and the paywall for an account with no plan.
+  try { if (window.agentsChat?.startSetup() === false) { obFinishStep(); _tourDoneThisSession = true; switchPanel('agents', document.getElementById('nav-agents'), { allowLocked: true }); window.maybeShowPaywall?.() } } catch (e) { console.warn('[setup] could not start', e) }
 }
 /** The Manager's setup finished (or was skipped): close the signup step, then the usual paywall. */
 window.fvSetupDone = (answers = {}) => {
@@ -9409,7 +9431,10 @@ window.closePaywall = () => {
   modal.classList.add('hidden')
   document.body.classList.remove('paywalled')
   document.documentElement.classList.remove('needs-paywall')
-  if (introPending() && !_tourActive) document.documentElement.classList.add('needs-gate')
+  // The channel setup after sign-up runs inside the app (/create), so the app must stay visible.
+  // Covering it here left every new account on a blank black page: no setup and no paywall.
+  const setupRunning = obIsSignupSession() && !_obDoneThisSession
+  if (introPending() && !_tourActive && !setupRunning) document.documentElement.classList.add('needs-gate')
   else document.documentElement.classList.remove('needs-gate')
   setPaywallStatus('', null)
 }
@@ -10937,6 +10962,8 @@ function fvThumbTopicFrom(note) {
   const t = (m ? m[1] : '').replace(/[.!?]+$/, '').trim()
   return t.length >= 2 ? t.slice(0, 120) : ''
 }
+/** Thumbnails are drawn with GPT Image 2: it follows a reference design and writes exact headline text best. */
+const THUMB_MODEL = 'gpt-image-2'
 async function fvThumbAgent(opts = {}) {
   const note = String(opts.note || '').trim().slice(0, 300)
   if (fvState.thumbBusy) return
@@ -10996,18 +11023,30 @@ async function fvThumbAgent(opts = {}) {
       fvState.lastThumbConcept = concept
       const scene = opts.sceneImage ? { image: opts.sceneImage } : (fvState.sceneProject?.scenes || []).find((x) => x.image && /^https?:/.test(x.image))
       const styleRef = art ? styleSample(art.id) : ''
-      // A video picked with "Make one like this": its thumbnail leads the references, for its design.
+      // A video picked with "Make one like this": remake its thumbnail closely (that design is proven),
+      // changing only what makes it about this video.
       const likeThumb = /^https?:/.test(String(vis.look?.thumb || '')) ? vis.look.thumb : ''
-      image_urls = [...refs, likeThumb, vis.characterUrl, scene?.image, styleRef].filter((u) => /^https?:/.test(String(u || ''))).slice(0, 4)
-      prompt = thumbnailImagePrompt({ concept, title, artStyle, hasRefs: image_urls.length > 0 }) +
-        (likeThumb ? ' One reference image is the thumbnail of a successful video this one is modelled on: match its design (' + String(vis.look?.thumbNote || 'layout, text treatment and colours').slice(0, 240) + '), but with this video\'s own subject and words; never copy its text, people or logos.' : '') +
-        (note ? ' The creator asked for: ' + note : '')
+      if (likeThumb) {
+        image_urls = [likeThumb, ...refs, vis.characterUrl].filter((u) => /^https?:/.test(String(u || ''))).slice(0, 4)
+        const words = cleanThumbText(concept.text || '', title)
+        prompt = 'The first image is the thumbnail of a YouTube video that went viral. Recreate it as the thumbnail for a new video titled "' + title + '". ' +
+          'Copy its design as closely as you can: the same composition and camera framing, the same kind of subject in the same pose, position and size, the same facial expression and emotion, the same background, props, lighting and colour palette, and the headline in the same place, font style, size, colours and outline. ' +
+          'Change only what is needed so it is about this new video' + (artStyle ? ', drawn in this art style: ' + artStyle : '') + '. ' +
+          (words ? 'The headline reads exactly "' + words + '" (no other text anywhere). ' : 'Use no text at all. ') +
+          (vis.characterUrl ? 'Draw the main character as the person in the attached character image. ' : '') +
+          'No logos, watermarks, channel names, borders or frames, and nothing in the bottom-right corner. 16:9.' +
+          (note ? ' The creator also asked for: ' + note : '')
+      } else {
+        image_urls = [...refs, vis.characterUrl, scene?.image, styleRef].filter((u) => /^https?:/.test(String(u || ''))).slice(0, 4)
+        prompt = thumbnailImagePrompt({ concept, title, artStyle, hasRefs: image_urls.length > 0 }) +
+          (note ? ' The creator asked for: ' + note : '')
+      }
       fvState.thumbConceptNow = { ...concept, recipe: THUMB_RECIPES[recipe]?.name || '' }
     }
     // New thumbnails: two versions of the brief, and a vision judge keeps the cleaner, stronger one.
     const judgeText = edit ? '' : cleanThumbText(fvState.thumbConceptNow?.text || '', title)
     const rec = await fvGenerateThumbImage({
-      prompt, model: 'nano-banana-pro', aspect: '16:9', image_urls,
+      prompt, model: THUMB_MODEL, aspect: '16:9', image_urls,
       candidates: edit ? 1 : 2,
       pick: async (urls) => {
         fvCrewSet('thumbnail', 'working', 'Picking the stronger of two thumbnails')
@@ -11327,6 +11366,8 @@ function fvServerRunSettings(topic, { channel } = {}) {
       outline: caption.stroke ? caption.strokeColor : 'none', outlineWidth: caption.stroke ? caption.strokeWidth : 0,
     },
     music: music?.url ? { url: music.url, volume: fvState.preview?.musicVol ?? 0.25 } : null,
+    captions: fvToolOn('captions'),
+    captionUpper: !!fvState.captionUpper,
   }
 }
 function fvServerRunActive() { return fvState.serverRun?.data?.status === 'running' }
@@ -11780,7 +11821,7 @@ function fvToolState() { try { return JSON.parse(localStorage.getItem('tubeops_t
 function fvToolOn(id) { const v = fvToolState()[id]; return typeof v === 'boolean' ? v : !!FV_TOOLS.find((t) => t.id === id)?.on }
 window.fvTools = () => {
   let thumbCr = 0
-  try { thumbCr = creditCharge({ kind: 'image', model: 'nano-banana-pro', resolution: '2K', aspect: '16:9' }) } catch (_) {}
+  try { thumbCr = creditCharge({ kind: 'image', model: THUMB_MODEL, resolution: '2K', aspect: '16:9' }) } catch (_) {}
   // A new thumbnail draws two options and keeps the better one (fvThumbAgent candidates: 2); an edit draws one.
   const cost = { thumbnail: thumbCr ? `${thumbCr * 2} credits each (${thumbCr} for an edit)` : 'Uses credits', captions: 'Free', music: 'Free', publish: 'Free' }
   const note = { thumbnail: 'A click-worthy thumbnail for every video', captions: 'Words on screen as the narrator speaks', music: 'A soft track under the narration', publish: 'YouTube description, tags and chapters' }
@@ -14843,6 +14884,35 @@ async function fvFillMissingSections(script, topic, payload, picked, timeoutMs) 
 
 // Script agent: score the opening (hook formulas + scoring adapted from MIT youtube-agent-skill)
 // and rewrite it once through the section endpoint when it reads like a summary, not a hook.
+/** Before any narration: run the retention check on the script and rewrite the parts it flags. */
+async function fvRetentionPass(script, topic) {
+  if (!script?.sections?.length) return script
+  try {
+    const out = await improveScriptRetention(script, {
+      onStatus: (msg) => { try { fvCrewSet('script', 'working', msg) } catch (_) {} },
+      rewrite: async (sec, note, targetWords) => {
+        const res = await api.faceless.rewriteSection({
+          topic: (topic || script.topic || script.title || '') + '\n\nImprove how well this part keeps viewers watching. ' + note + ' Return only the narration for this one part.',
+          section_id: sec.id,
+          heading: sec.heading,
+          text: sec.text,
+          full_script: String(script.full_script || '').slice(0, 2500),
+          target_words: targetWords,
+        }, { timeoutMs: 90000 })
+        return fvSectionRewriteText(res)
+      },
+    })
+    fvState.retentionPre = { before: out.before, after: out.after, fixed: out.fixed }
+    if (out.fixed) {
+      fvLengthTrace('retention-pass', fvState.retentionPre)
+      try { fvAgentLog('script', `Retention check ${out.before} → ${out.after}/100 after rewriting ${out.fixed} part${out.fixed === 1 ? '' : 's'}`, 'done') } catch (_) {}
+      return rebuildFullScript(out.script)
+    }
+    return script
+  } catch (_) {
+    return script
+  }
+}
 async function fvStrengthenHook(script, topic) {
   const sec = Array.isArray(script?.sections) ? script.sections[0] : null
   fvState.hookScore = null
@@ -15155,6 +15225,7 @@ window.fvGenerateScript = async () => {
     data = rebuildFullScript(stripScriptWrapUp(data)) // no "thanks for watching" endings: viewers leave on them
     data = await fvPickTitle(data, topic)
     data = await fvStrengthenHook(data, topic)
+    data = await fvRetentionPass(data, topic)
     words = scriptWordCount(data)
     implied = impliedSecondsFromWords(words)
     fvState.phase = 1

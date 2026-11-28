@@ -33,7 +33,7 @@ test('image charges match Fal list prices', () => {
   assert.equal(creditCharge({ kind: 'image', model: 'flux-2-pro', width: 1280, height: 720 }), 2)
   assert.equal(creditCharge({ kind: 'image', model: 'seedream-4.5' }), 2)
   assert.equal(creditCharge({ kind: 'image', model: 'seedream-5-lite' }), 2)
-  assert.equal(creditCharge({ kind: 'image', model: 'gpt-image-2' }), 7)
+  assert.equal(creditCharge({ kind: 'image', model: 'gpt-image-2' }), 8) // high quality, ~1536x864, with reference images
   assert.equal(creditCharge({ kind: 'image', model: 'z-image-turbo' }), 1)
   assert.equal(falUsdForImage({ model: 'nano-banana-pro', resolution: '2K', numImages: 2 }), 0.30)
 })
