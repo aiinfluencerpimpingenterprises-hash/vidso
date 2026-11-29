@@ -627,7 +627,7 @@ export default async function handler(req, res) {
   // Daily storage cleanup (vercel.json crons). Shares this function because of Vercel's function cap.
   if (sub === 'cron/storage') return handleStorageCron(req, res)
   // Every minute: restart server-made videos that paused or went quiet (lib/runs-api.js sweepRuns).
-  if (sub === 'cron/runs') return handleRunsCron(req, res)
+  if (sub === 'cron-runs' || sub === 'cron/runs') return handleRunsCron(req, res) // one segment: Vercel routes no deeper under /api/youtube
   // Server-side video runs share this function (Vercel's function cap): /api/youtube/runs/…
   if (sub === 'runs' || sub.startsWith('runs/')) return handleRuns(req, res, sub.split('/').slice(1).filter(Boolean))
   if (sub === 'callback' && req.method === 'GET') {

@@ -5,7 +5,7 @@
       "schedule": "30 3 * * *"
     },
     {
-      "path": "/api/youtube/cron/runs",
+      "path": "/api/youtube/cron-runs",
       "schedule": "* * * * *"
     }
   ],
