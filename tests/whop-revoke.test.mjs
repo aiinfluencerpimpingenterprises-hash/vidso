@@ -112,3 +112,88 @@ for (const backend of BACKENDS) {
     assert.equal(revokedMembershipId('dispute.created', {}), '')
   })
 }
+
+// --- The TubeOps business and Whop's newer API shapes (a new key and webhook use them).
+
+/** Answers Whop API calls; everything else (the fake store) goes on as before. */
+function stubWhop(t, answer) {
+  const under = globalThis.fetch
+  const calls = []
+  globalThis.fetch = async (url, init) => {
+    const u = String(url)
+    if (!u.startsWith('https://api.whop.com/')) return under(url, init)
+    calls.push({ path: u.replace('https://api.whop.com/api/v1', ''), headers: init?.headers || {} })
+    const { status = 200, body = {} } = answer(u) || {}
+    return { ok: status < 400, status, json: async () => body }
+  }
+  t.after(() => { globalThis.fetch = under })
+  return calls
+}
+const KEY = { WHOP_API_KEY: 'test-key' }
+
+test('Whop calls use the business that owns the plans, and the API version this code is written for', async (t) => {
+  const { lookupPaidMembership, whopConfig, _resetWhopCacheForTests } = await import('../lib/whop-lookup.js')
+  _resetWhopCacheForTests()
+  assert.equal(whopConfig({}).companyId, 'biz_qwLryIUNptRWK6')
+  const calls = stubWhop(t, () => ({ body: { data: [] } }))
+  await lookupPaidMembership(buyer, KEY, { force: true })
+  assert.ok(calls.length >= 2)
+  for (const c of calls) {
+    assert.equal(c.headers['Api-Version-Date'], '2025-01-01')
+    assert.match(c.path, /account_id=biz_qwLryIUNptRWK6/)
+  }
+  _resetWhopCacheForTests()
+})
+
+for (const backend of BACKENDS) {
+  test(`new-style purchase and cancel events work (${backend})`, async (t) => {
+    const kv = setup(t, backend)
+    stubWhop(t, () => ({ status: 404 }))
+    t.after(() => kv.restore())
+    const metadata = { user_id: buyer.id, email: buyer.email }
+    const bought = await fulfillWhopEvent({ type: 'membership.activated', data: { id: 'mem_new', status: 'active', variant_id: PRO_MONTHLY, metadata } }, {})
+    assert.equal(bought.ok, true)
+    assert.equal(bought.tier, 'pro')
+    assert.equal((await grants.grantFor(buyer))?.membershipId, 'mem_new')
+    const paid = await fulfillWhopEvent({ type: 'payment.succeeded', data: { id: 'pay_new', status: 'paid', membership_id: 'mem_new', variant_id: PRO_MONTHLY, metadata } }, {})
+    assert.equal(paid.membershipId, 'mem_new')
+    // Scheduled to cancel, or any other change while still paid: keeps access.
+    const changed = await fulfillWhopEvent({ type: 'membership.updated', data: { id: 'mem_new', status: 'active', cancel_at_period_end: true } }, {})
+    assert.equal(changed.reason, 'not_ended')
+    assert.equal((await grants.grantFor(buyer))?.tier, 'pro')
+    const ended = await fulfillWhopEvent({ type: 'membership.updated', data: { id: 'mem_new', status: 'canceled' } }, {})
+    assert.equal(ended.revoked, 'mem_new')
+    assert.equal(await grants.grantFor(buyer), null)
+  })
+
+  test(`a refund that only names the payment ends access only when it is a full one (${backend})`, async (t) => {
+    setup(t, backend)
+    await grants.saveGrant(buyer, proGrant('mem_pay'))
+    let payment = { membership: { id: 'mem_pay' }, substatus: 'partially_refunded' }
+    let status = 200
+    stubWhop(t, (u) => (u.includes('/payments/pay_9') ? { status, body: payment } : { status: 404 }))
+    // Whop's own currencies can differ, so the event's amount is never compared with the payment's total.
+    const refund = (type, state) => fulfillWhopEvent({ type, data: { id: 'rf_9', status: state, payment_id: 'pay_9', amount: { amount: '49.00', currency: 'usd' } } }, KEY)
+    assert.equal((await refund('refund.created', 'succeeded')).reason, 'partial_refund')
+    payment = { membership: { id: 'mem_pay' }, substatus: 'succeeded', total: 4650, refunded_amount: 0 }
+    assert.equal((await refund('refund.created', 'pending')).reason, 'refund_not_settled')
+    await assert.rejects(refund('refund.updated', 'succeeded')) // Whop sends it again
+    status = 403
+    assert.equal((await refund('refund.updated', 'succeeded')).skipped, 'no_membership')
+    assert.equal((await grants.grantFor(buyer))?.tier, 'pro')
+    status = 200
+    payment = { membership: { id: 'mem_pay' }, substatus: 'refunded' }
+    assert.equal((await refund('refund.updated', 'succeeded')).revoked, 'mem_pay')
+    assert.equal(await grants.grantFor(buyer), null)
+  })
+
+  test(`a dispute that only names the payment ends access, and winning it gives it back (${backend})`, async (t) => {
+    setup(t, backend)
+    await grants.saveGrant(buyer, proGrant('mem_dis'))
+    stubWhop(t, (u) => (u.includes('/payments/pay_d') ? { body: { membership: { id: 'mem_dis' } } } : { status: 404 }))
+    const dispute = (type, state) => fulfillWhopEvent({ type, data: { id: 'dp_1', status: state, payment: { id: 'pay_d' } } }, KEY)
+    assert.equal((await dispute('dispute.created', 'needs_response')).revoked, 'mem_dis')
+    assert.equal(await grants.grantFor(buyer), null)
+    assert.equal((await dispute('dispute.updated', 'won')).restored, 'mem_dis')
+  })
+}
