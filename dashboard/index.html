@@ -7052,12 +7052,30 @@ function fvAccountIsNew() {
   return Number.isFinite(at) && Date.now() - at < 15 * 60 * 1000
 }
 
+/** A paying account more than a day old: it has been through sign-up, whatever this browser remembers. */
+function fvAccountSettled() {
+  if (!currentUser || currentUser._stub || !hasActivePlan()) return false
+  const at = Date.parse(currentUser.created_at || currentUser.createdAt || '')
+  return Number.isFinite(at) && Date.now() - at > 24 * 3600 * 1000
+}
+
 function afterAuthReady(opts = {}) {
   if (!uiPreviewForced()) clearUiPreviewFlag()
   // An account that still needs its channel setup gets it, even when it came in through "Sign in" (e.g. Google).
   // (Being new isn't enough: once setup was done, every refresh in the first 15 minutes went back to Agents.)
+  // A paying account that is more than a day old never gets the setup forced on it. Channels are remembered
+  // per browser, so signing in on another device (or after clearing the browser) showed the setup on every refresh.
+  const settled = fvAccountSettled()
+  let leftSetup = false
+  if (settled && obIsSignupSession()) {
+    obClearNeedFlag()
+    _tourDoneThisSession = true
+    document.documentElement.classList.remove('setup-run')
+    leftSetup = _setupShown
+    _setupShown = false
+  }
   const signedUpHere = obIsSignupSession()
-  if (!signedUpHere && !_obDoneThisSession && fvNeedsChannelSetup()) obSetNeedFlag()
+  if (!signedUpHere && !_obDoneThisSession && !settled && fvNeedsChannelSetup()) obSetNeedFlag()
   // A stand-in user (account check failed) never decides the plan: keep what was known.
   if (!currentUser?._stub) { persistPlanActive(hasActivePlan()); document.getElementById('gate-note')?.remove() }
   // The sign-up event: sign-ups flagged by the sign-in page, and new accounts that came in through "Sign in".
@@ -7113,6 +7131,8 @@ function afterAuthReady(opts = {}) {
   document.documentElement.classList.remove('needs-gate', 'needs-onboarding', 'needs-setup')
   if (!plansOpen) { document.documentElement.classList.remove('needs-paywall'); closePaywall() }
   if (obIsSignupSession() && !_obDoneThisSession) startManagerSetup()
+  // The setup had opened before the account check came back: go to the app instead of leaving it on screen.
+  else if (leftSetup) { try { switchPanel('agents', document.getElementById('nav-agents')) } catch (_) {} }
   else if (opts.restoreRoute !== false) restorePanelFromHash()
   maybeStartUiTour()
   try { consumeYoutubeQuery() } catch (_) {}
