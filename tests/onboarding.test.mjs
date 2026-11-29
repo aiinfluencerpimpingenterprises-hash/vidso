@@ -8,7 +8,7 @@ import { normalizeProfile } from '../lib/channel-kit.js'
 test('setup asks for the genre first, by name', () => {
   assert.deepEqual(SETUP_STEPS, ['genre', 'episode', 'style', 'voice', 'captions', 'video'])
   for (const s of SETUP_STEPS) assert.ok(setupQuestion(s).length > 20, s)
-  assert.match(setupQuestion('genre', { name: 'Rishav' }), /^Hi Rishav! I'm the Manager.*genre/)
+  assert.match(setupQuestion('genre', { name: 'Rishav' }), /^Hi Rishav! I'm Otto.*genre/)
   assert.match(setupQuestion('episode', { niche: 'Physics Unlocked' }), /Physics Unlocked/)
   assert.match(setupQuestion('style', { niche: 'History' }), /History/)
 })
