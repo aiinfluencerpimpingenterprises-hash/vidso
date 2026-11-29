@@ -222,6 +222,11 @@
   ],
   "redirects": [
     {
+      "source": "/connect",
+      "destination": "/",
+      "permanent": false
+    },
+    {
       "source": "/home",
       "destination": "/",
       "permanent": true

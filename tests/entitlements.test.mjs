@@ -44,7 +44,7 @@ function user(tier, extra = {}) {
 
 test('max video length marketing row matches the matrix and is included on every tier', () => {
   const row = FEATURE_ROWS.find((r) => r.label === 'Max video length')
-  assert.equal(FEATURE_ROWS.length, 20)
+  assert.equal(FEATURE_ROWS.length, 16)
   assert.equal(row.plus, '10 min')
   assert.equal(row.pro, '20 min')
   assert.equal(row.studio, '30 min')
@@ -461,4 +461,30 @@ test('a paid video hands out free scenes, one at a time', async () => {
   assert.equal(await takeSceneAllowance(u, now), true)
   assert.equal(await takeSceneAllowance(u, now), true)
   assert.equal(await takeSceneAllowance(u, now), false)
+})
+
+test('plan cards: animated minutes match what is charged, and only features people can use are listed', async () => {
+  const { animatedMinutes } = await import('../lib/pricing.js')
+  const { estimateVideoCredits } = await import('../lib/studio-credits.js')
+  const minute = estimateVideoCredits({ seconds: 60, mode: 'cinematic' }).total
+  for (const t of ['plus', 'pro', 'studio', 'agency']) assert.equal(animatedMinutes(t), Math.floor(ENTITLEMENTS[t].studio_credits_per_month / minute))
+  const labels = FEATURE_ROWS.map((r) => r.label).join(' | ')
+  assert.doesNotMatch(labels, /brand kit|render queue|high-volume|retention score|video tools|consistent character|mcp|clipping|4k/i)
+})
+
+test('the landing page shows every style we sell, and no others', async () => {
+  const { readFileSync, existsSync } = await import('node:fs')
+  const { VISUAL_STYLES } = await import('../lib/visual-styles.js')
+  const home = readFileSync(new URL('../home/index.html', import.meta.url), 'utf8')
+  const reel = home.slice(home.indexOf('<section class="lf-reel"'), home.indexOf('<section class="tb"'))
+  const sold = VISUAL_STYLES.map((s) => s.name).sort()
+  const names = (re) => [...new Set([...reel.matchAll(re)].map((m) => m[1]))].sort()
+  assert.deepEqual(names(/lf-niche-tag">([^<]+)/g), sold)
+  assert.deepEqual(names(/height="40">([^<]+)/g), sold)
+  for (const s of VISUAL_STYLES) for (const f of [`vid/look-${s.id}.mp4`, `img/look-${s.id}.jpg`]) {
+    assert.ok(reel.includes('/home/' + f), f)
+    assert.ok(existsSync(new URL('../home/' + f, import.meta.url)), f)
+  }
+  assert.match(reel, new RegExp(`${sold.length} proven visual styles`))
+  assert.doesNotMatch(home, /67 styles|pick from 67/)
 })

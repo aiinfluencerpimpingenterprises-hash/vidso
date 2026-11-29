@@ -84,3 +84,13 @@ test('archived entries still drop out of the nav when something is archived', ()
     restore()
   }
 })
+
+test('only making AI videos is open: the other tools are closed, the pages a video needs are not', () => {
+  const restore = stubBrowser()
+  try {
+    for (const id of ['imagegen', 'videogen', 'research', 'tools', 'clipper', 'ranking', 'captions', 'voiceover', 'reframe', 'editor', 'downloader', 'commentary']) assert.equal(panelArchived(id), true, id)
+    for (const id of ['create', 'brand', 'manual', 'edit', 'files', 'agents', 'youtube']) assert.equal(panelArchived(id), false, id)
+  } finally {
+    restore()
+  }
+})

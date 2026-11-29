@@ -10,7 +10,7 @@ import { mediaUrl, readState } from '../scripts/media-origin.mjs'
 const words = (n) => Array.from({ length: n }, (_, i) => 'w' + i).join(' ')
 
 test('a short list of proven faceless styles, unique ids, every group used, a real default', () => {
-  assert.equal(VISUAL_STYLES.length, 12)
+  assert.equal(VISUAL_STYLES.length, 14)
   assert.equal(new Set(VISUAL_STYLES.map((s) => s.id)).size, VISUAL_STYLES.length)
   for (const g of STYLE_GROUPS) assert.ok(VISUAL_STYLES.some((s) => s.group === g), g)
   assert.ok(visualStyleById(DEFAULT_STYLE))
@@ -28,7 +28,11 @@ test('profiles saved with stock footage move to the default AI style', () => {
   assert.equal(normalizeProfile({ visualStyle: 'ghibli' }).visualStyle, 'kids_book')
   assert.equal(normalizeProfile({ visualStyle: 'shonen' }).visualStyle, 'kids_book')
   assert.equal(normalizeProfile({ visualStyle: 'golden_stick' }).visualStyle, 'stickman_cartoon')
-  assert.equal(normalizeProfile({ visualStyle: 'pop_art' }).visualStyle, 'kids_book')
+  assert.equal(normalizeProfile({ visualStyle: 'comic' }).visualStyle, 'comic')
+  assert.equal(normalizeProfile({ visualStyle: 'pop_art' }).visualStyle, 'comic')
+  // Dark fantasy is a new id: channels saved as 'dark_fantasy' stay on Fairy tale and myth.
+  assert.equal(visualStyleById('dark_fantasy').name, 'Fairy tale and myth')
+  assert.equal(visualStyleById('grim_fantasy').name, 'Dark fantasy')
   assert.equal(normalizeProfile({ visualStyle: 'vintage_sketch' }).visualStyle, 'watercolor')
   assert.equal(normalizeProfile({ visualStyle: 'whiteboard' }).visualStyle, 'pencil')
   assert.equal(normalizeProfile({ visualStyle: 'painted' }).visualStyle, 'watercolor')
@@ -98,7 +102,7 @@ test('failed scenes borrow from nearby drawn scenes in rotation, never one frame
 test('a style says how to draw, never what: nouns end up in every picture', () => {
   for (const s of VISUAL_STYLES) {
     const all = [s.prompt, s.who, s.finish, s.whoFinish].filter(Boolean).join(' ')
-    assert.doesNotMatch(all, /\b(people|everyone|crowd|gothic|hall|castle|town|village|stars|magic)\b/i, s.id)
+    assert.doesNotMatch(all, /\b(people|everyone|crowd|gothic|hall|castle|town|village|stars|magic|walls?|moon|moonlit|mist|smoke|panels?)\b/i, s.id)
     assert.doesNotMatch(s.prompt, /\b(face|faces|head|skin|hair|eyes|person)\b/i, s.id + ': faces belong in "who"')
   }
 })

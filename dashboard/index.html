@@ -16034,18 +16034,16 @@ function setStatus(id, msg, type) {
 }
 
 const GS_STEPS = [
-  { id: 'channel', name: 'Set up a channel', note: 'Pick a niche, an art style and a narrator. Every video follows it.', go: 'brand', cta: 'Open Channels' },
-  { id: 'video', name: 'Make your first video', note: 'Type a topic in Agents. The team writes, voices, draws and edits it.', go: 'agents', cta: 'Open Agents' },
-  { id: 'studio', name: 'Go step by step in Studio', note: 'Write or upload the script, pick the settings, then make the video.', go: 'manual', cta: 'Open Studio' },
-  { id: 'edit', name: 'Polish it in the Editor', note: 'Redraw or animate any scene, change captions and music, then render.', go: 'edit', cta: 'Open Editor' },
-  { id: 'publish', name: 'Download and post it', note: 'Download the finished video from its card or My Files, then post it on YouTube.', go: 'files', cta: 'Open My files' },
+  { id: 'channel', name: 'Set up a channel', note: 'Type your idea, then pick a style and a narrator. Every video follows them.', go: 'create', cta: 'Open Create' },
+  { id: 'video', name: 'Make a video', note: 'Open your channel and press Create new episode. The team writes, voices and draws it.', go: 'brand', cta: 'Open Channels' },
+  { id: 'publish', name: 'Download and post it', note: 'Open the finished video to download it, then post it on YouTube.', go: 'brand', cta: 'Open Channels' },
 ]
 function gsDone() {
   const done = new Set()
   try { if ((window.agentsChat?.profiles?.list() || []).length) done.add('channel') } catch (_) {}
   try {
     const vids = (typeof filesCache !== 'undefined' ? filesCache : []).filter((f) => /\.(mp4|mov|webm)$/i.test(f.original_name || f.name || '') || String(f.mime || f.type || '').startsWith('video/'))
-    if (vids.length || window.fvAgentsState?.()?.renderUrl) { done.add('video'); done.add('studio') }
+    if (vids.length || window.fvAgentsState?.()?.renderUrl) done.add('video')
   } catch (_) {}
   return done
 }

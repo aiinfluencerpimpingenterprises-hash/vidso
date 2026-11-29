@@ -23,6 +23,9 @@ import {
   wwwAuthenticate,
 } from '../lib/mcp-oauth.js'
 
+// The server is off by default; its sign-in stays tested, so it is safe to turn back on.
+process.env.VIDSO_MCP_ARCHIVED = '0'
+
 const env = { YOUTUBE_TOKEN_SECRET: 'unit-test-mcp-oauth' }
 
 test('Claude connector URL is origin plus /mcp', () => {
@@ -137,7 +140,7 @@ test('token form bodies parse urlencoded and JSON', () => {
   assert.equal(parseForm('{"grant_type":"refresh_token"}').grant_type, 'refresh_token')
 })
 
-// --- MCP is live for Claude connectors; landing marketing stays hidden.
+// --- MCP is off: the app only makes AI videos for YouTube.
 
 import { MCP_ARCHIVED, mcpArchived, mcpPreviewOn } from '../lib/mcp-oauth.js'
 
@@ -145,12 +148,17 @@ function req(url = '/mcp', headers = {}) {
   return { url, headers, method: 'GET' }
 }
 
-test('the youtube MCP server is live for connectors', () => {
-  assert.equal(MCP_ARCHIVED, false)
-  assert.equal(mcpArchived(req('/mcp')), false)
-  assert.equal(mcpArchived(req('/api/youtube/mcp')), false)
-  assert.equal(mcpArchived(req('/oauth/authorize?client_id=x')), false)
-  assert.equal(mcpArchived(req('/.well-known/oauth-authorization-server')), false)
+test('the MCP server, its sign-in and its metadata are off', () => {
+  const saved = process.env.VIDSO_MCP_ARCHIVED
+  delete process.env.VIDSO_MCP_ARCHIVED
+  try {
+    assert.equal(MCP_ARCHIVED, true)
+    for (const u of ['/mcp', '/api/youtube/mcp', '/oauth/authorize?client_id=x', '/.well-known/oauth-authorization-server']) assert.equal(mcpArchived(req(u)), true, u)
+  } finally {
+    if (saved !== undefined) process.env.VIDSO_MCP_ARCHIVED = saved
+  }
+  const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
+  assert.deepEqual(vercel.redirects.find((r) => r.source === '/connect'), { source: '/connect', destination: '/', permanent: false })
 })
 
 test('studio still hides YouTube MCP until Studio is public', () => {

@@ -8,17 +8,10 @@ test('creative filters match the dashboard rail', () => {
   ])
 })
 
-test('All lists live tools and hides archived Faceless Studio', () => {
+test('no separate tools are listed: the app only makes AI videos', () => {
   const ids = toolsForFilter('all').map((t) => t.id)
-  assert.ok(ids.includes('videogen'))
-  assert.ok(ids.includes('imagegen'))
-  assert.equal(ids.includes('facelessstudio'), false)
-})
-
-test('topic filters only return matching tools', () => {
-  assert.deepEqual(toolsForFilter('images').map((t) => t.id), ['imagegen'])
-  assert.ok(toolsForFilter('video').every((t) => t.topics.includes('video')))
-  assert.ok(toolsForFilter('scripts').some((t) => t.id === 'videogen'))
+  assert.deepEqual(ids, ['files', 'youtube']) // account pages, not tools
+  assert.deepEqual(toolsForFilter('images'), [])
 })
 
 test('dashboard cards use the Cloudflare tool shots', () => {

@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
+// MCP is off by default; its sign-in stays tested, so it is safe to turn back on.
+process.env.VIDSO_MCP_ARCHIVED = '0'
 process.env.YOUTUBE_TOKEN_SECRET = process.env.YOUTUBE_TOKEN_SECRET || 'unit-test-connector-signin'
 const { default: handler } = await import('../api/oauth/[...path].js')
 const { registerClient, pkceS256, issueRefreshToken } = await import('../lib/mcp-oauth.js')
