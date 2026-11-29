@@ -118,3 +118,20 @@ test('a re-recorded narration names the short recording so its credits go back',
   assert.equal(bodies[0].replaces, undefined)
   assert.deepEqual(bodies[1].replaces, ['m1'])
 })
+
+test('a 508 from the host pauses the run instead of failing it', async () => {
+  const { advanceRun: adv, newRun: nr } = await import('../lib/video-run.js')
+  const run = nr({ id: 'r508', owner: 'u', settings: { topic: 'A topic long enough', durationId: 'long_180', durationSeconds: 180 }, now: 0 })
+  const io = { now: () => 1000, sleep: async () => {}, budgetMs: 1000, async call() { throw Object.assign(new Error('Request failed (508)'), { status: 508 }) } }
+  const stage = run.stage
+  await adv(run, io)
+  assert.equal(run.status, 'running')
+  assert.equal(run.stage, stage)
+  assert.equal(run.nudge, true)
+  assert.equal(run.loopBreaks, 1)
+  // It can't wait forever: after many in a row the run fails with a message that says what to do.
+  run.loopBreaks = 25
+  await adv(run, io)
+  assert.equal(run.status, 'error')
+  assert.match(run.error, /Try again/)
+})
