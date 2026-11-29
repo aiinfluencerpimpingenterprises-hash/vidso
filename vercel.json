@@ -3,6 +3,10 @@
     {
       "path": "/api/youtube/cron/storage",
       "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/youtube/cron/runs",
+      "schedule": "* * * * *"
     }
   ],
   "trailingSlash": false,

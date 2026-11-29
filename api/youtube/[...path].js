@@ -1,7 +1,7 @@
 import { evaluateFeature, evaluatePlan, toHttp } from '../../lib/enforce.js'
 import { cleanupStorage } from '../../lib/storage-cleanup.js'
 import { cors, readJson, requireUser, send, bearer } from '../_lib/http.js'
-import { handleRuns } from '../../lib/runs-api.js'
+import { handleRuns, sweepRuns } from '../../lib/runs-api.js'
 import {
   bridgeCookieHeader,
   clearYoutubeReconnect,
@@ -604,6 +604,18 @@ async function handleStorageCron(req, res) {
   }
 }
 
+/** Vercel cron, every minute. Same secret as the storage job; it only restarts stuck videos. */
+async function handleRunsCron(req, res) {
+  const secret = String(process.env.CRON_SECRET || '').trim()
+  if (!secret) return send(res, 503, { error: 'CRON_SECRET is not set' })
+  if (String(req.headers.authorization || '') !== 'Bearer ' + secret) return send(res, 401, { error: 'Unauthorized' })
+  try {
+    return send(res, 200, await sweepRuns())
+  } catch (e) {
+    return send(res, 500, { ok: false, error: e.message || 'Sweep failed' })
+  }
+}
+
 export default async function handler(req, res) {
   cors(req, res)
   if (req.method === 'OPTIONS') {
@@ -614,6 +626,8 @@ export default async function handler(req, res) {
   const sub = pathOf(req)
   // Daily storage cleanup (vercel.json crons). Shares this function because of Vercel's function cap.
   if (sub === 'cron/storage') return handleStorageCron(req, res)
+  // Every minute: restart server-made videos that paused or went quiet (lib/runs-api.js sweepRuns).
+  if (sub === 'cron/runs') return handleRunsCron(req, res)
   // Server-side video runs share this function (Vercel's function cap): /api/youtube/runs/…
   if (sub === 'runs' || sub.startsWith('runs/')) return handleRuns(req, res, sub.split('/').slice(1).filter(Boolean))
   if (sub === 'callback' && req.method === 'GET') {
