@@ -51,9 +51,9 @@ test('genre and channel name flow into the profile', () => {
 })
 
 test('answers become a brand profile', () => {
-  const p = normalizeProfile(profileFromSetup({ niche: 'psychology', style: 'stick', voiceId: 'v1', voiceLabel: 'Roger', captions: 'bold', durationId: 'long_300', aspect: '9:16' }, 'Psychology'))
+  const p = normalizeProfile(profileFromSetup({ niche: 'psychology', style: 'stickman_cartoon', voiceId: 'v1', voiceLabel: 'Roger', captions: 'bold', durationId: 'long_300', aspect: '9:16' }, 'Psychology'))
   assert.equal(p.name, 'Psychology channel')
-  assert.equal(p.visualStyle, 'stick')
+  assert.equal(p.visualStyle, 'stickman_cartoon')
   assert.equal(p.voiceId, 'v1')
   assert.equal(p.captions, 'bold')
   assert.equal(p.durationId, 'long_300')

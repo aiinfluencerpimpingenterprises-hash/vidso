@@ -19,18 +19,22 @@ test('a short list of proven faceless styles, unique ids, every group used, a re
 test('profiles saved with stock footage move to the default AI style', () => {
   assert.equal(normalizeProfile({ visualStyle: 'stock' }).visualStyle, DEFAULT_STYLE)
   assert.equal(normalizeProfile({}).visualStyle, DEFAULT_STYLE)
-  assert.equal(normalizeProfile({ visualStyle: 'cartoon' }).visualStyle, 'cartoon')
+  assert.equal(normalizeProfile({ visualStyle: 'collage' }).visualStyle, 'collage')
+  // The looks offered until Nov 2026 move to their closest replacement.
+  assert.equal(normalizeProfile({ visualStyle: 'cartoon' }).visualStyle, 'kids_book')
+  assert.equal(normalizeProfile({ visualStyle: 'anamorphic' }).visualStyle, 'mannequin')
+  assert.equal(normalizeProfile({ visualStyle: 'epic' }).visualStyle, 'mannequin')
   // Styles no longer offered map to the closest kept one, including older retired ids.
-  assert.equal(normalizeProfile({ visualStyle: 'ghibli' }).visualStyle, 'cartoon')
-  assert.equal(normalizeProfile({ visualStyle: 'shonen' }).visualStyle, 'cartoon')
+  assert.equal(normalizeProfile({ visualStyle: 'ghibli' }).visualStyle, 'kids_book')
+  assert.equal(normalizeProfile({ visualStyle: 'shonen' }).visualStyle, 'kids_book')
   assert.equal(normalizeProfile({ visualStyle: 'golden_stick' }).visualStyle, 'stickman_cartoon')
-  assert.equal(normalizeProfile({ visualStyle: 'pop_art' }).visualStyle, 'cartoon')
-  assert.equal(normalizeProfile({ visualStyle: 'vintage_sketch' }).visualStyle, 'oil')
-  assert.equal(normalizeProfile({ visualStyle: 'whiteboard' }).visualStyle, 'flat_whiteboard')
-  assert.equal(normalizeProfile({ visualStyle: 'painted' }).visualStyle, 'oil')
-  assert.equal(normalizeProfile({ visualStyle: 'wet_plate' }).visualStyle, 'archive')
-  assert.equal(normalizeProfile({ visualStyle: 'biblical' }).visualStyle, 'oil')
-  assert.equal(normalizeProfile({ visualStyle: 'war_film' }).visualStyle, 'anamorphic')
+  assert.equal(normalizeProfile({ visualStyle: 'pop_art' }).visualStyle, 'kids_book')
+  assert.equal(normalizeProfile({ visualStyle: 'vintage_sketch' }).visualStyle, 'watercolor')
+  assert.equal(normalizeProfile({ visualStyle: 'whiteboard' }).visualStyle, 'pencil')
+  assert.equal(normalizeProfile({ visualStyle: 'painted' }).visualStyle, 'watercolor')
+  assert.equal(normalizeProfile({ visualStyle: 'wet_plate' }).visualStyle, 'collage')
+  assert.equal(normalizeProfile({ visualStyle: 'biblical' }).visualStyle, 'watercolor')
+  assert.equal(normalizeProfile({ visualStyle: 'war_film' }).visualStyle, 'mannequin')
   assert.equal(normalizeProfile({ visualStyle: 'no-such-style' }).visualStyle, DEFAULT_STYLE)
 })
 
@@ -55,8 +59,8 @@ test('scenes cover the narration end to end at the chosen pace', () => {
 })
 
 test('scene prompts add the style, the character and no-text rules', () => {
-  const p = sceneImagePrompt({ scene: 'A man at a counter', style: 'stick', character: 'a bald man with glasses' })
-  assert.match(p, /stick figure/)
+  const p = sceneImagePrompt({ scene: 'A man at a counter', style: 'stickman_cartoon', character: 'a bald man with glasses' })
+  assert.match(p, /stickman cartoon/)
   assert.match(p, /bald man with glasses/)
   assert.match(p, /No text/)
 })
@@ -74,9 +78,11 @@ test('asking about art style opens the visuals settings', () => {
 test('style samples: one image per style, the same in every genre', () => {
   // Samples load from the media CDN once scripts/media-origin.mjs has pointed the site at one.
   const at = (p) => mediaUrl(p, readState().origin)
-  assert.equal(styleSample('archive'), at('/home/img/styles/archive.jpg'))
-  assert.equal(styleSample('archive', 'mystery'), at('/home/img/styles/archive.jpg'))
-  assert.equal(styleSample('whiteboard'), at('/home/img/styles/flat_whiteboard.jpg'))
+  assert.equal(styleSample('collage'), at('/home/img/styles/collage.jpg'))
+  assert.equal(styleSample('collage', 'mystery'), at('/home/img/styles/collage.jpg'))
+  assert.equal(styleSample('whiteboard'), at('/home/img/styles/pencil.jpg'))
+  // The two looks added in Nov 2026 ship with the site.
+  assert.equal(styleSample('mannequin'), '/home/img/styles/mannequin.jpg')
 })
 
 test('failed scenes borrow from nearby drawn scenes in rotation, never one frame on repeat', async () => {

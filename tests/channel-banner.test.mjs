@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs'
 import { channelBannerPrompt, BANNER_ASPECT, BANNER_MODEL } from '../lib/channel-banner.js'
 
 test('a channel banner is a wide, text-free scene about the channel, in its style', () => {
-  const p = channelBannerPrompt({ name: 'Scamproof School', about: 'channel about scams', visualStyle: 'stick' })
+  const p = channelBannerPrompt({ name: 'Scamproof School', about: 'channel about scams', visualStyle: 'stickman_cartoon' })
   assert.match(p, /Scamproof School/)
   assert.match(p, /about scams/)
-  assert.match(p, /stick figure/)
+  assert.match(p, /stickman cartoon/)
   assert.match(p, /No text/)
   assert.equal(BANNER_ASPECT, '16:9')
   assert.equal(BANNER_MODEL, 'nano-banana')
