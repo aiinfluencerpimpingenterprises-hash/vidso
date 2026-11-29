@@ -578,7 +578,7 @@ async function handleThumbnail(req, res, body) {
   try {
     // Judge mode: pick the better of the drawn candidates.
     if (Array.isArray(body?.images)) {
-      return send(res, 200, await runThumbnailJudge({ images: body.images.slice(0, 4).map(String), title: String(body?.title || '').slice(0, 200), text: String(body?.text || '').slice(0, 60), falKey: key }))
+      return send(res, 200, await runThumbnailJudge({ images: body.images.slice(0, 4).map(String), title: String(body?.title || '').slice(0, 200), text: String(body?.text || '').slice(0, 60), texts: Array.isArray(body?.texts) ? body.texts.slice(0, 4).map((t) => String(t || '').slice(0, 60)) : null, falKey: key }))
     }
     const out = await runThumbnailDirector({
       title: String(body?.title || '').slice(0, 200),
@@ -588,6 +588,7 @@ async function handleThumbnail(req, res, body) {
       recipeKey: String(body?.recipe || '').slice(0, 30),
       avoid: String(body?.avoid || '').slice(0, 300),
       note: String(body?.note || '').slice(0, 300),
+      count: Math.max(1, Math.min(4, Number(body?.count) || 1)),
       falKey: key,
     })
     return send(res, 200, out)

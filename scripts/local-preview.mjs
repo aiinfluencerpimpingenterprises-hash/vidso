@@ -133,8 +133,8 @@ async function localAgentRoute(req, res, sub) {
     }
     if (sub === 'thumbnail') {
       const { runThumbnailDirector, runThumbnailJudge } = await import('../lib/thumbnail-agent.js')
-      if (Array.isArray(body.images)) return json(200, await runThumbnailJudge({ images: body.images, title: body.title, text: body.text, falKey }))
-      return json(200, await runThumbnailDirector({ title: body.title, topic: body.topic, hook: body.hook, artStyle: body.art_style, recipeKey: body.recipe, avoid: body.avoid, note: body.note, falKey }))
+      if (Array.isArray(body.images)) return json(200, await runThumbnailJudge({ images: body.images, title: body.title, text: body.text, texts: body.texts, falKey }))
+      return json(200, await runThumbnailDirector({ title: body.title, topic: body.topic, hook: body.hook, artStyle: body.art_style, recipeKey: body.recipe, avoid: body.avoid, note: body.note, count: body.count, falKey }))
     }
     if (sub === 'channel') {
       const { runChannelAgent } = await import('../lib/channel-agent.js')
