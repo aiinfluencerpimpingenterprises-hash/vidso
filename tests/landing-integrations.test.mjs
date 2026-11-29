@@ -18,3 +18,83 @@ test('the landing page offers one thing: no MCP, Shorts, stock footage or other 
   assert.doesNotMatch(shown, /MCP|\/connect|Shorts|B-roll|[Ss]tock (clips|footage)|AI intro/)
   assert.match(shown, /id="pricingPlans"/)
 })
+
+test('each category has its own background, in 4K and 1080p, and only the picked one loads', async () => {
+  const { readFileSync, existsSync } = await import('node:fs')
+  const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+  const home = read('home/index.html')
+  for (const c of ['education', 'history', 'kids', 'storytelling']) {
+    assert.ok(home.includes(`data-manual data-cat="${c}" poster="/home/img/bg-${c}.jpg" data-src="/home/vid/bg-${c}.mp4" data-src4k="/home/vid/bg-${c}-4k.mp4"`), c)
+    for (const f of [`img/bg-${c}.jpg`, `vid/bg-${c}.mp4`, `vid/bg-${c}-4k.mp4`]) assert.ok(existsSync(new URL('../home/' + f, import.meta.url)), f)
+  }
+  assert.doesNotMatch(home, /vid\/hero-(education|history|storytelling)\.mp4/)
+  // The app sets a background's address in one place only: when it is the one on screen.
+  const app = read('lib/channel-creator.js')
+  assert.equal(app.slice(app.indexOf('function bannerVideo'), app.indexOf('function banner()')).includes('v.src ='), false)
+})
+
+test('History comes first and is lit on arrival, but only a clicked category decides the channel type', async () => {
+  const { readFileSync } = await import('node:fs')
+  const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+  const home = read('home/index.html')
+  const tiles = [...home.matchAll(/class="lp-cat( is-on)?" role="radio" aria-checked="(true|false)" data-cat="(\w+)"/g)].map((m) => [m[3], !!m[1], m[2]])
+  assert.deepEqual(tiles, [['history', true, 'true'], ['education', false, 'false'], ['kids', false, 'false'], ['storytelling', false, 'false']])
+  assert.match(home, /data-cat="history"[^>]*class="is-on"><\/video>/)
+  assert.equal((home.match(/data-manual data-cat="\w+"[^>]*class="is-on"/g) || []).length, 1)
+  assert.match(home, /id="lp-about"[^>]*placeholder="Channel about how ordinary people lived in ancient Rome"/)
+  assert.match(home, /cat: picked,/)
+  const app = read('lib/channel-creator.js')
+  const cats = app.slice(app.indexOf('const HERO_CATS = ['), app.indexOf('const HERO_IDEAS'))
+  assert.deepEqual([...cats.matchAll(/id: '(\w+)'/g)].map((m) => m[1]), ['history', 'education', 'kids', 'storytelling'])
+
+  // The real toTopic and applyChannel, run on their own with a channel agent that would answer "education".
+  const cut = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)))
+  const run = async (start, steps = [{}], agent = 'education') => {
+    const make = new Function('c', 'agent', `
+      const HERO_CATS = [{ id: 'history' }, { id: 'education' }, { id: 'kids' }, { id: 'storytelling' }]
+      const heroCat = () => (HERO_CATS.some((x) => x.id === c.genre) ? c.genre : HERO_CATS[0].id)
+      const genreById = (id) => (id ? { id } : null), nicheById = () => null, fallbackChannel = () => ({ name: 'N', topics: ['t'] })
+      const GROUP_GENRE = {}, voiceGroupFor = () => '', topicGroupKnown = () => false
+      let screen, showAll, asked = []
+      const render = () => {}, fillDefaults = () => {}
+      const suggest = async () => { asked.push(c.genrePicked ? c.genre : ''); applyChannel({ name: 'N', genre: c.genrePicked ? c.genre : agent, topics: ['a'] }); return true }
+      ${cut('  function applyChannel(out)', '  const madeFor = ')}
+      ${cut('  const madeFor = ', '  async function toTopic()')}
+      ${cut('  async function toTopic()', '  /** The style, angle and captions')}
+      return { toTopic, asked }`)
+    const c = { genre: '', about: 'how black holes work', nicheId: '', name: '', topics: [], topic: '', reference: null, made: '', ...start }
+    const m = make(c, agent)
+    for (const s of steps) { Object.assign(c, s); await m.toTopic() }
+    return [c.genre, m.asked.length]
+  }
+  assert.deepEqual(await run({}), ['education', 1]) // nothing clicked: the idea decides, not the lit History tile
+  assert.deepEqual(await run({}, [{}], ''), ['history', 1]) // and nothing to go on: the lit tile
+  assert.deepEqual(await run({ genre: 'history', genrePicked: true }), ['history', 1]) // clicked History stays History
+  assert.deepEqual(await run({ genre: 'kids', genrePicked: true, reference: { title: 'X' } }), ['kids', 1]) // even with a reference
+  assert.deepEqual(await run({ genre: 'mystery', reference: { title: 'X' } }, [{}, {}]), ['mystery', 1]) // a read type survives Back and Next
+  assert.deepEqual(await run({}, [{}, {}]), ['education', 1]) // Back and Next with the same idea makes nothing again
+  assert.deepEqual(await run({}, [{}, { about: 'ancient Rome' }]), ['education', 2]) // a new idea is decided again
+  assert.deepEqual(await run({}, [{}, { genre: 'kids', genrePicked: true, genreAuto: false }]), ['kids', 2]) // then clicking one wins
+})
+
+test('the phone start screen is the same on the landing page and in the app, and loads only what it shows', async () => {
+  const { readFileSync, existsSync } = await import('node:fs')
+  const ph = await import('../lib/phone-hero.js')
+  const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+  const home = read('home/index.html'); const app = read('lib/channel-creator.js')
+  // The landing page's markup is written out, so the first paint has it: it must match what the module makes.
+  for (const html of [ph.phoneBgHtml(), ph.phoneCardsHtml('history'), ph.phoneButtonsHtml(), ph.phoneSheetsHtml('history')]) assert.ok(home.includes(html))
+  for (const f of ['phoneBgHtml()', 'phoneCardsHtml(heroCat())', 'phoneButtonsHtml()', 'phoneSheetsHtml(heroCat())']) assert.ok(app.includes('${' + f + '}'), f)
+  for (const f of ['home/index.html', 'dashboard/index.html']) assert.ok(read(f).includes('/lib/phone-hero.css'), f)
+  // Same types in the same order everywhere.
+  const tiles = [...home.matchAll(/class="lp-cat[^>]*data-cat="(\w+)"/g)].map((m) => m[1])
+  assert.deepEqual(ph.PHONE_CATS.map((c) => c.id), tiles)
+  for (const id of tiles) for (const f of [`img/card-${id}.jpg`, `vid/card-${id}.mp4`]) assert.ok(existsSync(new URL('../home/' + f, import.meta.url)), f)
+  // Whichever is in the middle, one card sits on each side and one waits at the back.
+  for (const a of tiles) assert.deepEqual(tiles.map((x) => ph.cardPlace(x, a)).sort(), ['c', 'h', 'l', 'r'])
+  assert.equal(ph.cardPlace('history', 'history'), 'c')
+  // The hidden 14.7 MB video never starts by itself.
+  const ex = home.match(/<video[^>]*explainer\.mp4[^>]*>/)[0]
+  assert.match(ex, /preload="none"/); assert.doesNotMatch(ex, /autoplay/)
+  assert.doesNotMatch(home, /hero-mgrid|lp-mcard|show-cats/)
+})

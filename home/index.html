@@ -666,8 +666,8 @@
      category behind the heading, four video tiles over the prompt box; picking one swaps both. */
   .hero-bg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#000}
   .hero-bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
-  .hero-bg video.is-on{opacity:.42}
-  .hero-bg::before{content:"";position:absolute;left:50%;top:150px;width:1100px;height:700px;max-width:96vw;transform:translateX(-50%);border-radius:50%;background:rgba(0,0,0,.72);filter:blur(80px);z-index:1}
+  .hero-bg video.is-on{opacity:.8}
+  .hero-bg::before{content:"";position:absolute;left:50%;top:150px;width:1100px;height:700px;max-width:96vw;transform:translateX(-50%);border-radius:50%;background:rgba(0,0,0,.62);filter:blur(90px);z-index:1}
   .hero-bg::after{content:"";position:absolute;inset:auto 0 0 0;height:240px;background:linear-gradient(to bottom,transparent,#000);z-index:1}
   .hero::before{display:none}
   .hero > .wrap{position:relative;z-index:2}
@@ -683,42 +683,30 @@
   .lp-cats + .lp-box{margin-top:10px}
   @media(max-width:640px){.lp-cats{gap:6px;margin-top:28px}.lp-cat{height:50px;border-radius:12px}.lp-cat.is-on{height:58px;flex-grow:1.12}.lp-cat span{font-size:10.5px;padding:2px 7px;margin:4px}.hero-bg::before{top:90px;height:520px}}
   @media (prefers-reduced-motion:reduce){.hero-bg video{transition:none}.lp-cat{transition:none}}
-  /* Phone hero (after higgsfield.ai/faceless-studio on mobile): glowing perspective grid instead of the
-     banner video, three style cards over the heading, round buttons in the prompt box, MCP link as a pill.
-     The settings button shows the four category tiles. */
-  .hero-mgrid,.lp-mcards,.lp-ico,.lp-next-i{display:none}
+  /* Phone start screen: the cards, grid and panels are in lib/phone-hero.css, shared with the app. */
   @media(max-width:640px){
-    .hero{justify-content:flex-start!important;min-height:0!important;padding:96px 0 40px!important}
-    .hero-bg video,.hero-bg::before{display:none}
-    .hero-bg::after{height:120px}
-    .hero-mgrid{display:block;position:absolute;left:0;right:0;top:0;height:400px;
-      background:radial-gradient(ellipse 70% 60% at 50% 0%,rgba(255,255,255,.13),transparent 70%);
-      -webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
-    .hero-mgrid svg{position:absolute;inset:0;width:100%;height:100%}
-    .hero .wrap{padding:0 16px}
+    .hero{justify-content:flex-start!important;min-height:0!important;overflow:visible!important;padding:118px 0 36px!important}
+    .hero-bg,.hero .lp-cats,.hero .lp-chip.lp-auto,.hero #lp-ref-open,.hero .lp-next-t,.hero .hero-proof,.hero .hero-platforms{display:none!important}
     .hero > .hero-pin{display:none!important}
-    .lp-mcards{display:block;position:relative;width:100%;max-width:380px;height:138px;margin:0 auto 30px;perspective:700px}
-    .lp-mcard{position:absolute;top:50%;overflow:hidden;border-radius:14px;background:#151517;border:1px solid rgba(255,255,255,.16)}
-    .lp-mcard video{display:block;width:100%;height:100%;object-fit:cover}
-    .lp-mcard.is-c{left:50%;width:55%;height:100%;z-index:2;transform:translate(-50%,-50%);border:1.5px solid rgba(255,255,255,.7);box-shadow:0 18px 44px rgba(0,0,0,.7)}
-    .lp-mcard.is-l{left:0;width:42%;height:82%;transform:translateY(-50%) rotateY(24deg);transform-origin:right center;opacity:.85}
-    .lp-mcard.is-r{right:0;width:42%;height:82%;transform:translateY(-50%) rotateY(-24deg);transform-origin:left center;opacity:.85}
-    .hero #hero-h1{font-size:clamp(34px,10.4vw,44px)!important;line-height:1.06}
-    .lp-cats{display:none;margin-top:22px}
-    .hero.show-cats .lp-cats{display:flex}
-    .hero .lp-box{display:block;position:relative;margin-top:28px;padding:14px 14px 12px;border-radius:24px;background:#1c1c1f}
-    .lp-cats + .lp-box{margin-top:10px}
-    .hero .lp-box textarea{min-height:70px;font-size:1rem;padding:4px 6px}
-    .lp-tools{align-items:center;padding:0;margin-top:4px}
-    .lp-tools #lp-ref-open{display:none}
-    .lp-ico{display:inline-grid;place-items:center;flex:0 0 40px;width:40px;height:40px;padding:0;border-radius:50%;border:0;background:#2b2b2f;color:#f4f4f2;cursor:pointer}
-    .lp-ico svg{width:18px;height:18px}
-    .lp-ico.is-on{background:#fff;color:#111}
-    .lp-set{margin-left:auto;margin-right:48px}
-    .hero .lp-next{position:absolute;right:14px;bottom:12px;width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center}
-    .lp-next-t{display:none}
-    .lp-next-i{display:block;width:18px;height:18px}
-    .hero > .hero-alt{position:static;transform:none;margin:18px auto 0;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:#141416;font-size:14px}
+    .hero .wrap{width:100%;padding:0 12px}
+    .hero #hero-h1{margin:30px auto 0!important;font-size:clamp(31px,9.2vw,40px)!important;line-height:1.1!important}
+    .hero .lp-box{position:relative;display:block;width:100%;margin:26px auto 0;padding:10px;border-radius:24px;border-color:rgba(255,255,255,.07);background:#262628;box-shadow:0 0 0 4px rgba(255,255,255,.045)}
+    .hero .lp-box textarea{min-height:56px;padding:4px 6px;font-size:16px;line-height:1.4}
+    .hero .lp-main{gap:8px}
+    .hero .lp-ref{padding:0}
+    .hero .lp-ref input{font-size:16px}
+    .hero .lp-tools{align-items:center;gap:8px;padding:0}
+    .hero .lp-next{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%}
+    .hero .ph-next-i{display:block}
+    .hero{background:var(--bg)}
+    header nav{display:grid;grid-template-columns:1fr auto 1fr;height:56px}
+    header > .wrap{padding:0 10px}
+    .nav-toggle{order:-1;justify-self:start;margin:0;border-color:transparent;background:none}
+    .logo{justify-self:center;font-size:19px}
+    .nav-cta{display:flex;justify-self:end}
+    .nav-cta .ghost{display:none}
+    .nav-signup{height:32px;padding:0 14px;border-radius:999px;font-size:13px}
+    header.menu-open .nav-drawer{left:10px;right:10px;top:54px}
   }
   /* Sign-up popup: opens over the landing page when a new visitor presses Next or Sign up
      (after higgsfield.ai: small centred card, Google first, then email). */
@@ -1662,6 +1650,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
 <link rel="stylesheet" href="/lib/pricing.css"/>
+<link rel="stylesheet" href="/lib/phone-hero.css"/>
 </head>
 <body>
 <div id="topo-bg" aria-hidden="true"></div>
@@ -1698,13 +1687,13 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
 </header>
 
 <!-- HERO -->
-<section class="hero">
+<section class="hero" data-ph="history">
+  <div class="ph-bg" aria-hidden="true"><div class="ph-glow"></div><div class="ph-grid"></div><i style="left:7%;top:12%;width:2px;height:2px;animation-duration:7s;animation-delay:0s"></i><i style="left:18%;top:34%;width:3px;height:3px;animation-duration:9s;animation-delay:-3s"></i><i style="left:29%;top:8%;width:2px;height:2px;animation-duration:8s;animation-delay:-5s"></i><i style="left:38%;top:58%;width:2px;height:2px;animation-duration:10s;animation-delay:-1s"></i><i style="left:47%;top:22%;width:2px;height:2px;animation-duration:7s;animation-delay:-4s"></i><i style="left:57%;top:70%;width:3px;height:3px;animation-duration:9s;animation-delay:-6s"></i><i style="left:64%;top:14%;width:2px;height:2px;animation-duration:8s;animation-delay:-2s"></i><i style="left:73%;top:46%;width:2px;height:2px;animation-duration:10s;animation-delay:-7s"></i><i style="left:82%;top:26%;width:3px;height:3px;animation-duration:8s;animation-delay:-5s"></i><i style="left:91%;top:62%;width:2px;height:2px;animation-duration:9s;animation-delay:-1s"></i><i style="left:12%;top:74%;width:2px;height:2px;animation-duration:10s;animation-delay:-8s"></i><i style="left:88%;top:8%;width:2px;height:2px;animation-duration:7s;animation-delay:-3s"></i></div>
   <div class="hero-bg" aria-hidden="true">
-    <div class="hero-mgrid"><svg viewBox="0 0 400 330" preserveAspectRatio="xMidYMin slice" fill="none" stroke="rgba(255,255,255,.16)" stroke-width=".8"><line x1="-600" y1="0" x2="200" y2="330"/><line x1="-500" y1="0" x2="200" y2="330"/><line x1="-400" y1="0" x2="200" y2="330"/><line x1="-300" y1="0" x2="200" y2="330"/><line x1="-200" y1="0" x2="200" y2="330"/><line x1="-100" y1="0" x2="200" y2="330"/><line x1="0" y1="0" x2="200" y2="330"/><line x1="100" y1="0" x2="200" y2="330"/><line x1="200" y1="0" x2="200" y2="330"/><line x1="300" y1="0" x2="200" y2="330"/><line x1="400" y1="0" x2="200" y2="330"/><line x1="500" y1="0" x2="200" y2="330"/><line x1="600" y1="0" x2="200" y2="330"/><line x1="700" y1="0" x2="200" y2="330"/><line x1="800" y1="0" x2="200" y2="330"/><line x1="900" y1="0" x2="200" y2="330"/><line x1="1000" y1="0" x2="200" y2="330"/><line x1="-200" y1="0" x2="600" y2="0"/><line x1="-200" y1="46" x2="600" y2="46"/><line x1="-200" y1="86" x2="600" y2="86"/><line x1="-200" y1="120" x2="600" y2="120"/><line x1="-200" y1="148" x2="600" y2="148"/><line x1="-200" y1="172" x2="600" y2="172"/><line x1="-200" y1="192" x2="600" y2="192"/><line x1="-200" y1="208" x2="600" y2="208"/><line x1="-200" y1="221" x2="600" y2="221"/></svg></div>
-    <video muted playsinline loop preload="none" data-cat="education" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-education.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-education.mp4" class="is-on"></video>
-    <video muted playsinline loop preload="none" data-cat="history" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-history.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-history.mp4"></video>
-    <video muted playsinline loop preload="none" data-cat="kids" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-kids.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-kids.mp4"></video>
-    <video muted playsinline loop preload="none" data-cat="storytelling" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-storytelling.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-storytelling.mp4"></video>
+    <video muted playsinline loop preload="none" data-manual data-cat="history" poster="/home/img/bg-history.jpg" data-src="/home/vid/bg-history.mp4" data-src4k="/home/vid/bg-history-4k.mp4" class="is-on"></video>
+    <video muted playsinline loop preload="none" data-manual data-cat="education" poster="/home/img/bg-education.jpg" data-src="/home/vid/bg-education.mp4" data-src4k="/home/vid/bg-education-4k.mp4"></video>
+    <video muted playsinline loop preload="none" data-manual data-cat="kids" poster="/home/img/bg-kids.jpg" data-src="/home/vid/bg-kids.mp4" data-src4k="/home/vid/bg-kids-4k.mp4"></video>
+    <video muted playsinline loop preload="none" data-manual data-cat="storytelling" poster="/home/img/bg-storytelling.jpg" data-src="/home/vid/bg-storytelling.mp4" data-src4k="/home/vid/bg-storytelling-4k.mp4"></video>
   </div>
   <span class="hero-pin pin-you" aria-hidden="true"><svg class="blob" viewBox="0 0 40 40" aria-hidden="true"><g class="body"><g transform="translate(-9.01 -4.47) scale(.58)"><rect x="48.4" y="16" width="3.2" height="14" rx="1.6"/><circle cx="50" cy="16" r="4.5"/><path d="M22 38c0-6 3-9 9-9.6 12-1 26-1 38 0 6 .6 9 3.6 9 9.6v24c0 6-3 9-9 9.6-12 1-26 1-38 0-6-.6-9-3.6-9-9.6z"/></g></g><g class="eyes" style="fill:#fff"><rect x="14.8" y="19.9" width="3.5" height="7.5" rx="1.75"/><rect x="21.7" y="19.9" width="3.5" height="7.5" rx="1.75"/></g></svg><b>Otto</b></span>
   <span class="hero-pin pin-script" aria-hidden="true"><svg class="blob" viewBox="0 0 40 40" aria-hidden="true"><g class="body"><rect x="7" y="7" width="26" height="26" rx="8" transform="rotate(-12 20 20)"/></g><g class="eyes"><rect x="15.4" y="16" width="3.6" height="7.2" rx="1.8"/><rect x="21.4" y="16" width="3.6" height="7.2" rx="1.8"/></g></svg><b>Script</b></span>
@@ -1724,30 +1713,27 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
       <span>Built for creators who want to <b>get paid</b> on YouTube</span>
     </div>
     <!-- Selected H1: Your faceless YouTube empire starts here -->
-    <div class="lp-mcards" aria-hidden="true">
-      <div class="lp-mcard is-l"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-history-tile.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-history-tile.mp4"></video></div>
-      <div class="lp-mcard is-r"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-education-tile.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-education-tile.mp4"></video></div>
-      <div class="lp-mcard is-c"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-storytelling-tile.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-storytelling-tile.mp4"></video></div>
-    </div>
+    <div class="ph-cards" role="group" aria-label="Channel type"><button type="button" class="ph-card" data-ph-card="history" data-p="c" aria-pressed="true"><video muted loop playsinline preload="none" poster="/home/img/card-history.jpg" data-ph-src="/home/vid/card-history.mp4" aria-hidden="true"></video><span>History</span></button><button type="button" class="ph-card" data-ph-card="education" data-p="r" aria-pressed="false"><video muted loop playsinline preload="none" poster="/home/img/card-education.jpg" data-ph-src="/home/vid/card-education.mp4" aria-hidden="true"></video><span>Education</span></button><button type="button" class="ph-card" data-ph-card="kids" data-p="h" aria-pressed="false" tabindex="-1" aria-hidden="true"><video muted loop playsinline preload="none" poster="/home/img/card-kids.jpg" data-ph-src="/home/vid/card-kids.mp4" aria-hidden="true"></video><span>Kids</span></button><button type="button" class="ph-card" data-ph-card="storytelling" data-p="l" aria-pressed="false"><video muted loop playsinline preload="none" poster="/home/img/card-storytelling.jpg" data-ph-src="/home/vid/card-storytelling.mp4" aria-hidden="true"></video><span>Storytelling</span></button></div>
     <h1 id="hero-h1">Let agents run your YouTube channel</h1>
     <div class="lp-cats" role="radiogroup" aria-label="Channel type">
-      <button type="button" class="lp-cat is-on" role="radio" aria-checked="true" data-cat="education" data-idea="Channel that explains how everyday things really work"><video muted playsinline loop preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-education-tile.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-education-tile.mp4" aria-hidden="true"></video><span>Education</span></button>
-      <button type="button" class="lp-cat" role="radio" aria-checked="false" data-cat="history" data-idea="Channel about how ordinary people lived in ancient Rome"><video muted playsinline loop preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-history-tile.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-history-tile.mp4" aria-hidden="true"></video><span>History</span></button>
+      <button type="button" class="lp-cat is-on" role="radio" aria-checked="true" data-cat="history" data-idea="Channel about how ordinary people lived in ancient Rome"><video muted playsinline loop preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-history-tile.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-history-tile.mp4" aria-hidden="true"></video><span>History</span></button>
+      <button type="button" class="lp-cat" role="radio" aria-checked="false" data-cat="education" data-idea="Channel that explains how everyday things really work"><video muted playsinline loop preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-education-tile.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-education-tile.mp4" aria-hidden="true"></video><span>Education</span></button>
       <button type="button" class="lp-cat" role="radio" aria-checked="false" data-cat="kids" data-idea="Channel about animals and how they live"><video muted playsinline loop preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-kids.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-kids.mp4" aria-hidden="true"></video><span>Kids</span></button>
       <button type="button" class="lp-cat" role="radio" aria-checked="false" data-cat="storytelling" data-idea="Channel with dark fantasy tales told like epics"><video muted playsinline loop preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-storytelling-tile.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-storytelling-tile.mp4" aria-hidden="true"></video><span>Storytelling</span></button>
     </div>
     <form class="lp-box" id="lp-form">
       <div class="lp-main">
         <label class="lp-sr" for="lp-about">What is the channel about?</label>
-        <textarea id="lp-about" rows="2" maxlength="300" placeholder="Channel that explains how everyday things really work"></textarea>
+        <textarea id="lp-about" rows="2" maxlength="300" placeholder="Channel about how ordinary people lived in ancient Rome"></textarea>
         <div class="lp-ref" id="lp-ref-row" hidden>
           <label class="lp-sr" for="lp-ref">YouTube channel link</label>
           <input id="lp-ref" type="url" inputmode="url" placeholder="youtube.com/@channel you want to be like" autocomplete="off">
           <button type="button" class="lp-chip" id="lp-ref-close" aria-label="Remove reference">✕</button>
         </div>
-        <div class="lp-tools"><button type="button" class="lp-ico lp-plus" id="lp-plus" aria-label="Add a channel you want to be like"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="lp-chip" id="lp-ref-open"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></svg>Reference</button><button type="button" class="lp-chip lp-auto" id="lp-auto" title="Otto picks a proven channel idea for this category"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg><span>Let agent choose</span></button><button type="button" class="lp-ico lp-set" id="lp-set" aria-label="Pick a channel type" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
+        <div class="lp-tools"><button type="button" class="ph-ico" data-ph-open="add" aria-label="Add to your channel" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="ph-ico ph-type" data-ph-open="type" aria-label="Choose a channel type" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button><button type="button" class="lp-chip" id="lp-ref-open"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></svg>Reference</button><button type="button" class="lp-chip lp-auto" id="lp-auto" title="Otto picks a proven channel idea for this category"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg><span>Let agent choose</span></button></div>
       </div>
-      <button type="submit" class="lp-next" id="lp-next" disabled><span class="lp-next-t">Next →</span><svg class="lp-next-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span class="lp-sr">Next</span></button>
+      <button type="submit" class="lp-next" id="lp-next" aria-label="Next" disabled><span class="lp-next-t">Next →</span><span class="ph-next-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></button>
+      <div class="ph-sheet" data-ph-sheet="type" role="dialog" aria-label="Channel type" hidden><h3>What kind of channel?</h3><div role="radiogroup" aria-label="Channel type"><button type="button" class="ph-row is-on" role="radio" aria-checked="true" data-ph-cat="history"><img src="/home/img/card-history.jpg" alt="" loading="lazy" decoding="async"><span><b>History</b><small>Bring the past back to life</small></span></button><button type="button" class="ph-row" role="radio" aria-checked="false" data-ph-cat="education"><img src="/home/img/card-education.jpg" alt="" loading="lazy" decoding="async"><span><b>Education</b><small>Make a hard idea easy to get</small></span></button><button type="button" class="ph-row" role="radio" aria-checked="false" data-ph-cat="kids"><img src="/home/img/card-kids.jpg" alt="" loading="lazy" decoding="async"><span><b>Kids</b><small>Playful, gentle and easy to follow</small></span></button><button type="button" class="ph-row" role="radio" aria-checked="false" data-ph-cat="storytelling"><img src="/home/img/card-storytelling.jpg" alt="" loading="lazy" decoding="async"><span><b>Storytelling</b><small>One gripping tale in each video</small></span></button></div></div><div class="ph-sheet" data-ph-sheet="add" role="dialog" aria-label="Add to your channel" hidden><h3>Add to your channel</h3><button type="button" class="ph-row" data-ph-do="reference"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></svg></i><span><b>A channel you like</b><small>Paste its YouTube link as a reference</small></span></button><button type="button" class="ph-row" data-ph-do="auto"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6 5.6 1.9-5.6 1.9L12 18l-1.9-5.6-5.6-1.9 5.6-1.9z"/></svg></i><span><b>Let agent choose</b><small>Otto suggests an idea for this type</small></span></button></div>
     </form>
     <div class="hero-platforms">
       <div class="plabel">Supported platform</div>
@@ -1796,7 +1782,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
     <div class="hero-visual">
       <div class="hero-reel" id="mockup-clips" tabindex="0">
         <div class="clip is-feature">
-          <video muted autoplay loop playsinline preload="auto" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/vidso-hero-poster.jpg" src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/explainer.mp4" aria-label="Full TubeOps pipeline from script to finished video"></video>
+          <video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/vidso-hero-poster.jpg" src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/explainer.mp4" aria-label="Full TubeOps pipeline from script to finished video"></video>
           <span class="clip-badge"><span class="dot"></span>Full pipeline</span>
           <div class="hero-play-center" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></div>
           <div class="hero-ctrl">
@@ -1829,6 +1815,17 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
     </div>
    </div><!-- /hero-grid -->
   </div>
+</section>
+
+<!-- Phones only: one column of style clips under the box (lib/phone-hero.css). Tapping one puts its idea in the box. -->
+<section class="ph-made" aria-labelledby="ph-made-h">
+  <h2 id="ph-made-h">See what you can make</h2>
+  <button type="button" class="ph-vid" data-ph-cat-idea="history" data-ph-idea="Channel about how ordinary people lived in the Middle Ages"><video muted loop playsinline preload="none" poster="/home/img/look-watercolor.jpg" data-src="/home/vid/look-watercolor.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="/home/img/styles/watercolor.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>A day in a medieval port</b><small>History · Watercolor chronicle</small></span></span></button>
+  <button type="button" class="ph-vid" data-ph-cat-idea="storytelling" data-ph-idea="Channel with dark fantasy tales told like epics"><video muted loop playsinline preload="none" poster="/home/img/look-grim_fantasy.jpg" data-src="/home/vid/look-grim_fantasy.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="/home/img/styles/grim_fantasy.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>The last rider of the north</b><small>Storytelling · Dark fantasy</small></span></span></button>
+  <button type="button" class="ph-vid" data-ph-cat-idea="education" data-ph-idea="Channel explaining how money, banks and the economy actually work"><video muted loop playsinline preload="none" poster="/home/img/look-collage.jpg" data-src="/home/vid/look-collage.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="/home/img/styles/collage.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>How banks really fail</b><small>Education · Editorial motion graphics</small></span></span></button>
+  <button type="button" class="ph-vid" data-ph-cat-idea="kids" data-ph-idea="Channel with gentle bedtime stories"><video muted loop playsinline preload="none" poster="/home/img/look-kids_book.jpg" data-src="/home/vid/look-kids_book.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="/home/img/styles/kids_book.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>Goodnight, little fox</b><small>Kids · Pastel flat 2D</small></span></span></button>
+  <button type="button" class="ph-vid" data-ph-cat-idea="history" data-ph-idea="Channel about the rise and fall of great empires"><video muted loop playsinline preload="none" poster="/home/img/look-cutout.jpg" data-src="/home/vid/look-cutout.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="/home/img/styles/cutout.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>How Rome conquered the world</b><small>History · Paper collage</small></span></span></button>
+  <button type="button" class="ph-vid" data-ph-cat-idea="education" data-ph-idea="Channel about the science of the human body"><video muted loop playsinline preload="none" poster="/home/img/look-clay.jpg" data-src="/home/vid/look-clay.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="/home/img/styles/clay.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>What sleep does to your brain</b><small>Education · Studio 3D</small></span></span></button>
 </section>
 
 <section class="agent-drop" id="features" aria-label="Setting up a channel in TubeOps">
@@ -2403,7 +2400,8 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
 /* Hero reel: click to pause/play, seek, skip, mute, and fullscreen. */
 (function(){
   var reel = document.getElementById('mockup-clips');
-  if (!reel) return;
+  // The section is hidden (.hero-visual): starting it would download a 14.7 MB video nobody sees.
+  if (!reel || !reel.offsetWidth) return;
   var video = reel.querySelector('video');
   var pauseBtn = document.getElementById('hero-pause');
   var backBtn = document.getElementById('hero-back');
@@ -2751,11 +2749,16 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
 import { mountPricing, bindLandingToggle } from '/lib/pricing-ui.js'
 import { mountResults } from '/lib/results.js'
 import { mountLandingIntegrations } from '/lib/landing-integrations.js'
+import { bindPhoneHero, setPhoneCat } from '/lib/phone-hero.js'
 const plans = document.getElementById('pricingPlans')
 mountPricing(plans, { variant: 'landing', cycle: 'annual' })
 bindLandingToggle(document.getElementById('billToggle'), plans)
 mountResults(document.getElementById('results-root'))
 mountLandingIntegrations()
+const hero = document.querySelector('.hero[data-ph]')
+window.phShow = (cat) => { if (hero.dataset.ph !== cat) setPhoneCat(hero, cat) }
+bindPhoneHero(hero, { onPick: (c) => window.lpPhone.pick(c), onReference: () => window.lpPhone.reference(), onAuto: () => window.lpPhone.auto() })
+document.querySelectorAll('[data-ph-idea]').forEach((b) => b.addEventListener('click', () => window.lpPhone.idea(b.dataset.phCatIdea, b.dataset.phIdea)))
 if ((location.pathname || '').replace(/\/+$/, '') === '/pricing') {
   document.getElementById('pricing')?.scrollIntoView({ behavior: 'auto', block: 'start' })
 }
@@ -2789,9 +2792,15 @@ if (window.gsap) {
 /* Landing videos: poster first, load when near the viewport, play only while visible. */
 (function () {
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  // The hero scenes are 4K where the screen can show it; smaller screens and slow or metered connections get 1080p.
+  window.lfSrc = function (v) {
+    var c = navigator.connection || {}
+    var big = window.innerWidth * (window.devicePixelRatio || 1) > 2000 && !c.saveData && !/2g|3g/.test(c.effectiveType || '')
+    return big && v.dataset.src4k ? v.dataset.src4k : v.dataset.src
+  }
   window.lfPlay = function (v) {
     if (reduce) return
-    if (!v.getAttribute('src')) v.src = v.dataset.src
+    if (!v.getAttribute('src')) v.src = window.lfSrc(v)
     var p = v.play(); if (p && p.catch) p.catch(function () {})
   }
   var vids = document.querySelectorAll('video[data-src]')
@@ -2904,31 +2913,44 @@ if (window.gsap) {
   document.getElementById('lp-ref-close').addEventListener('click', function(){ ref.value = ''; row.hidden = true; open.classList.remove('is-on') })
   // Category tiles: swap the banner scene, type that category's example into the placeholder.
   var bgVids = document.querySelectorAll('.hero-bg video'), cats = document.querySelectorAll('.lp-cat'), typing = 0
-  function load(v){ if (v && !v.getAttribute('src') && v.dataset.src) v.src = v.dataset.src }
+  function load(v){ if (v && !v.getAttribute('src') && v.dataset.src) v.src = window.lfSrc(v) }
   function playIf(v){ if (!v) return; load(v); var p = v.play && v.play(); if (p && p.catch) p.catch(function(){}) }
   function typePh(text){
     var t = ++typing, i = 0
     about.placeholder = ''
     ;(function step(){ if (t !== typing) return; about.placeholder = text.slice(0, ++i); if (i < text.length) setTimeout(step, 22) })()
   }
+  // Phones show the cards instead (lib/phone-hero.js), so the backgrounds and tiles are never loaded there.
+  function phone(){ return !!(window.matchMedia && window.matchMedia('(max-width:640px)').matches) }
   function pick(btn){
     var cat = btn.getAttribute('data-cat')
     cats.forEach(function(b){ var on = b === btn; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on ? 'true' : 'false') })
-    bgVids.forEach(function(v){ var on = v.getAttribute('data-cat') === cat; v.classList.toggle('is-on', on); if (on) { try { v.currentTime = 0 } catch (e) {} playIf(v) } else if (v.pause) v.pause() })
+    bgVids.forEach(function(v){ var on = v.getAttribute('data-cat') === cat; v.classList.toggle('is-on', on); if (on && !phone()) { try { v.currentTime = 0 } catch (e) {} playIf(v) } else if (v.pause) v.pause() })
+    if (window.phShow) window.phShow(cat)
     if (about.value && about.value === autoFill) { about.value = ''; autoFill = ''; sync() }
     if (!about.value) typePh(btn.getAttribute('data-idea'))
   }
-  cats.forEach(function(b){ b.addEventListener('click', function(){ pick(b); about.focus() }) })
-  if (!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-    if (!(window.matchMedia && window.matchMedia('(max-width:640px)').matches)) playIf(document.querySelector('.hero-bg video.is-on'))
+  // Only a category the visitor clicked decides the channel's type; otherwise their idea does (lib/channel-creator.js).
+  var picked = ''
+  cats.forEach(function(b){ b.addEventListener('click', function(){ picked = b.getAttribute('data-cat'); pick(b); about.focus() }) })
+  function startTiles(){
+    if (phone() || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return
+    playIf(document.querySelector('.hero-bg video.is-on'))
     cats.forEach(function(b){ playIf(b.querySelector('video')) })
   }
-  // Phone: "+" opens the reference link, settings shows the category tiles, the cards play their clips.
-  var plus = document.getElementById('lp-plus'), setBtn = document.getElementById('lp-set'), heroEl = form.closest('.hero')
-  if (plus) plus.addEventListener('click', function(){ open.click(); plus.classList.toggle('is-on', !row.hidden) })
-  if (setBtn) setBtn.addEventListener('click', function(){ var on = !heroEl.classList.contains('show-cats'); heroEl.classList.toggle('show-cats', on); setBtn.classList.toggle('is-on', on); setBtn.setAttribute('aria-expanded', on ? 'true' : 'false') })
-  if (window.matchMedia && window.matchMedia('(max-width:640px)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    document.querySelectorAll('.lp-mcard video').forEach(function(v){ playIf(v) })
+  startTiles()
+  if (window.matchMedia) { var wide = window.matchMedia('(max-width:640px)'); if (wide.addEventListener) wide.addEventListener('change', startTiles) }
+  // What the phone screen's cards, panels and clips do (the module at the end of the page binds them).
+  window.lpPhone = {
+    pick: function(cat){ picked = cat; var b = document.querySelector('.lp-cat[data-cat="' + cat + '"]'); if (b) pick(b) },
+    reference: function(){ if (row.hidden) open.click(); else ref.focus() },
+    auto: function(){ auto.click() },
+    idea: function(cat, text){
+      this.pick(cat)
+      typing++ // stop the placeholder being typed
+      about.value = text; autoFill = text; sync()
+      window.scrollTo({ top: 0, behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    }
   }
   // "Let agent choose": the Manager drops in a proven channel idea for the picked category
   // (the niches the biggest faceless channels run), typed into the box.
@@ -2960,7 +2982,7 @@ if (window.gsap) {
   form.addEventListener('submit', function(e){
     e.preventDefault()
     var text = about.value.trim(); if (text.length < 3) return
-    try { localStorage.setItem('vidso_landing_topic', JSON.stringify({ about: text.slice(0, 300), ref: ref.value.trim().slice(0, 200), cat: document.querySelector('.lp-cat.is-on')?.dataset.cat || '', t: Date.now() })) } catch (e2) {}
+    try { localStorage.setItem('vidso_landing_topic', JSON.stringify({ about: text.slice(0, 300), ref: ref.value.trim().slice(0, 200), cat: picked, t: Date.now() })) } catch (e2) {}
     if (signedIn) { location.href = '/create'; return }
     try { sessionStorage.setItem('vidso_after_login', '/create') } catch (e3) {}
     if (window.vidsoOpenSignup) { window.vidsoOpenSignup(); return }
