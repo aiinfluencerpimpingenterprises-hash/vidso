@@ -11862,6 +11862,8 @@ window.fvAgentsLoadVoices = () => {
   if (voicesLoadState !== 'idle' && voicesLoadState !== 'error') return
   try { loadVoices().finally(() => { if (voicesLoadState === 'error') fvVoicesFailedAt = Date.now(); fvAgentsChanged() }) } catch (_) {}
 }
+/** The Try again button on a voice list: load the voices now, without the wait above. */
+window.fvReloadVoices = () => { try { loadVoices().finally(() => { if (voicesLoadState === 'error') fvVoicesFailedAt = Date.now(); fvAgentsChanged() }) } catch (_) {} }
 window.fvAskManager = (args) => askManager(args)
 window.fvAgentsAngle = (id) => { fvState.angle = id || 'auto'; try { localStorage.setItem('vidso_fv_angle', fvState.angle) } catch (_) {} ; fvAgentsChanged() }
 try { fvState.angle = localStorage.getItem('vidso_fv_angle') || 'auto' } catch (_) { fvState.angle = 'auto' }
