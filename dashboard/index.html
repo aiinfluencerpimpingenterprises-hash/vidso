@@ -311,6 +311,23 @@ html:has(#panel-create.active .cc-banner) #app-chrome{position:absolute;top:0;le
 /* First-run channel setup after sign-up: the setup alone, no sidebar until it is done or skipped. */
 html.setup-run #app-side,html.setup-run #nav-hamburger{display:none!important}
 html.setup-run:root{--side-w:0px}
+/* No menu links: the main page holds the channels and the library. */
+#nav-hamburger{display:none!important}
+.app-topnav .topnav-logo{display:flex!important}
+/* Headings across the app use the landing page's face: Lora, regular weight, sentence case. */
+html body .bs :is(h1,h2),html body .page-header h2,html body .cf-ws :is(h1,h2),html body .rs :is(h1,h2),html body .paywall-title,html body .acct-name,html body .acct-name span{font-family:Lora,Georgia,'Times New Roman',serif!important;font-weight:400!important;font-style:normal;text-transform:none!important;letter-spacing:-.02em!important;line-height:1.14!important}
+html body .bs h1,#panel-files .page-header h2{font-size:clamp(32px,3.2vw,48px)!important;color:#f6f3ee!important}
+html body .bs .bs-chan-h2{font-size:clamp(26px,2.2vw,32px)!important}
+html body .bs .bs-quick h2{font-size:24px!important}
+html body .cf-ws .cf-hero .cf-name h1{font-size:clamp(26px,2.2vw,34px)!important}
+html body .cf-ws h2.cf-sec{font-size:26px!important;margin:10px 0 8px}
+.page-crumb{display:flex;align-items:center;gap:8px;min-height:32px;margin:0 0 18px;font-size:14px;color:rgba(255,255,255,.5)}
+.page-crumb button{border:0;background:none;padding:4px 0;color:rgba(255,255,255,.7);font:inherit;cursor:pointer} .page-crumb button:hover{color:#fff}
+.page-crumb button:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:4px}
+.page-crumb b{font-weight:500;color:#f3ece1}
+.bs .bs-btn.is-primary,.cf-ws .cf-btn.is-primary,.cf-ws .cf-rnext{font-weight:600!important}
+.bs .bs-cc-actions .bs-btn.is-primary{flex:1;background:var(--acc)!important;border-color:var(--acc)!important;color:var(--acc-ink)!important}
+.bs .bs-cc-actions .bs-btn.is-primary:hover{background:var(--acc-hi)!important}
 /* The sidebar holds the logo, so the top bar shows it here; plans and credits wait until Otto is done. */
 html.setup-run .app-topnav .topnav-logo{display:flex!important}
 html.setup-run #credits-pill,html.setup-run #nav-upgrade{display:none!important}
@@ -326,6 +343,12 @@ html:has(#panel-create.active .ot) .topnav-avatar{background:#2a2a2c!important}
 html:has(#panel-create.active .ot) :is(.topnav-avatar,.topnav-logo):focus-visible{outline-color:#fff}
 @media (max-width:640px){#paywall-modal.is-closable .paywall-title{padding-inline:40px;text-wrap:balance}}
 html:has(#panel-create.active .cc-banner) .app-topnav{background:transparent!important}
+/* The top bar floats over the Create page, which lifts the page by its height: keep the menu where it was. */
+html:has(#panel-create.active .cc-banner) #app-side{top:var(--app-chrome-h,44px)}
+.fv-notice{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:40000;max-width:min(560px,calc(100vw - 32px));padding:12px 16px;border-radius:12px;background:#1f1e1c;border:1px solid rgba(255,255,255,.14);color:#f3ece1;font:400 13.5px/1.5 Inter,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+/* The video page and the channel setup are not menu items: nothing is lit while they are open, except Create for the setup. */
+.topnav-primary{gap:4px}
+.topnav-item.active{background:rgba(255,255,255,.09)!important}
 html.nav-scrolled:has(#panel-create.active .cc-banner) .app-topnav{background:rgba(11,11,12,.86)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 html:has(#panel-create.active .cc-banner) .content{padding-top:calc(var(--app-chrome-h,64px) + 28px)}
 @media (max-width:820px){html:has(#panel-create.active .cc-banner) .content{padding-top:calc(var(--app-chrome-h,56px) + 16px)}}
@@ -3892,9 +3915,12 @@ body.paywalled #app-topnav,body.paywalled #app-banner,body.paywalled main{pointe
 #panel-files .files-tile-del{width:28px;height:28px;border-radius:8px;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);align-items:center;justify-content:center}
 #panel-files .files-tile-del svg{width:14px;height:14px}
 #panel-files .files-tile-del:hover{background:var(--acc);color:var(--acc-ink)}
-#panel-files .files-tile-meta{padding:10px 6px 4px}
-#panel-files .files-tile-name{font-size:13px;font-weight:500;color:#ececea}
-#panel-files .files-tile-sub{font-size:12px;color:rgba(255,255,255,.4);margin-top:3px}
+#panel-files .files-tile-meta{padding:10px 8px 6px}
+#panel-files .files-tile{background:#161615;border-color:rgba(255,255,255,.08)}
+#panel-files .files-tile-media{border-radius:10px;aspect-ratio:16/10}
+#panel-files .files-grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+#panel-files .files-tile-name{font-size:13.5px;font-weight:500;color:#f3ece1;margin-top:3px}
+#panel-files .files-tile-sub{font-size:11.5px;color:rgba(255,255,255,.45);margin-top:0}
 #panel-files .files-empty{min-height:300px;gap:6px;border:1px dashed rgba(255,255,255,.1);border-radius:16px;background:transparent}
 #panel-files .files-empty-title{font-size:15px;font-weight:500;color:#ececea}
 #panel-files .files-empty-sub{font-size:13px;color:rgba(255,255,255,.45)}
@@ -3949,7 +3975,7 @@ fbq('track', 'PageView');
 src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500&display=swap"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500&display=swap"/>
 <link rel="stylesheet" href="/lib/paywall.css"/>
 </head>
 <body class="has-page-header">
@@ -4393,17 +4419,18 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
     <button type="button" class="nav-hamburger" id="nav-hamburger" onclick="toggleMobileNav()" aria-label="Open menu" aria-controls="nav-drawer" aria-expanded="false">
       <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
-    <a href="/" class="topnav-logo" aria-label="TubeOps home">
+    <a href="/create" class="topnav-logo" aria-label="TubeOps home" onclick="event.preventDefault();fvOpenHome()">
       <img data-vidso-logo width="28" height="28" alt="" decoding="async">
       <span class="brand">TubeOps</span>
     </a>
   </div>
   <nav class="topnav-primary" id="topnav-primary" aria-label="Main">
-    <button type="button" class="topnav-item" id="nav-agents" data-panel="agents" onclick="switchPanel('agents',this)">Home</button>
-    <button type="button" class="topnav-item" id="nav-manual" data-panel="manual" onclick="switchPanel('manual',this)">AI visuals</button>
-    <button type="button" class="topnav-item" id="nav-edit" data-panel="edit" onclick="switchPanel('edit',this)">Editor</button>
-    <button type="button" class="topnav-item" id="nav-brand" data-panel="brand" onclick="switchPanel('brand',this)">Channels</button>
-    <button type="button" class="topnav-item" id="nav-research" data-panel="research" onclick="switchPanel('research',this)">Analyzer</button>
+    <button type="button" class="topnav-item" id="nav-create" data-archived hidden data-panel="create" onclick="fvOpenCreate()">Create</button>
+    <button type="button" class="topnav-item" id="nav-agents" data-archived hidden data-panel="agents" onclick="switchPanel('agents',this)">Home</button>
+    <button type="button" class="topnav-item" id="nav-manual" data-archived hidden data-panel="manual" onclick="switchPanel('manual',this)">AI visuals</button>
+    <button type="button" class="topnav-item" id="nav-edit" data-archived hidden data-panel="edit" onclick="switchPanel('edit',this)">Editor</button>
+    <button type="button" class="topnav-item" id="nav-brand" data-archived hidden data-panel="brand" onclick="switchPanel('brand',this)">Channels</button>
+    <button type="button" class="topnav-item" id="nav-research" data-archived hidden data-panel="research" onclick="switchPanel('research',this)">Analyzer</button>
     <button type="button" class="topnav-item" id="nav-dashboard" data-archived hidden data-panel="dashboard" onclick="switchPanel('dashboard',this)">Dashboard</button>
     <button type="button" class="topnav-item" id="nav-imagegen" data-archived hidden data-panel="imagegen" onclick="switchPanel('imagegen',this)">Thumbnail Generator</button>
     <button type="button" class="topnav-item" id="nav-videogen" data-archived hidden data-panel="videogen" onclick="switchPanel('videogen',this)">Long Form Generator</button>
@@ -4475,11 +4502,8 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
     </button>
   </div>
   <span class="nav-drawer-label">Workspace</span>
-  <button type="button" class="topnav-item" data-panel="agents" onclick="switchPanel('agents',this)">Home</button>
-  <button type="button" class="topnav-item" data-panel="manual" onclick="switchPanel('manual',this)">AI visuals</button>
-  <button type="button" class="topnav-item" data-panel="edit" onclick="switchPanel('edit',this)">Editor</button>
+  <button type="button" class="topnav-item" data-panel="create" onclick="closeMobileNav();fvOpenCreate()">Create</button>
   <button type="button" class="topnav-item" data-panel="brand" onclick="switchPanel('brand',this)">Channels</button>
-  <button type="button" class="topnav-item" data-panel="research" onclick="switchPanel('research',this)">Analyzer</button>
   <button type="button" class="topnav-item" data-archived hidden data-panel="dashboard" onclick="switchPanel('dashboard',this)">Dashboard</button>
   <span class="nav-drawer-label" data-archived hidden>Generate</span>
   <button type="button" class="topnav-item" data-archived hidden data-panel="imagegen" onclick="switchPanel('imagegen',this)">Thumbnail Generator</button>
@@ -6185,9 +6209,10 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
 
     <!-- FILES -->
     <div class="panel content-glow" id="panel-files">
+      <div class="page-crumb"><button type="button" onclick="fvOpenHome()">‹ Home</button><span>/</span><b>My files</b></div>
       <div class="page-header">
-        <h2>My Files</h2>
-        <p>Every video and thumbnail you generate is kept here.</p>
+        <h2>My files</h2>
+        <p>Saved videos, thumbnails, audio and your uploads. Each channel’s videos are on its own page.</p>
       </div>
       <div class="tool-card" id="files-card">
         <div class="files-toolbar">
@@ -9624,7 +9649,7 @@ const titles = {
   home:'Agents', agents:'Agents', manual:'Studio', edit:'Editor', brand:'Channels', research:'Research', create:'Create your channel', dashboard:'Dashboard', clipper:'Clipping', ranking:'Ranking', imagegen:'Thumbnail Generator',
   videogen:'Long Form Generator', ytvideogen:'YouTube Generator', facelessstudio:'Faceless Studio', tools:'Short Form Tools',
   captions:'AI Captions', voiceover:'AI Voiceover', editor:'Video Editor', reframe:'AI Reframe',
-  downloader:'Video Downloader',   files:'My Files', youtube:'My YouTube Channel', commentary:'Video Commentary', mcp:'MCP'
+  downloader:'Video Downloader',   files:'My files', youtube:'My YouTube Channel', commentary:'Video Commentary', mcp:'MCP'
 }
 const PANEL_PATHS = {
   agents:'/agents', manual:'/studio', edit:'/edit', brand:'/channels', research:'/research', create:'/create', dashboard:'/dashboard', clipper:'/clipping', ranking:'/ranking', imagegen:'/image-generation',
@@ -9655,9 +9680,12 @@ function panelFromPath() {
   if (path === '/connections') return 'youtube'
   if (path === '/brand') return 'brand' // the Channels page's old address
   const mapped = PATH_TO_PANEL[path]
+  // The old video page only opens from a button; a reload or the Back button lands on the channels.
+  if (mapped === 'manual') return 'brand'
   if (mapped) return mapped
   try {
     const last = sessionStorage.getItem('vidso_last_panel')
+    if (last === 'manual') return 'brand'
     if (last && titles[last] && last !== 'mcp') return last
   } catch (_) {}
   return DEFAULT_PANEL
@@ -9672,8 +9700,38 @@ function archivedPath(p) {
   const mapped = PATH_TO_PANEL[p]
   return !!mapped && panelArchived(mapped)
 }
+/** Anything that used to open the chat home lands on the main page. A video, made or being made, opens in a
+ *  pop-up on its channel's page (lib/brand-studio.js), never in the old video page. */
+function fvSimpleHome() { return 'create' }
+/** A short message at the bottom of the screen. */
+window.fvNotice = (text) => {
+  const t = document.createElement('div')
+  t.className = 'fv-notice'
+  t.setAttribute('role', 'status')
+  t.textContent = text
+  document.querySelectorAll('.fv-notice').forEach((x) => x.remove())
+  document.body.appendChild(t)
+  setTimeout(() => t.remove(), 9000)
+}
+/** True (and says why) when the plan has no room for another channel. */
+window.fvChannelsFull = () => {
+  const a = window.agentsChat
+  const has = (() => { try { return (a?.profiles?.list?.() || []).length > 0 } catch (_) { return false } })()
+  if (!has || a?.canAddChannel?.() !== false) return false
+  window.fvNotice((a.channelCap?.()?.message || 'Your plan has no room for another channel.') + ' To make a video, open a channel and press Create new episode.')
+  return true
+}
+/** The main page: the start box, then your channels and videos. */
+window.fvOpenHome = () => {
+  window.switchPanel('create', null)
+  try { window.channelCreator?.home?.() } catch (_) {}
+}
+window.fvOpenCreate = window.fvOpenHome
 window.switchPanel = (id, btn, opts = {}) => {
   id = resolvePanel(id)
+  if (id === 'agents' && !opts.chat) id = fvSimpleHome()
+  // Opened from inside a page (not by a click on the menu): light the menu item that page belongs to.
+  if (!btn) btn = document.querySelector('#topnav-primary .topnav-item[data-panel="' + id + '"]:not([hidden])')
   const leavingStudio = document.getElementById('panel-facelessstudio')?.classList.contains('active') && id !== 'facelessstudio'
   if (leavingStudio) {
     try { window.fsStudioLeave?.() } catch (_) {}
@@ -15699,18 +15757,21 @@ function renderFilesGallery() {
     const label = fileKindLabel(f)
     const size = formatFileSize(f.size)
     const when = f.created_at ? new Date(f.created_at).toLocaleDateString() : ''
-    const sub = [label, size, when].filter(Boolean).join(' · ')
+    const kind = label === 'Long Form' ? 'Video' : label
+    const sub = [kind, when].filter(Boolean).join(' · ')
+    // The saved file name holds the video's title; a thumbnail's holds its drawing brief, so it is just "Thumbnail".
+    const raw = String(f.original_name || '')
+    const title = /^thumbnail-/i.test(raw) ? 'Thumbnail' : (youtubeTitleFromFileName(raw) || raw || 'Untitled')
     const id = fvEsc(f.id || '')
     return `<div class="files-tile" data-file-id="${id}">
       <button type="button" class="files-tile-hit" onclick="openFilesLightbox('${id}')" aria-label="${fvEsc(f.original_name || 'Open file')}"></button>
       <button type="button" class="files-tile-del" aria-label="Delete" title="Delete" onclick="delFile('${id}',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
       <div class="files-tile-media">
-        <span class="files-tile-kind">${fvEsc(label)}</span>
         ${filesTileMedia(f)}
       </div>
       <div class="files-tile-meta">
-        <div class="files-tile-name">${fvEsc(f.original_name || 'Untitled')}</div>
-        <div class="files-tile-sub">${fvEsc(sub)}</div>
+        <div class="files-tile-sub" title="${fvEsc(size)}">${fvEsc(sub)}</div>
+        <div class="files-tile-name" title="${fvEsc(title)}">${fvEsc(title)}</div>
       </div>
     </div>`
   }).join('')
@@ -16062,7 +16123,8 @@ try {
 } catch (e) { console.warn('[agents] init failed', e) }
 try {
   // One sidebar on every page: Agents, Studio, Editor, Channels, then the chats (like Claude).
-  initAppSidebar({ main: document.querySelector('.main'), getUser: () => currentUser })
+  // The top bar has no menu links now; lib/app-sidebar.js is kept but not started.
+  void initAppSidebar
 } catch (e) { console.warn('[sidebar] init failed', e) }
 try {
   window.studioHub = initStudioHub({ root: document.getElementById('studio-root') })

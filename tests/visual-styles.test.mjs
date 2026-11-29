@@ -60,7 +60,7 @@ test('scenes cover the narration end to end at the chosen pace', () => {
 
 test('scene prompts add the style, the character and no-text rules', () => {
   const p = sceneImagePrompt({ scene: 'A man at a counter', style: 'stickman_cartoon', character: 'a bald man with glasses' })
-  assert.match(p, /stickman cartoon/)
+  assert.match(p, /webcomic cartoon/)
   assert.match(p, /bald man with glasses/)
   assert.match(p, /No text/)
 })
@@ -78,11 +78,11 @@ test('asking about art style opens the visuals settings', () => {
 test('style samples: one image per style, the same in every genre', () => {
   // Samples load from the media CDN once scripts/media-origin.mjs has pointed the site at one.
   const at = (p) => mediaUrl(p, readState().origin)
-  assert.equal(styleSample('collage'), at('/home/img/styles/collage.jpg'))
-  assert.equal(styleSample('collage', 'mystery'), at('/home/img/styles/collage.jpg'))
-  assert.equal(styleSample('whiteboard'), at('/home/img/styles/pencil.jpg'))
-  // The two looks added in Nov 2026 ship with the site.
-  assert.equal(styleSample('mannequin'), '/home/img/styles/mannequin.jpg')
+  // The Nov 2026 sample pictures ship with the site (v=2 so the older pictures are not shown from cache).
+  assert.equal(styleSample('collage'), '/home/img/styles/collage.jpg?v=2')
+  assert.equal(styleSample('collage', 'mystery'), '/home/img/styles/collage.jpg?v=2')
+  assert.equal(styleSample('whiteboard'), '/home/img/styles/pencil.jpg?v=2')
+  assert.equal(styleSample('mannequin'), '/home/img/styles/mannequin.jpg?v=2')
 })
 
 test('failed scenes borrow from nearby drawn scenes in rotation, never one frame on repeat', async () => {
