@@ -1,0 +1,63 @@
+/* The plan cards, shared by the landing page (#pricing), the app's plans page and the sign-in page.
+   Each plan has its own bot and colour: --c bright (behind the bot), --d deep (behind the text), --k the chip and ticks. */
+.pc-grid.pc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:none;gap:clamp(14px,1.4vw,24px);width:100%;max-width:none;margin:40px 0 0;align-items:stretch;text-align:left}
+.pc.pc{--c:#4f8df9;--d:#1d4fae;--k:#8db8ff;position:relative;display:flex;flex-direction:column;gap:0;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;transform:none}
+.pc[data-plan=pro]{--c:#ff5069;--d:#b3132d;--k:#ff8c9c}
+.pc[data-plan=studio]{--c:#e9a92a;--d:#87500a;--k:#f3c568}
+.pc[data-plan=agency]{--c:#2fbd72;--d:#0d6538;--k:#77dda5}
+.pc .pc-h{position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:364px;padding:24px;border-radius:28px;overflow:hidden;color:#fff;background:radial-gradient(90% 75% at 100% 22%,var(--c),transparent 72%),linear-gradient(180deg,var(--d),color-mix(in srgb,var(--d) 62%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 26px 60px -34px var(--c)}
+/* The bot ends above the price at every width. */
+.pc .pc-bot{position:absolute;z-index:-1;top:58px;right:-10px;width:116px;height:116px;transform:rotate(6deg);transition:transform .45s cubic-bezier(.2,1.5,.4,1)}
+.pc:hover .pc-bot{transform:rotate(-3deg) translateY(-6px)}
+.pc .pc-bot svg{display:block;width:100%;height:100%;overflow:visible}
+.pc .pc-bot .eyes rect{transform-box:fill-box;transform-origin:center;animation:pcBlink 5.4s infinite}
+.pc[data-plan=pro] .eyes rect{animation-delay:-1.3s}.pc[data-plan=studio] .eyes rect{animation-delay:-2.6s}.pc[data-plan=agency] .eyes rect{animation-delay:-3.9s}
+@keyframes pcBlink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.pc .p-name{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px}
+html body .pc .pn{font-family:Lora,Georgia,'Times New Roman',serif!important;font-weight:400;font-size:36px;line-height:1.1;letter-spacing:-.02em;color:#fff}
+.pc.pc .tag{position:static;display:none;visibility:visible;transform:none;padding:5px 11px;border:0;border-radius:999px;background:rgba(0,0,0,.3);color:#fff;font-size:12px;font-weight:600;letter-spacing:0;line-height:1.3;text-transform:none;white-space:nowrap}
+.pc.pc.pop .tag{display:inline-block}
+.pc .pd{max-width:min(62%,calc(100% - 88px));min-height:0;margin:6px 0 0;font-size:14.5px;line-height:1.4;color:rgba(255,255,255,.9)}
+.pc .p-price{margin-top:auto;padding-top:28px}
+.pc .price{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0;color:#fff;font-size:15px}
+.pc .price .was{display:none;margin:0;font-size:25px;font-weight:500;letter-spacing:-.03em;text-decoration:line-through;text-decoration-thickness:2px;color:rgba(255,255,255,.66)}
+.pc.is-annual .price .was{display:inline}
+.pc.pc .price .amt{font-size:46px;font-weight:600;letter-spacing:-.045em;line-height:1;color:#fff}
+.pc.pc .price .per{font-size:15px;font-weight:500;letter-spacing:0;color:rgba(255,255,255,.9)}
+.pc .bill{display:block;min-height:1.4em;margin:8px 0 0;font-size:13.5px;line-height:1.4;color:rgba(255,255,255,.88)}
+.pc.pc .btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:52px;height:auto;margin:18px 0 0;padding:8px 12px;border:0;border-radius:16px;background:#fff;color:#141414;font-size:15.5px;font-weight:600;line-height:1.2;cursor:pointer;box-shadow:none;animation:none;transition:background .2s,transform .15s}
+.pc.pc .btn:hover{background:#f1efea}
+.pc.pc .btn:active{transform:scale(.985)}
+.pc.pc .btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.pc .btn .pct{display:none;padding:4px 9px;border-radius:999px;background:var(--d);color:#fff;font-size:12px;font-weight:600;white-space:nowrap}
+.pc.is-annual .btn .pct{display:inline-block}
+.pc.is-current .btn .pct,.pc.is-picked .btn .pct{display:none}
+.pc.is-current .pc-h,.pc.is-picked .pc-h{outline:2px solid #fff;outline-offset:3px}
+.pc.pc.is-current .btn{background:rgba(0,0,0,.32);color:#fff;cursor:default}
+.pc .pc-b{padding:24px 10px 4px 20px}
+.pc .pc-cr{margin:0;font-size:17px;line-height:1.35;color:rgba(245,242,236,.62)}
+.pc .pc-cr b{font-weight:600;color:var(--k)}
+.pc .pc-use{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px;font-size:15px;line-height:1.35;color:rgba(245,242,236,.62)}
+.pc .pc-use b{font-weight:600;color:#f5f2ec}
+.pc .pc-use small{display:block;margin-top:2px;font-size:13px;color:rgba(245,242,236,.55)}
+.pc.pc .feat{list-style:none;display:grid;grid-template-rows:none;gap:12px;margin:22px 0 0;padding:22px 0 0;border-top:1px solid rgba(245,242,236,.1)}
+.pc .feat-row{display:flex;align-items:center;gap:11px;min-height:0;margin:0;padding:0;font-size:15px;line-height:1.35;color:#f5f2ec}
+.pc .feat-row svg{flex:none;width:19px;height:19px;margin:0;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--k);color:#111}
+/* What every plan has, said once */
+.pc-all{width:100%;margin:36px 0 0;padding:26px 28px 28px;box-sizing:border-box;border-radius:26px;background:rgba(245,242,236,.045);text-align:left}
+html body .pc-all h3{margin:0 0 18px;font-family:Lora,Georgia,'Times New Roman',serif!important;font-weight:400;font-size:24px;line-height:1.2;letter-spacing:-.02em;color:#f5f2ec}
+.pc-all ul{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px 24px;margin:0;padding:0}
+.pc-all li{display:flex;align-items:flex-start;gap:10px;font-size:14.5px;line-height:1.4;color:rgba(245,242,236,.86)}
+.pc-all svg{flex:none;width:16px;height:16px;margin-top:2px;color:#f5f2ec}
+@media(max-width:1180px){
+  .pc-grid.pc-grid{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:32px}
+  .pc-all ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+  .pc-grid.pc-grid{grid-template-columns:minmax(0,1fr);margin-top:28px;row-gap:34px}
+  .pc .pc-h{min-height:350px;padding:22px}
+  .pc .pc-b{padding:20px 8px 0}
+  .pc-all{padding:22px 20px 24px}
+  .pc-all ul{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.pc .pc-bot,.pc:hover .pc-bot{transition:none;transform:rotate(6deg)}.pc .pc-bot .eyes rect{animation:none}}

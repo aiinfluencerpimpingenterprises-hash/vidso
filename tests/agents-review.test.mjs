@@ -76,12 +76,16 @@ test('pricing: value rows never show a cross, savings read per year', () => {
   const support = FEATURE_ROWS.find((r) => r.label === 'Support')
   assert.equal(rowIncluded(support, 'plus'), false) // shown with a neutral mark, not crossed out
   const ui = readFileSync(new URL('../lib/pricing-ui.js', import.meta.url), 'utf8')
-  // Value rows are a plain spec list; higher plans list only what they add, so nothing is crossed out.
+  // Cards list only what sets a plan apart; what every plan has is said once, so nothing is crossed out.
   assert.match(ui, /export function specRows/)
-  assert.match(ui, /export function planIncludes/)
+  assert.match(ui, /export function planPoints/)
+  assert.match(ui, /export function sharedFeatures/)
   assert.doesNotMatch(ui, /ICO_OFF|feat-row off/)
   for (const t of TIERS) assert.match(planView(t).savingsLabel, /^Save \$[\d,]+ (a year|every 3 months)$/)
   assert.equal(planView('agency').savingsLabel, 'Save $360 every 3 months')
+  // The cards say what is really charged, and never round a discount up.
+  assert.deepEqual(TIERS.map((t) => planView(t).billedLabel), ['$468 billed yearly', '$948 billed yearly', '$2,388 billed yearly', '$1,437 billed every 3 months'])
+  for (const t of TIERS) assert.equal(planView(t).percentOff, 20)
 })
 
 test('home page copy matches the product', () => {
