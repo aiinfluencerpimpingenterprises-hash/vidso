@@ -98,3 +98,25 @@ test('the phone start screen is the same on the landing page and in the app, and
   assert.match(ex, /preload="none"/); assert.doesNotMatch(ex, /autoplay/)
   assert.doesNotMatch(home, /hero-mgrid|lp-mcard|show-cats/)
 })
+
+test('a new account sees its own letter during setup, never a question mark', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
+  assert.doesNotMatch(src, /id="(user|settings)-avatar"[^>]*>\?</)
+  const fn = (name) => src.match(new RegExp(`\\nfunction ${name}\\(\\) \\{[\\s\\S]*?\\n\\}\\n`))[0]
+  const run = (payload) => {
+    const els = {}
+    const document = { getElementById: (id) => (els[id] ||= { textContent: 'icon' }), documentElement: { classList: { remove() {} } }, body: { classList: { remove() {} } } }
+    els['onboarding-modal'] = null
+    const token = payload && `x.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.x`
+    let shownAtSetup = null
+    // Setup opens inside revealOnboardingNow: the letter has to be there by then.
+    new Function('document', 'getToken', 'withCompedPlan', 'uiPreviewMode', 'obForcePreview', 'obShouldAutoOpen', 'maybeShowOnboarding',
+      `let currentUser = null\n${fn('userStubFromToken')}${fn('showAccountName')}${fn('revealOnboardingNow')}\nrevealOnboardingNow()`)(
+      document, () => token, (u) => u, () => false, () => false, () => true, () => { shownAtSetup = els['user-avatar']?.textContent })
+    return { letter: shownAtSetup, name: els['user-name']?.textContent, email: els['user-email']?.textContent }
+  }
+  assert.deepEqual(run({ sub: '1', email: 'sam@example.com', user_metadata: { name: 'Élodie' } }), { letter: 'É', name: 'Élodie', email: 'sam@example.com' })
+  assert.equal(run({ sub: '1', email: 'sam@example.com' }).letter, 'S')
+  assert.notEqual(run(null).letter, '?')
+})
