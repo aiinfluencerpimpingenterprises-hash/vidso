@@ -6832,6 +6832,7 @@ import { learnPace, voicePace, measuredPace } from '/lib/voice-pace.js'
 import { hookRewriteInstruction, openingOf, scoreHook } from '/lib/viral-playbook.js'
 import { hookFormulaFor, stripScriptWrapUp } from '/lib/retention.js'
 import { improveScriptRetention } from '/lib/retention-fix.js'
+import { shotTexts, shotPhrases, assignClips } from '/lib/stock-match.js'
 import { pickScriptFormat } from '/lib/script-formats.js'
 import {
   TTS_CHUNK_CHARS,
@@ -10028,7 +10029,72 @@ function fvVisual() {
   if (!visualStyleById(fvState.visual.style)) fvState.visual.style = DEFAULT_STYLE
   return fvState.visual
 }
-function fvAiScenesOn() { return !!visualStyleById(fvVisual().style) }
+function fvAiScenesOn() { return !window.fvStockMode() && !!visualStyleById(fvVisual().style) }
+// ── Stock footage videos: real clips matched to the script instead of AI-drawn scenes ──
+/** True while the Stock footage workspace is the one in use (kept for this browser). */
+window.fvStockMode = () => {
+  if (fvState.stockMode == null) { try { fvState.stockMode = localStorage.getItem('tubeops_stock_mode') === '1' } catch (_) { fvState.stockMode = false } }
+  return !!fvState.stockMode
+}
+window.fvSetStockMode = (on) => {
+  if (window.fvStockMode() === !!on) return
+  fvState.stockMode = !!on
+  try { localStorage.setItem('tubeops_stock_mode', on ? '1' : '0') } catch (_) {}
+  try { fvAgentsChanged() } catch (_) {}
+}
+/**
+ * Stock footage: the media job matches clips to the video's topic, so clips repeat and miss what each
+ * line says. Here every shot gets a search phrase written from its own narration and a clip no other
+ * shot uses (lib/stock-match.js). Any failure keeps the clips the job returned.
+ */
+async function fvStockRematch(job) {
+  const tl = Array.isArray(job?.timeline) ? job.timeline : []
+  if (!tl.length) return job
+  try { fvCrewSet('agent', 'working', 'Finding a clip for each line') } catch (_) {}
+  const texts = shotTexts(tl, job.words || [], fvState.script?.full_script || '')
+  let phrases = {}
+  try {
+    const plan = await planSceneVisuals({ scenes: texts.map((text, i) => ({ i, text })), topic: fvState.script?.title || fvState.topic || '', stock: true })
+    for (const s of plan?.scenes || []) if (s?.prompt) phrases[s.i] = s.prompt
+  } catch (_) {}
+  const per = shotPhrases(tl, phrases)
+  const unique = [...new Set(per.filter(Boolean))]
+  const found = {}
+  const aspect = job.aspect || fvState.aspect
+  let next = 0
+  const worker = async () => {
+    while (next < unique.length) {
+      const q = unique[next++]
+      try { found[q] = ((await api.faceless.searchBroll({ query: q, aspect, per_page: 15 })).clips || []).map((c) => ({ ...c, query: q })) } catch (_) { found[q] = [] }
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker()])
+  const out = assignClips(tl, per, found, aspect === '9:16' ? '9:16' : '16:9')
+  try { console.info('[stock] phrases', unique.length, 'replaced', out.replaced, 'repeats left', out.repeats) } catch (_) {}
+  return { ...job, timeline: out.timeline, clips: out.timeline, stock_rematch: { phrases: unique.length, replaced: out.replaced, repeats: out.repeats } }
+}
+/** The clips on the timeline, one per shot. */
+window.fvStockShots = () => (fvState.media?.timeline || []).map((s, i) => ({
+  i, start: Number(s.start) || 0, end: Number(s.end) || 0, url: s.url || '', preview: s.preview || '', query: s.query || '',
+  source: s.source || (s.provider === 'ai' ? 'ai' : s.youtube_url ? 'youtube' : 'stock'), by: s.photographer || '', link: s.pexels_url || '',
+}))
+/** Search the stock library. Resolves a list of clips, or throws with a message. */
+window.fvStockSearch = async (q) => {
+  const data = await api.faceless.searchBroll({ query: String(q || '').trim(), aspect: fvState.media?.aspect || fvState.aspect, per_page: 12 })
+  return (data.clips || []).map((c) => ({ ...c, query: String(q || '').trim() }))
+}
+/** Put another clip on shot `i`. The finished video needs rendering again afterwards. */
+window.fvStockReplace = (i, clip) => {
+  const tl = fvState.media?.timeline
+  if (!tl?.[i] || !clip?.url) return 'That shot is gone.'
+  const prev = tl[i]
+  tl[i] = { ...prev, id: clip.id || ('custom-' + Date.now()), url: clip.url, preview: clip.preview || null, query: clip.query || clip.photographer || 'Custom',
+    width: clip.width, height: clip.height, duration: clip.duration || 0, photographer: clip.photographer || null, pexels_url: clip.pexels_url || null, source: clip.source || 'stock', clip_start: clip.clip_start || 0, provider: undefined }
+  if (fvState.preview) fvState.preview.clipUrl = null
+  try { fvPersistMedia() } catch (_) {}
+  try { fvAgentsChanged() } catch (_) {}
+  return ''
+}
 window.fvSetVisual = (patch = {}) => {
   fvState.visual = { ...fvVisual(), ...patch }
   if (!visualStyleById(fvState.visual.style)) fvState.visual.style = DEFAULT_STYLE
@@ -12929,6 +12995,8 @@ function fvOwnScriptSeconds() {
 /** What the whole video will cost in credits, sent with its first voice part. */
 function fvVideoCreditEstimate(seconds) {
   const vis = fvVisual()
+  // Stock footage has no drawn or animated scenes: it costs the minutes only.
+  if (window.fvStockMode()) return estimateVideoCredits({ seconds, pace: vis.pace, mode: 'cheapest', character: false }).total
   return estimateVideoCredits({ seconds, pace: vis.pace, mode: vis.mode, character: !!vis.characterUrl }).total
 }
 
@@ -13182,6 +13250,8 @@ window.fvStartMedia = async (force) => {
       try { ready = await fvAttachYoutubeBroll(ready) } catch (e) {
         ready.warning = (ready.warning ? ready.warning + ' ' : '') + ((e && e.message) || 'YouTube B-roll failed')
       }
+    } else if (window.fvStockMode()) {
+      try { ready = await fvStockRematch(ready) } catch (_) {}
     }
     if (stale()) return // a new video was started; drop this one's result
     fvSetMediaStatus('Ready', 'ok')
@@ -13243,6 +13313,8 @@ window.fvStartMedia = async (force) => {
       try { ready = await fvAttachYoutubeBroll(ready) } catch (e) {
         ready.warning = (e && e.message) ? e.message : 'YouTube B-roll failed; using cinematic footage'
       }
+    } else if (window.fvStockMode()) {
+      try { ready = await fvStockRematch(ready) } catch (_) {}
     }
     if (stale()) return // a new video was started; drop this one's result
     fvSetMediaStatus('Ready', 'ok')

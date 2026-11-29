@@ -129,7 +129,7 @@ async function localAgentRoute(req, res, sub) {
     if (sub === 'scenes' || sub === 'compose') {
       const { runCompose, runScenePlanner } = await import('../lib/scene-agent.js')
       if (sub === 'compose') return json(200, await runCompose({ segments: body.segments, id: body.id, ms: body.ms, falKey }))
-      return json(200, { scenes: await runScenePlanner({ scenes: body.scenes, topic: body.topic, styleName: body.style, character: body.character, falKey }) })
+      return json(200, { scenes: await runScenePlanner({ scenes: body.scenes, topic: body.topic, styleName: body.style, character: body.character, stock: body.stock === true, falKey }) })
     }
     if (sub === 'thumbnail') {
       const { runThumbnailDirector, runThumbnailJudge } = await import('../lib/thumbnail-agent.js')
@@ -143,6 +143,10 @@ async function localAgentRoute(req, res, sub) {
     if (sub === 'reference') {
       const { runReferenceAgent } = await import('../lib/reference-agent.js')
       try { return json(200, await runReferenceAgent({ url: body.url, falKey })) } catch (e) { return json(400, { error: e.message || 'Could not read that channel' }) }
+    }
+    if (sub === 'analyze') {
+      const { runVideoAnalysis } = await import('../lib/video-analysis.js')
+      try { return json(200, await runVideoAnalysis({ url: body.url, transcript: body.transcript || '', hint: body.hint || {}, falKey })) } catch (e) { return json(502, { error: e.message || 'Could not analyze that video' }) }
     }
     if (sub === 'look') {
       const { runLookMatch } = await import('../lib/look-match.js')
@@ -223,7 +227,7 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && cleanPath(req.url) === '/api/youtube/outliers') return localOutliers(req, res)
   const genRoute = req.method === 'POST' && (cleanPath(req.url).match(/^\/api\/generate\/(image|image-save)$/) || [])[1]
   if (genRoute) return localGenerate(req, res, genRoute)
-  const agentRoute = req.method === 'POST' && (cleanPath(req.url).match(/^\/api\/youtube\/(manager|titles|publish|scenes|compose|channel|reference|thumbnail|ideas|retention|look)$/) || [])[1]
+  const agentRoute = req.method === 'POST' && (cleanPath(req.url).match(/^\/api\/youtube\/(manager|titles|publish|scenes|compose|channel|reference|thumbnail|ideas|retention|look|analyze)$/) || [])[1]
   if (agentRoute) return localAgentRoute(req, res, agentRoute)
   const rel = resolveRel(req.url)
   let file = safeFile(rel)

@@ -388,7 +388,7 @@ async function handleScenes(req, res, body, mode) {
   try {
     if (mode === 'compose') return send(res, 200, await runCompose({ segments: clampComposeSegments(body?.segments), id: body?.id, ms: body?.ms, falKey: key }))
     const scenes = (Array.isArray(body?.scenes) ? body.scenes : []).slice(0, 200)
-    const out = await runScenePlanner({ scenes, topic: String(body?.topic || '').slice(0, 300), styleName: String(body?.style || '').slice(0, 60), character: String(body?.character || '').slice(0, 300), falKey: key })
+    const out = await runScenePlanner({ scenes, topic: String(body?.topic || '').slice(0, 300), styleName: String(body?.style || '').slice(0, 60), character: String(body?.character || '').slice(0, 300), stock: body?.stock === true, falKey: key })
     return send(res, 200, { scenes: out })
   } catch (e) {
     // A final failure (fal said the join failed) is 422 so the client stops polling and shows why.
@@ -500,6 +500,33 @@ async function handleLook(req, res, body) {
     return send(res, 200, await runLookMatch({ url: String(body?.url || '').slice(0, 300), title: String(body?.title || '').slice(0, 160), falKey: key }))
   } catch (e) {
     return send(res, 502, { error: e.message || 'Could not read that video\'s look.' })
+  }
+}
+
+/** Analyzer: score one YouTube video's title, thumbnail, hook and pacing (lib/video-analysis.js). */
+async function handleAnalyze(req, res, body) {
+  const key = falKey()
+  if (!key) return send(res, 501, { error: 'The analyzer is not configured on this deployment.' })
+  const { runVideoAnalysis } = await import('../../lib/video-analysis.js')
+  const { youtubeVideoId } = await import('../../lib/look-match.js')
+  const url = String(body?.url || '').slice(0, 300)
+  const id = youtubeVideoId(url)
+  if (!id) return send(res, 400, { error: 'That is not a YouTube video link.' })
+  const transcript = String(body?.transcript || '').slice(0, 400000)
+  const cacheKey = `analyze:v1:${id}:${transcript ? 'w' : 'n'}`
+  if (body?.fresh !== true) {
+    try {
+      const hit = await kvGetJson(cacheKey)
+      if (hit && Array.isArray(hit.areas) && hit.areas.length) return send(res, 200, hit)
+    } catch (_) {}
+  }
+  try {
+    const hint = { title: String(body?.hint?.title || '').slice(0, 200), uploader: String(body?.hint?.uploader || '').slice(0, 100), duration: Number(body?.hint?.duration) || 0 }
+    const out = await runVideoAnalysis({ url, transcript, hint, falKey: key })
+    try { await kvSetJsonTtl(cacheKey, out, 24 * 3600) } catch (_) {}
+    return send(res, 200, out)
+  } catch (e) {
+    return send(res, 502, { error: e.message || 'Could not analyze that video.' })
   }
 }
 
@@ -693,5 +720,6 @@ export default async function handler(req, res) {
   if (sub === 'ideas' && req.method === 'POST') return handleIdeas(req, res, await readJson(req))
   if (sub === 'retention' && req.method === 'POST') return handleRetention(req, res, user, await readJson(req))
   if (sub === 'look' && req.method === 'POST') return handleLook(req, res, await readJson(req))
+  if (sub === 'analyze' && req.method === 'POST') return handleAnalyze(req, res, await readJson(req))
   return send(res, 404, { error: 'Not found' })
 }
