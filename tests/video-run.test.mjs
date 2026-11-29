@@ -135,3 +135,19 @@ test('a 508 from the host pauses the run instead of failing it', async () => {
   assert.equal(run.status, 'error')
   assert.match(run.error, /Try again/)
 })
+
+test('a Still video never asks for a moving scene, and an Animated one moves every scene', async () => {
+  for (const [mode, share] of [['cheapest', 0], ['cinematic', 1]]) {
+    const io = fakeIo()
+    const call = io.call
+    let moving = 0
+    io.call = (base, method, path, body, o) => { if (path === '/api/generate/image' && body.kind === 'video') moving++; return call(base, method, path, body, o) }
+    const run = newRun({ id: 'run-' + mode, owner: 'u1', settings: { ...SETTINGS, visual: { ...SETTINGS.visual, mode } }, now: io.now() })
+    const seen = new Set()
+    for (let i = 0; i < 200 && run.status === 'running'; i++) { seen.add(run.stage); await advanceRun(run, io) }
+    assert.equal(run.status, 'done', run.error)
+    assert.equal(moving, run.scenes.length * share)
+    assert.equal(seen.has('scenes_animate'), share === 1)
+    assert.equal(run.scenes.filter((s) => s.clip).length, moving)
+  }
+})

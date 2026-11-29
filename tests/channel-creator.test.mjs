@@ -65,3 +65,30 @@ test('the making pop-up shows the real work of the agent in focus', async () => 
   assert.equal(stage(voice).key, stage({ ...voice, crew: { ...voice.crew, voice: { state: 'working', text: 'Part 2' } } }).key)
   assert.equal(stage({ running: true, script, hasMedia: true, media: { clips: 3 }, thumb: { url: 'https://x/t.jpg' }, crew: { editor: { state: 'working' } } }).mode, 'cut')
 })
+
+test('the crew is shown in its real order, someone is always on it, and side jobs never take over', async () => {
+  const { crewNow, episodeStatus, crewStage } = await import('../lib/studio-hub.js')
+  const script = { title: 'T', words: 400, sections: [{ text: 'One.' }] }
+  const run = (x) => ({ running: true, script, ...x })
+  const see = (st) => { const c = crewNow(st); return [c.now.id, c.rows.filter((r) => r.state === 'working').map((r) => r.id).join()] }
+  assert.deepEqual(crewNow(run({})).rows.map((r) => r.id), ['script', 'publish', 'thumbnail', 'voice', 'visuals', 'render'])
+  // What the user saw: script and description ready, voice not started. Voice is lit and says it is getting ready.
+  const seen = run({ stage: 'media', publish: { description: 'x' }, crew: { script: { state: 'done' }, title: { state: 'done' } } })
+  assert.deepEqual(see(seen), ['voice', 'voice'])
+  assert.match(crewNow(seen).now.text, /Getting ready to record/)
+  assert.equal(crewNow(seen).rows.findIndex((r) => r.state !== 'done'), 2) // nothing is ticked after an unticked main step
+  assert.equal(crewNow(seen).percent, 26) // 15 + 3 + 40% of 20
+  // Titles and the script check light the script up.
+  assert.deepEqual(see(run({ stage: 'title', crew: { script: { state: 'done' }, title: { state: 'working', text: 'Writing 5 title options' } } })), ['script', 'script'])
+  assert.match(crewNow(run({ stage: 'retention', crew: { script: { state: 'done' } } })).now.text, /keeps people watching/)
+  assert.deepEqual(see({ running: true, crew: {} }), ['script', 'script'])
+  // A thumbnail being made beside the voice doesn't take the stage.
+  const beside = run({ stage: 'media', crew: { script: { state: 'done' }, voice: { state: 'working', text: 'Recording' }, thumbnail: { state: 'working', text: 'Designing' } } })
+  assert.equal(crewNow(beside).now.id, 'voice')
+  assert.equal(crewStage(beside, episodeStatus(beside)).mode, 'voice')
+  // Scenes move the number one by one, and it never reaches 100 before the video is there.
+  const at = (drawn) => crewNow(run({ hasMedia: true, publish: { description: 'x' }, thumb: { url: 'u' }, scenes: { drawn, total: 100 }, crew: { script: { state: 'done' }, voice: { state: 'done' }, agent: { state: 'working' } } })).percent
+  assert.ok(at(0) < at(30) && at(30) < at(60) && at(60) < at(100) && at(100) < 99)
+  const last = run({ hasMedia: true, media: { clips: 9 }, publish: { description: 'x' }, thumb: { url: 'u' }, crew: { script: { state: 'done' }, voice: { state: 'done' }, agent: { state: 'done' }, editor: { state: 'working', text: 'Rendering' } } })
+  assert.deepEqual([crewNow(last).now.id, crewNow(last).percent > at(100), crewNow(last).percent < 100], ['render', true, true])
+})

@@ -17,3 +17,19 @@ test('the suggested plan covers the length and the credits', () => {
   assert.equal(plan(1200, 'cheapest'), 'pro') // longer than Plus makes
   assert.equal(plan(1800, 'cheapest'), 'studio')
 })
+
+test('a channel picks Still or Animated, and one set up as partly animated keeps it', async () => {
+  const { videoKinds, videoKindOf } = await import('../lib/setup-costs.js')
+  const { videoPlan } = await import('../lib/studio-flow.js')
+  assert.deepEqual(videoKinds({}).map((k) => k.name), ['Still', 'Animated'])
+  assert.deepEqual(videoKinds({ mode: 'balanced' }).map((k) => k.name), ['Still', 'Partly animated', 'Animated'])
+  // A channel without the setting, or with one we don't know, is what it always was: stills.
+  for (const m of [undefined, '', 'nope', 'cheapest']) assert.equal(videoKindOf(m).name, 'Still')
+  const [still, moving] = videoKinds({ seconds: 600 })
+  assert.equal(still.credits, videoCost({ seconds: 600, mode: 'cheapest' }))
+  assert.equal(moving.credits, videoCost({ seconds: 600, mode: 'cinematic' }))
+  assert.ok(moving.credits > still.credits && moving.minutes > still.minutes)
+  assert.equal(videoPlan({ seconds: 600, mode: still.id }).animated, 0)
+  const all = videoPlan({ seconds: 600, mode: moving.id })
+  assert.equal(all.animated, all.count)
+})
