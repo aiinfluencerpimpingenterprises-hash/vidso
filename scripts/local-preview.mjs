@@ -57,6 +57,7 @@ const TYPES = {
   '.gif': 'image/gif',
   '.ico': 'image/x-icon',
   '.mp4': 'video/mp4',
+  '.mp3': 'audio/mpeg',
   '.woff2': 'font/woff2',
   '.map': 'application/json',
 }

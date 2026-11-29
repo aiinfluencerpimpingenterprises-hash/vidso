@@ -6830,7 +6830,8 @@ import { api, setSession, clearSession, getToken, getRefreshToken, restoreSessio
 import { mountPricing, pickedPlan, PICKED_PLAN_KEY } from '/lib/pricing-ui.js'
 import { channelBannerPrompt, BANNER_MODEL, BANNER_ASPECT } from '/lib/channel-banner.js'
 import { initAppSidebar } from '/lib/app-sidebar.js'
-import { voiceGroupFor, voiceGroup, rankVoices, bestForIds, voiceSettingsFor, captionLookFor, cameraMoveFor } from '/lib/genre-kit.js'
+import { voiceGroupFor, voiceGroup, rankVoices, bestVoice, bestForIds, voiceSettingsFor, captionLookFor, cameraMoveFor } from '/lib/genre-kit.js'
+import { channelSwitches, currentVoiceId, offeredVoices } from '/lib/voice-switch.js'
 import { durationPresets, secondsFromDurationId } from '/lib/entitlements.js'
 import {
   facelessMediaPayloadExtras,
@@ -9884,6 +9885,23 @@ async function loadUsage() {
 
 // ── VOICES ───────────────────────────────────────────────────────────────────
 let voicesLoadState = 'idle' // idle | loading | ready | error
+let voicesAll = [] // every voice Railway lists; `voices` leaves out the ones that have been replaced
+/** Move saved voices to their replacements once those have taken over (lib/voice-switch.js). */
+function fvSwitchVoices() {
+  try {
+    const next = currentVoiceId(fvState.voiceId, voicesAll)
+    if (fvState.voiceId && next !== fvState.voiceId) fvState.voiceId = next
+    const saved = localStorage.getItem('vidso_fv_voice') || ''
+    if (saved && currentVoiceId(saved, voicesAll) !== saved) localStorage.setItem('vidso_fv_voice', currentVoiceId(saved, voicesAll))
+  } catch (_) {}
+  const channels = () => {
+    const P = window.agentsChat?.profiles
+    if (!P?.list || !P.patch) return false
+    for (const x of channelSwitches(P.list(), voicesAll)) P.patch(x.id, { voiceId: x.voiceId, voiceLabel: x.voiceLabel })
+    return true
+  }
+  try { if (!channels()) setTimeout(() => { try { channels() } catch (_) {} }, 3000) } catch (_) {}
+}
 let voicesLoadError = ''
 let voicesLoadStatus = null
 let voicesLoadPromise = null
@@ -9902,7 +9920,10 @@ async function loadVoices() {
       }
       voices = await api.tts.voices()
       if (!Array.isArray(voices)) voices = (voices && voices.voices) || []
+      voicesAll = voices
+      voices = offeredVoices(voicesAll)
       voicesLoadState = 'ready'
+      fvSwitchVoices()
       const grid = document.getElementById('voices-grid')
       if (grid) {
         if (!voices.length) {
@@ -10206,7 +10227,7 @@ window.fvCreateCharacter = async (desc) => {
   const d = String(desc || '').trim()
   if (!d) throw new Error('Describe the character first.')
   const style = visualStyleById(fvVisual().style)
-  const prompt = `Character reference sheet: one full-body view of ${d}, standing, facing the viewer, plain light background, even lighting. ${style ? 'Style: ' + style.prompt + '.' : ''} No text.`
+  const prompt = `Character reference sheet: one full-body view of ${d}, standing, facing the viewer, plain light background, even lighting. ${style ? 'Style: ' + style.prompt + (style.who ? ', ' + style.who : '') + '.' : ''} No text.`
   const rec = await fvGenerateThumbImage({ prompt, model: 'nano-banana', aspect: '1:1' })
   const url = rec?.storage_url || rec?.url
   if (!url) throw new Error('No image came back.')
@@ -12481,6 +12502,9 @@ window.toggleFvVoiceDd = (e) => {
 
 window.pickFvVoice = (id) => {
   const sel = document.getElementById('fv-voice')
+  id = currentVoiceId(id, voicesAll)
+  // A voice that is gone with nothing to replace it: the best one for this channel, not an empty choice.
+  if (voicesLoadState === 'ready' && voices.length && !voices.some((v) => v.id === id)) id = bestVoice(voices, fvChannelKey())?.id || voices[0].id
   if (sel) sel.value = id
   fvOnVoiceChange()
   syncFvVoiceUi()

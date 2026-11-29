@@ -5,6 +5,7 @@ import { planIsActive, withCompedPlan } from '/lib/comped.js'
 import { applyPaidGrant } from '/lib/paid-grant.js'
 import { gateHref, studioGateHref } from '/lib/studio-gate.js'
 import { isJsonSyntaxError, recoverScriptData } from '/lib/json-repair.js'
+import { withNewVoices } from '/lib/voice-switch.js'
 import {
   getToken,
   getRefreshToken,
@@ -498,7 +499,8 @@ export const api = {
     del:  (id)       => req('DELETE', `/api/upload/${id}`),
   },
   tts: {
-    voices:   ()      => reqTo(BASE + '/api/tts/voices', 'GET', undefined, false, { timeoutMs: 12000 }),
+    // Plus the ElevenLabs voices that replace the ones ending on 31 Dec 2026.
+    voices:   ()      => reqTo(BASE + '/api/tts/voices', 'GET', undefined, false, { timeoutMs: 12000 }).then((d) => withNewVoices(d)),
     generate: (body)  => req('POST', '/api/tts/generate', body),
     library:  ()      => req('GET',  '/api/tts/library'),
     deleteVo: (id)    => req('DELETE', `/api/tts/library/${id}`),

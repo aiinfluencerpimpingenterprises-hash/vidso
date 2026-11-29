@@ -60,7 +60,7 @@ test('scenes cover the narration end to end at the chosen pace', () => {
 
 test('scene prompts add the style, the character and no-text rules', () => {
   const p = sceneImagePrompt({ scene: 'A man at a counter', style: 'stickman_cartoon', character: 'a bald man with glasses' })
-  assert.match(p, /webcomic cartoon/)
+  assert.match(p, /deadpan cartoon/)
   assert.match(p, /bald man with glasses/)
   assert.match(p, /No text/)
 })
@@ -78,11 +78,11 @@ test('asking about art style opens the visuals settings', () => {
 test('style samples: one image per style, the same in every genre', () => {
   // Samples load from the media CDN once scripts/media-origin.mjs has pointed the site at one.
   const at = (p) => mediaUrl(p, readState().origin)
-  // The Nov 2026 sample pictures ship with the site (v=2 so the older pictures are not shown from cache).
-  assert.equal(styleSample('collage'), '/home/img/styles/collage.jpg?v=2')
-  assert.equal(styleSample('collage', 'mystery'), '/home/img/styles/collage.jpg?v=2')
-  assert.equal(styleSample('whiteboard'), '/home/img/styles/pencil.jpg?v=2')
-  assert.equal(styleSample('mannequin'), '/home/img/styles/mannequin.jpg?v=2')
+  // The Nov 2026 sample pictures ship with the site (v=3 so the older pictures are not shown from cache).
+  assert.equal(styleSample('collage'), '/home/img/styles/collage.jpg?v=3')
+  assert.equal(styleSample('collage', 'mystery'), '/home/img/styles/collage.jpg?v=3')
+  assert.equal(styleSample('whiteboard'), '/home/img/styles/pencil.jpg?v=3')
+  assert.equal(styleSample('mannequin'), '/home/img/styles/mannequin.jpg?v=3')
 })
 
 test('failed scenes borrow from nearby drawn scenes in rotation, never one frame on repeat', async () => {
@@ -93,4 +93,58 @@ test('failed scenes borrow from nearby drawn scenes in rotation, never one frame
   assert.equal(new Set([images[1], images[2], images[3]]).size > 1, true)
   assert.ok(images.every(Boolean))
   assert.deepEqual(fillSceneGaps(['', '']).images, ['', ''])
+})
+
+test('a style says how to draw, never what: nouns end up in every picture', () => {
+  for (const s of VISUAL_STYLES) {
+    const all = [s.prompt, s.who, s.finish, s.whoFinish].filter(Boolean).join(' ')
+    assert.doesNotMatch(all, /\b(people|everyone|crowd|gothic|hall|castle|town|village|stars|magic)\b/i, s.id)
+    assert.doesNotMatch(s.prompt, /\b(face|faces|head|skin|hair|eyes|person)\b/i, s.id + ': faces belong in "who"')
+  }
+})
+
+test('a scene with nobody in it never mentions a person', () => {
+  for (const s of VISUAL_STYLES) {
+    const p = sceneImagePrompt({ scene: 'Extreme close-up: a pile of dust on the floor. Nobody in it.', style: s.id, character: 'a bald man' })
+    assert.doesNotMatch(p, /\b(nobody|figures?|clothing|face|skin|bald|puppet|reference)\b/i, s.id)
+  }
+  assert.match(sceneImagePrompt({ scene: 'Wide shot, nobody in it: a desert.', style: 'flat' }), /Wide shot: a desert\./)
+  assert.match(sceneImagePrompt({ scene: "Close-up of hands. Nobody's face visible, one person in it.", style: 'mannequin' }), /bare and blank/)
+})
+
+test('black and white looks drop the colours a scene names, and only those', async () => {
+  const { withoutColours } = await import('../lib/visual-styles.js')
+  assert.equal(withoutColours('a man in a red T-shirt by a dark blue car'), 'a man in a T-shirt by a car')
+  assert.equal(withoutColours('She peels an orange. Red Square, the Green family'), 'She peels an orange. Red Square, the Green family')
+  assert.equal(withoutColours('an orange wall'), 'a wall')
+  assert.doesNotMatch(sceneImagePrompt({ scene: 'A red coat', style: 'pencil' }), /red coat/)
+  assert.match(sceneImagePrompt({ scene: 'A red coat', style: 'dark_fantasy' }), /red coat/)
+})
+
+test('every batch of scenes gets the same story bible, and planning still works without one', async () => {
+  const { runScenePlanner, parseBible, scenePrompt } = await import('../lib/scene-agent.js')
+  const bible = { cast: [{ name: 'Daniel', look: 'lean man, short brown hair, navy T-shirt.' }], places: [], objects: [] }
+  assert.equal(parseBible(JSON.stringify(bible)).cast[0].look, 'lean man, short brown hair, navy T-shirt')
+  assert.equal(parseBible('sorry'), null)
+  const scenes = Array.from({ length: 40 }, (_, i) => ({ i, text: 'line ' + i }))
+  const run = async (first) => {
+    const sent = []
+    const fetchImpl = async (_, o) => {
+      const { prompt } = JSON.parse(o.body); sent.push(prompt)
+      if (/Read the whole narration/.test(prompt)) return { ok: true, json: async () => ({ output: first }) }
+      const ids = [...prompt.matchAll(/^(\d+): line/gm)].map((m) => Number(m[1]))
+      return { ok: true, json: async () => ({ output: JSON.stringify({ scenes: ids.map((i) => ({ i, prompt: 'scene ' + i })) }) }) }
+    }
+    return { out: await runScenePlanner({ scenes, topic: 't', styleName: 'Mannequin', falKey: 'k', fetchImpl }), sent }
+  }
+  const good = await run(JSON.stringify(bible))
+  assert.deepEqual(good.out.map((x) => x.prompt), scenes.map((s) => 'scene ' + s.i))
+  const batches = good.sent.filter((p) => /Narration chunks/.test(p))
+  assert.equal(batches.length, 3)
+  for (const p of batches) { assert.match(p, /Daniel: lean man, short brown hair, navy T-shirt/); assert.doesNotMatch(p, /Invent ONE main character/); assert.match(p, /blank head/) }
+  assert.match(batches[1], /just before these.*line 15/)
+  const bad = await run('no json')
+  assert.equal(bad.out.length, 40)
+  assert.ok(bad.sent.filter((p) => /Narration chunks/.test(p)).every((p) => /Invent ONE main character/.test(p)))
+  assert.doesNotMatch(scenePrompt({ scenes: [], character: 'a fox', bible: null }), /Invent ONE/)
 })
