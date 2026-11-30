@@ -24,11 +24,10 @@ test('approve, own script and New chat check for a running video before archivin
   assert.ok(fresh.indexOf('videoBusy(live)') > -1 && fresh.indexOf('videoBusy(live)') < fresh.indexOf('archiveCurrent'))
 })
 
-test('lengths above the plan cap are locked and name the plan that unlocks them', () => {
+test('every plan gets the same lengths, up to 10 minutes, with none locked', () => {
   const plus = lengthOptions(600)
-  assert.deepEqual(plus.filter((o) => !o.locked).map((o) => o.id), ['long_180', 'long_300', 'long_600'])
-  assert.deepEqual(plus.filter((o) => o.locked).map((o) => o.unlock), ['Pro', 'Pro', 'Studio'])
-  assert.equal(lengthOptions(1200).find((o) => o.id === 'long_1800').unlock, 'Studio')
+  assert.deepEqual(plus.filter((o) => !o.locked).map((o) => o.id), ['long_180', 'long_300', 'long_510', 'long_600'])
+  assert.equal(plus.some((o) => o.locked), false)
   assert.equal(lengthOptions(Infinity).some((o) => o.locked), false)
   assert.equal(lengthOptions(0).some((o) => o.locked), false)
 })
@@ -36,8 +35,8 @@ test('lengths above the plan cap are locked and name the plan that unlocks them'
 test('the review uses the length the run will really use', () => {
   assert.equal(effectiveLength('long_1800', 600).id, 'long_600')
   assert.equal(effectiveLength('long_1800', 600).seconds, 600)
-  assert.equal(effectiveLength('long_900', 1200).id, 'long_900')
-  assert.equal(effectiveLength('long_1800', Infinity).id, 'long_1800')
+  assert.equal(effectiveLength('long_900', 1200).id, 'long_600')
+  assert.equal(effectiveLength('long_1800', Infinity).id, 'long_600')
   assert.equal(effectiveLength('long_420', 600).seconds, 420)
   assert.equal(effectiveLength('', 600).id, 'long_600')
 })

@@ -28,7 +28,7 @@ test('a pasted script becomes sections; headings are kept', () => {
 
 test('estimates, presets, angles and profiles', () => {
   assert.equal(scriptEstimate(words(1650)).label, '1,650 words · about 10 min')
-  assert.equal(nearestDuration(470).id, 'long_600')
+  assert.equal(nearestDuration(470).id, 'long_510')
   assert.equal(angleBrief('auto'), '')
   assert.match(angleBrief('tutorial'), /numbered steps/)
   const p = normalizeProfile({ name: '', aspect: '4:3', angle: 'weird' })

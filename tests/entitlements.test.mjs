@@ -46,13 +46,13 @@ test('max video length marketing row matches the matrix and is included on every
   const row = FEATURE_ROWS.find((r) => r.label === 'Max video length')
   assert.equal(FEATURE_ROWS.length, 16)
   assert.equal(row.plus, '10 min')
-  assert.equal(row.pro, '20 min')
-  assert.equal(row.studio, '30 min')
-  assert.equal(row.agency, '30 min')
+  assert.equal(row.pro, '10 min')
+  assert.equal(row.studio, '10 min')
+  assert.equal(row.agency, '10 min')
   for (const tier of ['plus', 'pro', 'studio', 'agency']) assert.equal(rowIncluded(row, tier), true)
   assert.equal(formatMinutes(ENTITLEMENTS.plus.max_video_length_seconds), '10 min')
-  assert.equal(formatMinutes(ENTITLEMENTS.pro.max_video_length_seconds), '20 min')
-  assert.equal(formatMinutes(ENTITLEMENTS.studio.max_video_length_seconds), '30 min')
+  assert.equal(formatMinutes(ENTITLEMENTS.pro.max_video_length_seconds), '10 min')
+  assert.equal(formatMinutes(ENTITLEMENTS.studio.max_video_length_seconds), '10 min')
 })
 
 test('annual and monthly of the same tier resolve to identical entitlements', () => {
@@ -93,22 +93,20 @@ test('length cap: Plus 600s allowed, 601s rejected before compute', () => {
   assert.equal(ok.ok, true)
   const over = evaluateLength({ user: plusUser, durationSeconds: 601 })
   assert.equal(over.ok, false)
-  assert.equal(over.status, 403)
+  assert.equal(over.status, 400)
   assert.equal(over.code, 'length_exceeded')
-  assert.match(over.message, /10 min/)
-  assert.equal(over.requiredTier, 'pro')
+  assert.match(over.message, /up to 10 min/)
 })
 
-test('length cap: Pro 1200s allowed, 1201s rejected', () => {
-  assert.equal(evaluateLength({ user: proUser, durationSeconds: 1200 }).ok, true)
-  const over = evaluateLength({ user: proUser, durationSeconds: 1201 })
-  assert.equal(over.ok, false)
-  assert.equal(over.requiredTier, 'studio')
-})
-
-test('length cap: Studio 1800s allowed, 1801s rejected', () => {
-  assert.equal(evaluateLength({ user: studioUser, durationSeconds: 1800 }).ok, true)
-  assert.equal(evaluateLength({ user: studioUser, durationSeconds: 1801 }).ok, false)
+test('length cap: 10 minutes on every plan, with no upgrade offered for more', () => {
+  for (const tier of ['plus', 'pro', 'studio', 'agency']) {
+    assert.equal(ENTITLEMENTS[tier].max_video_length_seconds, 600)
+    assert.equal(evaluateLength({ user: user(tier), durationSeconds: 600 }).ok, true)
+    const over = evaluateLength({ user: user(tier), durationSeconds: 601 })
+    assert.equal(over.ok, false)
+    assert.equal(over.requiredTier, undefined)
+    assert.doesNotMatch(over.message, /upgrade/i)
+  }
 })
 
 test('gated features per tier', () => {
@@ -336,11 +334,11 @@ test('duration_id long_600 is 600 seconds', () => {
   assert.equal(secondsFromDurationId('shorts_45'), 45)
 })
 
-test('in-app duration chips match advertised 10 / 20 / 30 min caps', () => {
-  assert.deepEqual(durationPresets('long', ENTITLEMENTS.plus.max_video_length_seconds).map((d) => d.seconds), [180, 300, 600])
-  assert.deepEqual(durationPresets('long', ENTITLEMENTS.pro.max_video_length_seconds).map((d) => d.seconds), [180, 300, 600, 900, 1200])
-  assert.deepEqual(durationPresets('long', ENTITLEMENTS.studio.max_video_length_seconds).map((d) => d.seconds), [180, 300, 600, 900, 1200, 1800])
-  assert.deepEqual(durationPresets('long', null).map((d) => d.seconds), [180, 300, 600, 900, 1200, 1800])
+test('in-app duration chips stop at the advertised 10 min', () => {
+  assert.deepEqual(durationPresets('long', ENTITLEMENTS.plus.max_video_length_seconds).map((d) => d.seconds), [180, 300, 510, 600])
+  assert.deepEqual(durationPresets('long', ENTITLEMENTS.pro.max_video_length_seconds).map((d) => d.seconds), [180, 300, 510, 600])
+  assert.deepEqual(durationPresets('long', ENTITLEMENTS.studio.max_video_length_seconds).map((d) => d.seconds), [180, 300, 510, 600])
+  assert.deepEqual(durationPresets('long', null).map((d) => d.seconds), [180, 300, 510, 600])
 })
 
 test('Whop plan ID alone resolves the same length cap as plan name', () => {
@@ -356,8 +354,8 @@ test('Whop plan ID alone resolves the same length cap as plan name', () => {
     membership: { plan_id: WHOP_PLAN_ENV_DEFAULTS.WHOP_PLAN_PRO_YEARLY },
   }
   assert.equal(resolveAccess(nested).tier, 'pro')
-  assert.equal(evaluateLength({ user: nested, durationSeconds: 1200 }).ok, true)
-  assert.equal(evaluateLength({ user: nested, durationSeconds: 1201 }).ok, false)
+  assert.equal(evaluateLength({ user: nested, durationSeconds: 600 }).ok, true)
+  assert.equal(evaluateLength({ user: nested, durationSeconds: 601 }).ok, false)
 })
 
 test('usage store increments and resets on the anniversary window', async () => {

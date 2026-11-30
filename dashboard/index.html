@@ -4199,7 +4199,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
           </span>
         </div>
         <span class="auth-preview-score">98</span>
-        <div class="auth-preview-cap">12-min faceless explainer</div>
+        <div class="auth-preview-cap">10-min faceless explainer</div>
       </div>
       <h3>Long-form YouTube videos on autopilot</h3>
       <p class="auth-sub">Script, voiceover, B-roll, and captions in one run.</p>
@@ -6375,14 +6375,13 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
               <label>Video length</label>
               <div class="fv-seg" id="fv-format-seg" role="tablist">
                 <button type="button" class="fv-seg-btn" data-format="shorts" onclick="fvSetFormat('shorts')">Shorts · 30-60s</button>
-                <button type="button" class="fv-seg-btn active" data-format="long" onclick="fvSetFormat('long')">Long-form · up to 30 min</button>
+                <button type="button" class="fv-seg-btn active" data-format="long" onclick="fvSetFormat('long')">Long-form · up to 10 min</button>
               </div>
               <div class="fv-chip-row" id="fv-duration-chips" style="margin-top:12px">
                 <button type="button" class="fv-chip active" data-dur="long_180" onclick="fvSetDuration('long_180')">3 min</button>
                 <button type="button" class="fv-chip" data-dur="long_300" onclick="fvSetDuration('long_300')">5 min</button>
+                <button type="button" class="fv-chip" data-dur="long_510" onclick="fvSetDuration('long_510')">8 min</button>
                 <button type="button" class="fv-chip" data-dur="long_600" onclick="fvSetDuration('long_600')">10 min</button>
-                <button type="button" class="fv-chip" data-dur="long_900" onclick="fvSetDuration('long_900')">15 min</button>
-                <button type="button" class="fv-chip" data-dur="long_1800" onclick="fvSetDuration('long_1800')">30 min</button>
               </div>
             </div>
 
@@ -6798,7 +6797,7 @@ import { channelBannerPrompt, BANNER_MODEL, BANNER_ASPECT } from '/lib/channel-b
 import { initAppSidebar } from '/lib/app-sidebar.js'
 import { voiceGroupFor, voiceGroup, rankVoices, bestVoice, bestForIds, voiceSettingsFor, captionLookFor, cameraMoveFor } from '/lib/genre-kit.js'
 import { channelSwitches, currentVoiceId, offeredVoices } from '/lib/voice-switch.js'
-import { durationPresets, secondsFromDurationId } from '/lib/entitlements.js'
+import { durationPresets, secondsFromDurationId, MAX_VIDEO_SECONDS } from '/lib/entitlements.js'
 import {
   facelessMediaPayloadExtras,
   facelessScriptPayload,
@@ -6894,7 +6893,7 @@ import {
   judgeThumbnails,
 } from '/lib/youtube-client.js'
 import { thumbRecipeKey, thumbnailImagePrompt, fallbackConcept, cleanThumbText, THUMB_RECIPES, THUMB_FORMATS } from '/lib/thumbnail-agent.js'
-import { angleBrief, buildChapters, chaptersText, nearestDuration, scriptEstimate, scriptFromText } from '/lib/channel-kit.js'
+import { angleBrief, buildChapters, chaptersText, nearestDuration, scriptEstimate, scriptFromText, scriptProblem } from '/lib/channel-kit.js'
 import { initImageWorkspace } from '/lib/image-workspace.js'
 import { initFacelessStudio } from '/lib/faceless-studio.js'
 import { initAgentsChat } from '/lib/agents-chat.js'
@@ -11932,6 +11931,7 @@ window.fvPublishAgain = () => fvPublishAgent()
 window.fvAgentsRunScript = async ({ text, title, manual = false } = {}) => {
   const script = scriptFromText(text, { title })
   if (!script) return 'Paste a script first.'
+  if (scriptEstimate(text).over) return scriptProblem(scriptEstimate(text))
   if (!getToken()) return 'SIGN_IN'
   if (fvState.scriptBusy || (fvState.crew && fvState.crew.stage !== 'done' && fvState.autoChain)) return 'The agents are still working on the current video.'
   try { fvInit() } catch (_) {}
@@ -12218,7 +12218,7 @@ function fvSetPills(active) {
 
 function fvDurationCapSeconds() {
   const access = resolveAccess(currentUser)
-  if (!access.active || access.legacy || !access.entitlements) return Infinity
+  if (!access.active || access.legacy || !access.entitlements) return MAX_VIDEO_SECONDS
   return access.entitlements.max_video_length_seconds
 }
 
@@ -12227,7 +12227,7 @@ function fvDurationList() {
 }
 /** Lengths this user's plan allows, as [id, label] pairs (Studio, channel creator). */
 window.fvDurationChoices = () => fvDurationList().map((d) => [d.id, d.label])
-/** The longest video this plan makes, in seconds (Infinity when there is no cap). The Agents length menus lock the rest. */
+/** The longest video this account makes, in seconds. */
 window.fvDurationCap = () => fvDurationCapSeconds()
 
 function fvCustomDurationLabel(seconds) {
@@ -12287,7 +12287,7 @@ function fvSyncLengthLabel() {
   const btn = document.querySelector('#fv-format-seg [data-format="long"]')
   if (!btn) return
   const cap = fvDurationCapSeconds()
-  const mins = Number.isFinite(cap) && cap !== Infinity ? Math.round(cap / 60) : 30
+  const mins = Number.isFinite(cap) && cap !== Infinity ? Math.round(cap / 60) : 10
   btn.textContent = 'Long-form · up to ' + mins + ' min'
 }
 
@@ -12302,7 +12302,7 @@ function fvRenderDurationChips() {
   const custom = !!picked?.custom
   const shorts = fvState.format === 'shorts'
   const cap = fvDurationCapSeconds()
-  const max = Number.isFinite(cap) ? cap : (shorts ? 60 : 1800)
+  const max = Number.isFinite(cap) ? cap : (shorts ? 60 : MAX_VIDEO_SECONDS)
   const min = shorts ? 15 : 120
   const inputVal = custom
     ? (shorts ? picked.seconds : Math.round((picked.seconds / 60) * 10) / 10)
@@ -12360,7 +12360,7 @@ window.fvApplyCustomDuration = (raw) => {
   let seconds = shorts ? Math.round(n) : Math.round(n * 60)
   const min = shorts ? 15 : 120
   const cap = fvDurationCapSeconds()
-  const max = Number.isFinite(cap) ? cap : (shorts ? 60 : 1800)
+  const max = Number.isFinite(cap) ? cap : (shorts ? 60 : MAX_VIDEO_SECONDS)
   seconds = Math.min(max, Math.max(min, seconds))
   const preset = fvDurationList().find((d) => d.seconds === seconds)
   fvState.durationId = preset ? preset.id : (shorts ? `shorts_${seconds}` : `long_${seconds}`)

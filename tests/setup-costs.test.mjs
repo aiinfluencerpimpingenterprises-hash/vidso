@@ -14,8 +14,6 @@ test('the suggested plan covers the length and the credits', () => {
   const plan = (seconds, mode) => planForVideo({ seconds, credits: videoCost({ seconds, mode }) })
   assert.equal(plan(600, 'cheapest'), 'plus')
   assert.equal(plan(600, 'cinematic'), 'pro') // more credits than Plus includes
-  assert.equal(plan(1200, 'cheapest'), 'pro') // longer than Plus makes
-  assert.equal(plan(1800, 'cheapest'), 'studio')
 })
 
 test('a channel picks Still or Animated, and one set up as partly animated keeps it', async () => {
