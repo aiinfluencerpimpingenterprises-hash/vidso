@@ -19,11 +19,13 @@ test('1 credit covers $0.025 of Fal cost, rounded up', () => {
   assert.equal(creditsForUsd(3.2), 128)
 })
 
-test('video clips are H3 Max Turbo at $0.04 a second', () => {
+test('video clips are H3 Max Turbo at $0.04 a second, and a scene clip adds its upscale to 1080p', () => {
   assert.equal(creditCharge({ kind: 'video', model: 'h3-max-turbo', duration: 4 }), 7)
   assert.equal(creditCharge({ kind: 'video', model: 'h3-max-turbo', duration: 3 }), 5)
   assert.equal(creditCharge({ kind: 'video', model: 'h3-max-turbo', duration: 10 }), 16)
   assert.ok(Math.abs(falUsdForVideo({ model: 'h3-max-turbo', duration: 4 }) - 0.16) < 1e-9)
+  assert.equal(creditCharge({ kind: 'video', model: 'h3-max-turbo', duration: 4, scene: true }), 8)
+  assert.equal(creditCharge({ kind: 'video', model: 'h3-max-turbo', duration: 3, scene: true }), 6)
   assert.equal(falUsdForVideo({ model: 'veo-3.1', duration: 8 }), 0)
 })
 
@@ -54,8 +56,8 @@ test('a video costs 8 credits a minute, plus animation and character', () => {
   assert.equal(videoCredits(61), 9)
   assert.equal(videoCredits(0), 0)
   assert.equal(estimateVideoCredits({ seconds: 600 }).total, 80)
-  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'balanced' }).total, 430)
-  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'cinematic' }).total, 1130)
+  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'balanced' }).total, 480)
+  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'cinematic' }).total, 1280)
   assert.equal(estimateVideoCredits({ seconds: 600, character: true }).total, 230)
   assert.equal(sceneAllowance(600, 'normal'), 152)
   assert.equal(sceneAllowance(60, 'rapid'), 26)

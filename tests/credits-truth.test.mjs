@@ -50,12 +50,12 @@ for (const backend of BACKENDS) {
         w.cold() // each call may land on another server
         const a = await animate()
         assert.equal(a.status, 200, a.body.error)
-        assert.equal(a.body.creditsCharged, 7)
+        assert.equal(a.body.creditsCharged, 8)
       }
       w.cold()
       const shown = (await gate('GET', 'usage')).body
-      assert.equal(shown.studio_credits_used, 24 + 35)
-      assert.equal(shown.studio_credits_remaining, 750 - 59)
+      assert.equal(shown.studio_credits_used, 24 + 40)
+      assert.equal(shown.studio_credits_remaining, 750 - 64)
       const months = [...w.kv.data.keys()].filter((k) => k.includes('usage2') && k.includes(':w:'))
       assert.equal(months.length, 1, months.join(' '))
       w.kv.restore()
@@ -75,7 +75,7 @@ for (const backend of BACKENDS) {
     assert.equal(w.fal, 1)
     w.kv.setDown(false)
     w.cold()
-    assert.equal((await gate('GET', 'usage')).body.studio_credits_used, 7)
+    assert.equal((await gate('GET', 'usage')).body.studio_credits_used, 8)
   })
 
   test(`someone who paid is told to try again, never that they have no plan (${backend})`, async (t) => {
@@ -117,7 +117,7 @@ test('a read that fails once is tried again; a write that got no answer is looke
   assert.equal((await animate()).status, 200)
   globalThis.fetch = real
   w.cold()
-  assert.equal((await gate('GET', 'usage')).body.studio_credits_used, 14)
+  assert.equal((await gate('GET', 'usage')).body.studio_credits_used, 16)
 })
 
 test('a background video waits out a busy store and loses no scenes', async () => {

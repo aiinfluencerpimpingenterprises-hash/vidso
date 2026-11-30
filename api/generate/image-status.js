@@ -3,6 +3,7 @@ import { urlsFromFalVideoResult } from '../../lib/fal-video.js'
 import { cors, readJson, requireUser, send } from '../_lib/http.js'
 import { claimFalRefund, readFalJobHandle, requestIdFromQueueUrl } from '../_lib/fal-job.js'
 import { addSceneAllowance, releaseStudioCredits } from '../../lib/usage-store.js'
+import { upscaleClip } from '../../lib/clip-upscale.js'
 
 export const config = { maxDuration: 30 }
 
@@ -113,9 +114,24 @@ export default async function handler(req, res) {
       if (Array.isArray(result.images) && result.images.length && result.images.every((_, i) => falImageFlagged(result, i))) return failed('The image was blocked by the safety filter')
       return send(res, 502, { error: 'No media came back' })
     }
+    // A paid scene clip is upscaled to 1080p before it is handed over. Only a handle we sealed says so,
+    // and all three must name the same fal job.
+    let refunded = 0
+    const job = readFalJobHandle(body.handle, user)
+    const rid = requestIdFromQueueUrl(statusUrl)
+    if (videoUrls.length && job?.up && rid && job.rid === rid && requestIdFromQueueUrl(responseUrl) === rid) {
+      const up = await upscaleClip({ rid, url: videoUrls[0], falKey: key })
+      if (up.pending) return send(res, 200, { done: false, upscaling: true })
+      if (up.url) urls.splice(0, urls.length, up.url)
+      // It stays 768p, so the part that paid for upscaling goes back, once.
+      else if (job.upc > 0 && await claimFalRefund(rid + ':up')) {
+        try { await releaseStudioCredits(user, job.upc); refunded = job.upc } catch (_) {}
+      }
+    }
     const dims = dimsFromFalResult(result)
     return send(res, 200, {
       done: true,
+      ...(refunded ? { refunded } : {}),
       kind: videoUrls.length ? 'video' : 'image',
       urls,
       width: dims?.width || null,

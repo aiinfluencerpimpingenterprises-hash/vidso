@@ -15,6 +15,7 @@ test('the suggested plan covers the length and the credits', () => {
   assert.equal(plan(600, 'cheapest'), 'plus')
   assert.equal(plan(300, 'cinematic'), 'pro') // more credits than Plus includes
   assert.equal(plan(600, 'cinematic'), 'studio') // more than Pro includes
+  assert.equal(planForVideo({ seconds: 600, credits: 2030 }), 'agency') // more than Studio includes
 })
 
 test('a channel picks Still or Animated, and one set up as partly animated keeps it', async () => {

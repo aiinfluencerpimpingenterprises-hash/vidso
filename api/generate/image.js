@@ -1,4 +1,4 @@
-import { falImageInput } from '../../lib/fal-image.js'
+import { SCENE_IMAGE_MODEL, falImageInput, imageModelById } from '../../lib/fal-image.js'
 import { falVideoInput } from '../../lib/fal-video.js'
 import { evaluateFeature, evaluatePlan, evaluateStudioCredits, toHttp } from '../../lib/enforce.js'
 import { creditCharge, usesSceneAllowance } from '../../lib/studio-credits.js'
@@ -44,10 +44,13 @@ export default async function handler(req, res) {
     if (!gate.ok) return send(res, 403, { error: gate.message, code: gate.code, requiredTier: gate.requiredTier })
   }
 
+  // Every scene is drawn big enough for a 1080p video, whatever an older open page asks for.
+  // (Nano Banana, used for characters, has one size.)
+  const sceneSize = body.scene === true && imageModelById(body.model)?.id === SCENE_IMAGE_MODEL ? 'HD' : ''
   const imageInput = (numImages) => falImageInput(body.model, prompt, {
     aspect: body.aspect_ratio || body.aspect,
     num_images: numImages,
-    resolution: quality || body.resolution,
+    resolution: sceneSize || quality || body.resolution,
     image_urls: body.image_urls,
   })
   let built
@@ -83,7 +86,9 @@ export default async function handler(req, res) {
 
   const { endpoint, input, model, size } = built
   const label = wantVideo ? 'Video' : 'Image'
-  const charge = creditCharge({
+  // A video's own scene clips are upscaled to 1080p when they are ready (api/generate/image-status.js).
+  const upscale = wantVideo && body.scene === true
+  const priceOf = (scene) => creditCharge({
     kind: wantVideo ? 'video' : 'image',
     model: model.id,
     duration: body.duration || body.duration_seconds || input.duration,
@@ -93,8 +98,9 @@ export default async function handler(req, res) {
     aspect: input.aspect_ratio || body.aspect_ratio || body.aspect,
     width: size?.width,
     height: size?.height,
-    scene: body.scene === true,
+    scene,
   })
+  const charge = priceOf(body.scene === true)
   const usage = await hydrateUsage(user)
   const credits = free
     ? { ok: true, charge: 0, limit: 0, remaining: null }
@@ -163,7 +169,7 @@ export default async function handler(req, res) {
       creditsLimit: credits.limit,
       // Send back to /api/generate/image-status: it lets a failed job give its
       // credits (or free scene) back once, to this user only.
-      handle: falJobHandle({ user, requestId: data.request_id, charge: held, free }),
+      handle: falJobHandle({ user, requestId: data.request_id, charge: held, free, upscale, upscaleCharge: upscale ? Math.min(held, charge - priceOf(false)) : 0 }),
     })
   } catch (e) {
     await refund()

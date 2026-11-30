@@ -1,0 +1,59 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { falImageInput, imageSizeForAspect, SCENE_IMAGE_MODEL, SCENE_CHARACTER_MODEL } from '../lib/fal-image.js'
+import { SCENE_ANIMATION_MODEL, falVideoInput } from '../lib/fal-video.js'
+import { joinToolInput } from '../lib/scene-agent.js'
+import { animatedMinutes } from '../lib/pricing.js'
+
+test('scene pictures fill a 1080p frame, wide and tall', () => {
+  assert.deepEqual(imageSizeForAspect('16:9', 'HD').image_size, { width: 1920, height: 1088 })
+  assert.deepEqual(imageSizeForAspect('9:16', 'HD').image_size, { width: 1088, height: 1920 })
+  assert.deepEqual(falImageInput(SCENE_IMAGE_MODEL, 'x', { aspect: '16:9', resolution: 'HD' }).input.image_size, { width: 1920, height: 1088 })
+  // Other pictures (banners, thumbnails) keep their size.
+  assert.deepEqual(imageSizeForAspect('16:9', '1K').image_size, { width: 1280, height: 720 })
+})
+
+test('clips are made in 768p, then upscaled; joins are 1080p', () => {
+  assert.equal(falVideoInput(SCENE_ANIMATION_MODEL, 'x', { aspect: '16:9', duration: 4, image_urls: ['https://x/a.jpg'] }).input.resolution, '768P')
+  assert.deepEqual(joinToolInput('join', { urls: ['https://x/a.mp4', 'https://x/b.mp4'], aspect: '9:16' }).resolution, { width: 1080, height: 1920 })
+})
+
+/** Ask the real image route for one picture and see what fal is sent and what is charged. */
+async function ask(body) {
+  for (const k of Object.keys(process.env)) if (/^(KV_|UPSTASH_|SUPABASE_)/.test(k)) delete process.env[k]
+  process.env.FAL_KEY = 'test'
+  const { default: handler } = await import('../api/generate/image.js')
+  const { _resetStoreForTests, addSceneAllowance } = await import('../lib/usage-store.js')
+  _resetStoreForTests?.()
+  const me = { id: 'hd-user', email: 'hd@example.test', plan: 'plus', plan_status: 'active', created_at: new Date().toISOString() }
+  if (body.scene) await addSceneAllowance(me, 1)
+  let sent = null
+  const real = globalThis.fetch
+  globalThis.fetch = async (url, init = {}) => {
+    if (String(url).includes('/api/user/me')) return new Response(JSON.stringify(me))
+    sent = JSON.parse(init.body || '{}')
+    return new Response(JSON.stringify({ request_id: 'abcdefgh1', status_url: 'https://queue.fal.run/x/requests/abcdefgh1/status', response_url: 'https://queue.fal.run/x/requests/abcdefgh1' }))
+  }
+  const out = { status: 0, body: '' }
+  const res = { statusCode: 200, headers: {}, setHeader(k, v) { this.headers[k] = v }, getHeader() {}, end(b) { out.status = this.statusCode; out.body = b }, status(c) { this.statusCode = c; return this }, json(b) { out.status = this.statusCode; out.body = JSON.stringify(b) } }
+  const { Readable } = await import('node:stream')
+  const req = Object.assign(Readable.from([JSON.stringify(body)]), { method: 'POST', url: '/api/generate/image', headers: { authorization: 'Bearer hd-' + Math.random(), 'content-type': 'application/json' }, body })
+  try { await handler(req, res) } finally { globalThis.fetch = real }
+  return { sent, ...out }
+}
+
+test('the server draws every scene at 1080p, whatever an older page asks for, at the same price', async () => {
+  const scene = await ask({ prompt: 'a jar', model: SCENE_IMAGE_MODEL, scene: true, aspect_ratio: '16:9', quality: '1K', resolution: '1K', num_images: 1 })
+  assert.deepEqual(scene.sent?.image_size, { width: 1920, height: 1088 }, scene.body)
+  assert.equal(JSON.parse(scene.body).creditsCharged || 0, 0) // from the video's free scenes
+  const other = await ask({ prompt: 'a banner', model: SCENE_IMAGE_MODEL, aspect_ratio: '16:9', quality: '1K', resolution: '1K', num_images: 1 })
+  assert.deepEqual(other.sent?.image_size, { width: 1280, height: 720 }, other.body)
+  assert.notEqual(SCENE_IMAGE_MODEL, SCENE_CHARACTER_MODEL)
+})
+
+test('every plan card still says how much animated video it really includes', () => {
+  assert.deepEqual(['plus', 'pro', 'studio', 'agency'].map(animatedMinutes), [2, 5, 15, 39])
+  const page = readFileSync(new URL('../lib/pricing.js', import.meta.url), 'utf8')
+  assert.match(page, /animatedMinutes\(t\)/)
+})

@@ -168,8 +168,8 @@ test('a dropped check asks again instead of starting the job twice', async () =>
 test('fal is asked for exact sizes, and only for sensible work', async () => {
   const u = 'https://x/a.mp4'
   assert.deepEqual(joinToolInput('trim', { url: u, frames: 95 }), { video_url: u, start_time: 0, end_time: 95 / 24 })
-  assert.deepEqual(joinToolInput('fit', { url: u, aspect: '9:16' }), { video_url: u, width: 720, height: 1280, mode: 'crop' })
-  assert.deepEqual(joinToolInput('join', { urls: [u, u], aspect: '16:9' }), { video_urls: [u, u], target_fps: 24, resolution: { width: 1280, height: 720 } })
+  assert.deepEqual(joinToolInput('fit', { url: u, aspect: '9:16' }), { video_url: u, width: 1080, height: 1920, mode: 'crop' })
+  assert.deepEqual(joinToolInput('join', { urls: [u, u], aspect: '16:9' }), { video_urls: [u, u], target_fps: 24, resolution: { width: 1920, height: 1080 } })
   assert.equal(joinToolInput('join', { urls: [u, 'http://x/b.mp4'] }), null, 'a missing part would shift the rest')
   assert.equal(joinToolInput('fit', { url: 'file:///etc/passwd' }), null)
   const sent = []

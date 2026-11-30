@@ -10383,8 +10383,8 @@ async function fvApplyAiScenes(job) {
   let animated = 0
   let animErr = ''
   let noCredits = false
-  // Video models queue for minutes per clip, so run several at once.
-  await fvPool(toAnimate, 6, async (sc) => {
+  // Each clip is made, then upscaled to 1080p (about 2 minutes in all), so run several at once.
+  await fvPool(toAnimate, 12, async (sc) => {
     try {
       // Out of credits: don't keep submitting clips that will be refused.
       if (noCredits || stale()) return
