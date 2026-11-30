@@ -47,7 +47,7 @@ import { runTitleAgent } from '../../lib/title-agent.js'
 import { runThumbnailDirector, runThumbnailJudge } from '../../lib/thumbnail-agent.js'
 import { runManagerAgent } from '../../lib/manager-agent.js'
 import { runPublishAgent } from '../../lib/publish-agent.js'
-import { runChannelAgent } from '../../lib/channel-agent.js'
+import { cleanAvoid, runChannelAgent } from '../../lib/channel-agent.js'
 import { runReferenceAgent } from '../../lib/reference-agent.js'
 import { clampComposeSegments, runCompose, runJoinTool, runScenePlanner } from '../../lib/scene-agent.js'
 import { findOutliers, normalizeQuery } from '../../lib/outliers.js'
@@ -426,6 +426,7 @@ async function handleChannel(req, res, body) {
       about: String(body?.about || '').slice(0, 300),
       niche: String(body?.niche || '').slice(0, 80),
       reference: Array.isArray(body?.reference) ? body.reference.slice(0, 8).map((t) => String(t).slice(0, 140)) : [],
+      avoid: cleanAvoid(body?.avoid),
       falKey: key,
     })
     return send(res, 200, out)

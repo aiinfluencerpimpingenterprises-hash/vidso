@@ -21,7 +21,7 @@ test('weak parts are rewritten before narration and the score goes up', async ()
       asked.push(sec.id)
       // A rewrite that follows the advice: concrete opening, a turn, no wrap-up.
       const good = 'On March 18, 1990, two men dressed as police walked into the Gardner Museum. But nobody ever found the paintings. Here is the part that still makes no sense. '
-      return (good + filler(Math.max(1, Math.round(target / 7) - 4), 'the guards were tied up in the basement for hours')).trim()
+      return (good + filler(Math.max(1, Math.floor((target - 30) / 10)), 'the guards were tied up in the basement for hours')).trim()
     },
   })
   assert.ok(asked.length >= 1)

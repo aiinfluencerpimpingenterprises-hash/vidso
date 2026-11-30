@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { measuredPace, recordPace, paceFor, cleanPace, learnPace, voicePace } from '../lib/voice-pace.js'
+import { measuredPace, recordPace, paceFor, cleanPace, learnPace, voicePace, STARTING_PACE } from '../lib/voice-pace.js'
 import { WORDS_PER_MINUTE, facelessScriptPayload, facelessMediaPayloadExtras, enrichScriptBody, targetSectionCount, wordsPerSection, targetWordsFromSeconds, trimSpokenText } from '../lib/faceless-length.js'
 
 test('a narration tells its voice pace; tiny or broken ones are ignored', () => {
@@ -17,7 +17,7 @@ test('the store keeps a running pace per voice, leaning on the newest', () => {
   assert.equal(Math.round(st.laura.wpm), 158)
   assert.equal(st.laura.n, 2)
   assert.equal(paceFor(st, 'laura'), 158)
-  assert.equal(paceFor(st, 'someone-else'), WORDS_PER_MINUTE)
+  assert.equal(paceFor(st, 'someone-else'), STARTING_PACE)
   assert.deepEqual(recordPace(st, '', 300, 120), st)
 })
 
@@ -45,7 +45,7 @@ test('scripts are sized for the voice pace, in the browser payload, media extras
 test('browser store: learn then size', () => {
   const mem = new Map()
   globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) }
-  assert.equal(voicePace('charlie'), WORDS_PER_MINUTE)
+  assert.equal(voicePace('charlie'), STARTING_PACE)
   assert.equal(Math.round(learnPace('charlie', 400, 160)), 150)
   assert.equal(voicePace('charlie'), 150)
   assert.equal(learnPace('charlie', 5, 2), 0)

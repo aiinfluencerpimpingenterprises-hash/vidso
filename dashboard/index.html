@@ -6818,6 +6818,7 @@ import {
   stitchSectionText,
   trimSpokenText,
   capScriptToTarget,
+  maxScriptWords,
   targetWordsFromSeconds,
   wordsPerSection,
   countSpokenWords,
@@ -15325,10 +15326,11 @@ async function fvFillMissingSections(script, topic, payload, picked, timeoutMs) 
 // Script agent: score the opening (hook formulas + scoring adapted from MIT youtube-agent-skill)
 // and rewrite it once through the section endpoint when it reads like a summary, not a hook.
 /** Before any narration: run the retention check on the script and rewrite the parts it flags. */
-async function fvRetentionPass(script, topic) {
+async function fvRetentionPass(script, topic, targetWords = 0) {
   if (!script?.sections?.length) return script
   try {
     const out = await improveScriptRetention(script, {
+      targetWords,
       onStatus: (msg) => { try { fvCrewSet('script', 'working', msg) } catch (_) {} },
       rewrite: async (sec, note, targetWords) => {
         const res = await api.faceless.rewriteSection({
@@ -15353,7 +15355,7 @@ async function fvRetentionPass(script, topic) {
     return script
   }
 }
-async function fvStrengthenHook(script, topic) {
+async function fvStrengthenHook(script, topic, targetWords = 0) {
   const sec = Array.isArray(script?.sections) ? script.sections[0] : null
   fvState.hookScore = null
   if (!sec || !String(sec.text || '').trim()) return script
@@ -15378,6 +15380,7 @@ async function fvStrengthenHook(script, topic) {
     const next = String(fvSectionRewriteText(out) || '').trim()
     if (!next || countSpokenWords(next) < countSpokenWords(sec.text) * 0.6) return script
     const candidate = rebuildFullScript({ ...script, sections: [{ ...sec, text: next }, ...script.sections.slice(1)] })
+    if (scriptWordCount(candidate) > maxScriptWords(script, targetWords)) return script // a better hook isn't worth a longer video
     const after = scoreHook(openingOf(candidate))
     fvLengthTrace('hook-rewrite', { before: before.score, after: after.score })
     if (after.score <= before.score) return script
@@ -15664,8 +15667,8 @@ window.fvGenerateScript = async () => {
     data = dropRepeatedHook(data) // the model sometimes ends by repeating its opening hook
     data = rebuildFullScript(stripScriptWrapUp(data)) // no "thanks for watching" endings: viewers leave on them
     data = await fvPickTitle(data, topic)
-    data = await fvStrengthenHook(data, topic)
-    data = await fvRetentionPass(data, topic)
+    data = await fvStrengthenHook(data, topic, targetWords)
+    data = await fvRetentionPass(data, topic, targetWords)
     words = scriptWordCount(data)
     implied = impliedSecondsFromWords(words)
     fvState.phase = 1

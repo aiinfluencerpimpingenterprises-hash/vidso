@@ -46,11 +46,11 @@ test('myths use the story format', () => {
 })
 
 test('a slower narrator gets a shorter script, and each speed learns its own pace', () => {
-  assert.equal(paceFor({}, 'george'), 165)
-  assert.equal(paceFor({}, 'george', 0.88, true), 145)
+  assert.equal(paceFor({}, 'george'), 158)
+  assert.equal(paceFor({}, 'george', 0.88, true), 139)
   const st = recordPace({}, 'george', 372, 180, 0.88, true) // 124 a minute
   assert.equal(paceFor(st, 'george', 0.88, true), 124)
-  assert.equal(paceFor(st, 'george', 1, true), 165)
+  assert.equal(paceFor(st, 'george', 1, true), 158)
   assert.equal(voiceSettingsFor('history').speed, 0.88)
 })
 
@@ -62,7 +62,7 @@ test('videos made on the server use the settings that suit the channel', () => {
 
 test('while Railway records at normal speed, scripts are sized for normal speed', () => {
   assert.equal(RAILWAY_USES_SPEED, false)
-  assert.equal(paceFor({}, 'george', 0.88), 165)
+  assert.equal(paceFor({}, 'george', 0.88), 158)
   const st = recordPace({}, 'george', 462, 180, 0.88) // 154 a minute
   assert.deepEqual(Object.keys(st), ['george'])
   assert.equal(paceFor(st, 'george', 0.88), 154)

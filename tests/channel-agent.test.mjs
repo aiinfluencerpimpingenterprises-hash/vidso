@@ -35,3 +35,26 @@ test('the picked type bends the same idea: kids, history and storytelling each g
   // A type we have no brief for is still passed on as it was.
   assert.match(channelPrompt({ genre: 'Cooking', about: 'x y z' }), /^Genre: Cooking\.$/m)
 })
+
+test('new ideas avoid the episodes and ideas already there, and a stuck model is not waited for forever', async () => {
+  const { runChannelAgent, cleanAvoid, MODEL_WAIT_MS } = await import('../lib/channel-agent.js')
+  const avoid = ['Why Zeus Tortured Prometheus', 'Arachne: The Weaver Who Beat a Goddess']
+  assert.match(channelPrompt({ about: 'Greek myths', avoid }), /different subject[\s\S]*- Why Zeus Tortured Prometheus\n- Arachne/)
+  assert.doesNotMatch(channelPrompt({ about: 'Greek myths' }), /already have these titles/)
+  assert.equal(cleanAvoid(Array.from({ length: 60 }, (_, i) => 'Title ' + i)).length, 24)
+  assert.deepEqual(cleanAvoid('nope'), [])
+  const calls = []
+  const out = await runChannelAgent({
+    genre: 'storytelling', about: 'Greek myths', avoid, falKey: 'k',
+    fetchImpl: async (url, init) => {
+      const body = JSON.parse(init.body)
+      calls.push(body.model)
+      assert.ok(init.signal instanceof AbortSignal)
+      if (calls.length === 1) throw new DOMException('timed out', 'TimeoutError')
+      return new Response(JSON.stringify({ output: JSON.stringify({ name: 'Mythic Tales', genre: 'storytelling', topics: ['Why Zeus Tortured Prometheus', 'How Orpheus Lost His Wife', 'The King Who Turned Everything to Gold', 'How Icarus Fell From the Sky'] }) }))
+    },
+  })
+  assert.equal(new Set(calls).size, 2)
+  assert.deepEqual(out.topics, ['How Orpheus Lost His Wife', 'The King Who Turned Everything to Gold', 'How Icarus Fell From the Sky'])
+  assert.ok(MODEL_WAIT_MS * 2 < 60000)
+})
