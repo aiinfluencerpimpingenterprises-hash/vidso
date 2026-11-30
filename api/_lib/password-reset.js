@@ -2,7 +2,7 @@
 // Supabase needs the project's public (anon / publishable) key for these calls. It is read from
 // the environment (SUPABASE_ANON_KEY or SUPABASE_PUBLISHABLE_KEY on Vercel); without it the
 // endpoints say reset isn't set up, instead of failing in a confusing way.
-import { readJson, send } from './http.js'
+import { bearer, readJson, send } from './http.js'
 
 const SUPABASE_URL = 'https://ymtmgpgcmrazqeklixwf.supabase.co'
 
@@ -23,6 +23,32 @@ function limited(req, max = 5, windowMs = 10 * 60 * 1000) {
 }
 
 const NOT_SET_UP = { error: 'reset_unavailable', message: "Password reset isn't switched on yet. Email support@tubeops.pro and we'll reset it for you." }
+
+/**
+ * POST with the user's access token: end that one sign-in. scope=local matters, because
+ * Supabase's default signs the account out on every device. The key only names the project;
+ * the user's own token decides whose sign-in ends.
+ */
+export async function handleSignOut(req, res, env = process.env) {
+  if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' })
+  const key = anonKey(env) || String(env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SECRET_KEY || '').trim()
+  const token = bearer(req)
+  // Never let the project key stand in for a user's token.
+  if (!token || token === key) return send(res, 401, { error: 'Missing token' })
+  if (!key) return send(res, 501, { error: 'sign_out_unavailable' })
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/logout?scope=local`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: 'Bearer ' + token },
+      signal: AbortSignal.timeout(6000),
+    })
+    // 401/403/404: that sign-in had already ended.
+    if (!r.ok && ![401, 403, 404].includes(r.status)) return send(res, 502, { error: 'sign_out_failed' })
+  } catch (_) {
+    return send(res, 502, { error: 'unreachable' })
+  }
+  return send(res, 200, { ok: true })
+}
 
 /** POST {email}: send the reset email. Always answers the same way, so it never reveals who has an account. */
 export async function handlePasswordRecover(req, res, origin) {

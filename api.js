@@ -13,9 +13,11 @@ import {
   clearSession,
   sessionFromAuthPayload,
   tokenNeedsRefresh,
+  jwtExpMs,
   isExpiredAuthError,
   isInvalidRefreshError,
   hasSessionSecrets,
+  noteSignedOut,
 } from '/lib/session-store.js'
 
 const RAILWAY = 'https://vibrant-patience-production-a7f0.up.railway.app'
@@ -26,6 +28,8 @@ const BASE = (() => { try { return DIRECT_HOSTS.test(location.hostname) ? RAILWA
 // Public Supabase project used by the Railway API (iss claim on JWTs).
 // Google OAuth starts here; tokens return to the app via redirect hash/query.
 const SUPABASE_URL = 'https://ymtmgpgcmrazqeklixwf.supabase.co'
+
+const RUN_START_MS = 55 * 60 * 1000
 
 let refreshInFlight = null
 
@@ -51,7 +55,7 @@ async function refreshSessionOnce() {
         const session = sessionFromAuthPayload(data)
         if (!session?.access_token) {
           const err = new Error('refresh returned no session')
-          err.status = 401
+          err.status = 502 // an odd reply, not a refusal: keep the sign-in and try again later
           throw err
         }
         setSession(session)
@@ -63,6 +67,7 @@ async function refreshSessionOnce() {
           e.code = e.code || 'refresh_invalid'
           // The sign-in is gone for good: sign out here and let the page send the user to /login,
           // instead of carrying on with "?" and "–" where the account should be.
+          try { noteSignedOut(e) } catch (_) {}
           try { clearSession() } catch (_) {}
           try { window.dispatchEvent(new CustomEvent('tubeops:signed-out')) } catch (_) {}
         }
@@ -459,7 +464,9 @@ export const api = {
       if (!session) throw new Error('Login returned no session')
       return { ...data, session }
     },
-    logout:  ()                      => req('POST', '/api/auth/logout'),
+    // Ends this browser's sign-in only. The Railway logout doesn't say which sign-ins it ends, and
+    // Supabase's default is every one the account has, on every device.
+    logout:  ()                      => reqTo(sameOriginApi('/api/oauth/sign-out'), 'POST', {}, false, { timeoutMs: 8000 }),
     refresh: async (refresh_token) => {
       const data = await reqTo(BASE + '/api/auth/refresh', 'POST', { refresh_token }, false, {
         skipAuthRefresh: true,
@@ -684,7 +691,14 @@ export const api = {
   runs: {
     // One path segment only (Vercel's /api/youtube function): the action rides in the query.
     available: () => !!sameOriginApi('/api/youtube/runs'),
-    start: (settings) => reqTo(sameOriginApi('/api/youtube/runs?op=start'), 'POST', { settings, refresh_token: getRefreshToken() || '' }),
+    // The server only ever gets the access token. Refresh tokens work once, so sharing this browser's
+    // one signed it out when the server used it first. Start with a nearly full hour, so the video can
+    // go on with the tab closed; after that it waits, and an open page (get/latest) hands it a new one.
+    start: async (settings) => {
+      const exp = jwtExpMs(getToken())
+      if (exp && exp - Date.now() < RUN_START_MS && getRefreshToken()) { try { await refreshSessionOnce() } catch (_) {} }
+      return reqTo(sameOriginApi('/api/youtube/runs?op=start'), 'POST', { settings })
+    },
     get: (id) => reqTo(sameOriginApi('/api/youtube/runs?id=' + encodeURIComponent(id)), 'GET', undefined, false, { timeoutMs: 20000 }),
     latest: () => reqTo(sameOriginApi('/api/youtube/runs?op=latest'), 'GET', undefined, false, { timeoutMs: 20000 }),
     cancel: (id) => reqTo(sameOriginApi('/api/youtube/runs?op=cancel&id=' + encodeURIComponent(id)), 'POST', {}),

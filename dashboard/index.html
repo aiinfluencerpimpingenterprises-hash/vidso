@@ -11661,13 +11661,19 @@ function fvAttachServerRun(run) {
   if (fvServerPoll) clearInterval(fvServerPoll)
   if (run.status !== 'running') return
   let busy = false
+  let lastLook = Date.now()
+  let lastRenew = 0
   fvServerPoll = setInterval(async () => {
-    if (busy || document.hidden) return
+    // In the background, look once a minute: each look keeps the video's sign-in current.
+    if (busy || (document.hidden && Date.now() - lastLook < 60000)) return
     busy = true
+    lastLook = Date.now()
     try {
       const out = await api.runs.get(run.id)
       if (!out?.run || fvState.serverRun?.id !== run.id) return
       fvState.serverRun.data = out.run
+      // The video is waiting for a newer sign-in: renew ours, and the next look passes it on.
+      if (out.run.waiting && getRefreshToken() && Date.now() - lastRenew > 60000) { lastRenew = Date.now(); await refreshSessionOnce().catch(() => {}) }
       fvServerRunExtras(out.run)
       // Server runs: learn the narrator's pace once the narration exists (once per run).
       try {
