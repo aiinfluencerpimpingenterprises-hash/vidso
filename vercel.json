@@ -238,6 +238,36 @@
   ],
   "redirects": [
     {
+      "source": "/vidso-logo\\.png",
+      "destination": "https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/site/brand/vidso-logo.png",
+      "permanent": false
+    },
+    {
+      "source": "/favicon\\.ico",
+      "destination": "https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/site/brand/favicon.ico",
+      "permanent": false
+    },
+    {
+      "source": "/favicon-16x16\\.png",
+      "destination": "https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/site/brand/favicon-16x16.png",
+      "permanent": false
+    },
+    {
+      "source": "/favicon-32x32\\.png",
+      "destination": "https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/site/brand/favicon-32x32.png",
+      "permanent": false
+    },
+    {
+      "source": "/apple-touch-icon\\.png",
+      "destination": "https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/site/brand/apple-touch-icon.png",
+      "permanent": false
+    },
+    {
+      "source": "/og-image-v3\\.jpg",
+      "destination": "https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/site/brand/og-image-v3.jpg",
+      "permanent": false
+    },
+    {
       "source": "/connect",
       "destination": "/",
       "permanent": false

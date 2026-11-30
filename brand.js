@@ -3,7 +3,7 @@
   var R2_BASE = 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev';
 
   global.VIDSO_R2_BASE = R2_BASE;
-  global.VIDSO_LOGO_URL = '/vidso-logo.png';
+  global.VIDSO_LOGO_URL = 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/site/brand/vidso-logo.png';
   global.VIDSO_SUPPORT_EMAIL = 'support@tubeops.pro';
 
   var SOCIAL_SVG = {
