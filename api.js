@@ -177,6 +177,10 @@ async function reqTo(url, method, body, isFormData = false, opts = {}) {
     err.needsUpgrade = res.status === 403
     throw err
   }
+  // Something that can cost credits has started: the page checks the balance again.
+  if (method === 'POST' && /\/api\/generate\/image(\?|$)|\/faceless(\/|\?p=)media(\/refund)?($|&)/.test(url)) {
+    try { window.dispatchEvent(new CustomEvent('tubeops:credits')) } catch (_) {}
+  }
   return recovered || data
 }
 
@@ -268,7 +272,7 @@ async function gatedReq(method, path, body, opts = {}) {
       return await reqTo(url, method, body, false, { ...opts, headers: { ...(opts.headers || {}), 'X-Vidso-Path': full } })
     } catch (e) {
       if (e.status !== 404) throw e
-      // Falling back skips quota and plan checks, so make it visible.
+      // Only for running without our server (Railway refuses paid work that skips it), so make it visible.
       try { console.warn('[gate] no route for', path, '— using upstream directly') } catch (_) {}
     }
   }
@@ -499,6 +503,8 @@ export const api = {
       return user
     },
     usage: () => req('GET', '/api/user/usage'),
+    /** The real credit balance, as the server charges it (Railway's own usage doesn't know about credits). */
+    credits: () => gatedReq('GET', '/api/usage'),
   },
   upload: {
     file: (formData) => req('POST', '/api/upload', formData, true),
@@ -508,7 +514,7 @@ export const api = {
   tts: {
     // Plus the ElevenLabs voices that replace the ones ending on 31 Dec 2026.
     voices:   ()      => reqTo(BASE + '/api/tts/voices', 'GET', undefined, false, { timeoutMs: 12000 }).then((d) => withNewVoices(d)),
-    generate: (body)  => req('POST', '/api/tts/generate', body),
+    generate: (body)  => gatedReq('POST', '/api/tts/generate', body),
     library:  ()      => req('GET',  '/api/tts/library'),
     deleteVo: (id)    => req('DELETE', `/api/tts/library/${id}`),
   },
@@ -583,7 +589,7 @@ export const api = {
     },
   },
   transcribe: {
-    start: (file_url) => req('POST', '/api/transcribe', { file_url }),
+    start: (file_url) => gatedReq('POST', '/api/transcribe', { file_url }),
     poll:  (jobId)    => req('GET',  `/api/transcribe/${jobId}`),
   },
   download: {
@@ -729,7 +735,7 @@ export const api = {
       return origin + '/api/gate/media?p=fetch&url=' + encodeURIComponent(String(fileUrl || ''))
     },
     // body: { query, aspect } → { clips }
-    searchBroll: (body) => req('POST', '/api/faceless/broll/search', body),
+    searchBroll: (body) => gatedReq('POST', '/api/faceless/broll/search', body),
     // body: { voiceover_url, duration, words, timeline, aspect, caption, music }
     startRender: (body) => gatedReq('POST', '/api/faceless/render', body),
     // A status check that hangs must not freeze the render poll (it skips ticks while one is in flight).

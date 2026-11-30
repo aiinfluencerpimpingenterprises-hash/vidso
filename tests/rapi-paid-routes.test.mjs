@@ -15,6 +15,10 @@ test('paid paths on the /rapi proxy are sent through the gate, before the catch-
     ['faceless/render', '/api/gate/faceless?p=render'],
     ['download/analyze', '/api/gate/download?p=analyze'],
     ['autoclip', '/api/gate/autoclip'],
+    ['faceless/script/section', '/api/gate/faceless?p=script/section'],
+    ['faceless/broll/search', '/api/gate/faceless?p=broll/search'],
+    ['tts/generate', '/api/gate/tts?p=generate'],
+    ['transcribe', '/api/gate/transcribe'],
   ]
   // The rewrite sources are path-to-regexp params with a custom pattern; test them as regexes.
   const matcher = (source) => {
@@ -33,6 +37,7 @@ test('paid paths on the /rapi proxy are sent through the gate, before the catch-
   }
   // Polling a job is not paid and must keep going straight to Railway.
   assert.equal(find('/rapi/api/faceless/media/job_123'), -1)
+  assert.equal(find('/rapi/api/transcribe/job_123'), -1)
 })
 
 test('the gate proves itself to Railway only when the secret is set', () => {

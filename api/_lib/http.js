@@ -1,3 +1,5 @@
+import { accountFor } from '../../lib/account.js'
+
 export const config = { maxDuration: 30 }
 
 const UPSTREAM = process.env.UPSTREAM_API || 'https://vibrant-patience-production-a7f0.up.railway.app'
@@ -60,7 +62,8 @@ export async function requireUser(req, tokenOverride) {
     err.body = data
     throw err
   }
+  const user = await accountFor(data, token) // the same account and plan every route sees
   if (meCache.size > 200) meCache.delete(meCache.keys().next().value)
-  meCache.set(token, { at: Date.now(), user: data })
-  return { user: data, token }
+  meCache.set(token, { at: Date.now(), user })
+  return { user, token }
 }

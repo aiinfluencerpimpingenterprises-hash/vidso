@@ -6906,6 +6906,7 @@ import { estimateVideoCredits, creditCharge } from '/lib/studio-credits.js'
 import { buildStylePrompt, pickThumbnailStyles, thumbnailStyleById } from '/lib/thumbnail-styles.js'
 import { clampVideoCount, isFalVideoModel, STOCK_VIDEO_MODEL, videoModelById, SCENE_ANIMATION_MODEL } from '/lib/fal-video.js'
 import { planJoin, stepJoin, timelineFromJoin } from '/lib/scene-join.js'
+import { startHold, getHold, updateHold, clearHold, pendingCredits } from '/lib/credit-hold.js'
 import { fillSceneGaps, planScenes, sceneImagePrompt, sceneMotionPrompt, visualStyleById, visualModeById, DEFAULT_STYLE, styleSample } from '/lib/visual-styles.js'
 import { bindMediaPlaceholders } from '/lib/media-placeholder.js'
 import { initBanner, initTopNav, markNavActive, openAvatarMenu, closeNavMenusPublic, panelArchived } from '/lib/app-chrome.js'
@@ -7529,7 +7530,7 @@ window.openAccountSettings = () => {
   if (nameEl) nameEl.textContent = name || 'Your account'
   const emailEl = document.getElementById('settings-email')
   if (emailEl) emailEl.textContent = email
-  const q = quotaView(currentUser, lastUsage)
+  const q = quotaNow()
   const active = hasActivePlan()
   const planName = document.getElementById('acct-plan-name')
   if (planName) planName.textContent = active ? String(q.longText || '').split(' · ')[0] || String(currentUser.plan || 'Plan').replace(/^./, (c) => c.toUpperCase()) : 'No plan yet'
@@ -9435,7 +9436,7 @@ function paywallForMember(sub = '') {
   const modal = document.getElementById('paywall-modal')
   if (!modal) return
   const member = !!currentUser && hasActivePlan()
-  const q = member ? quotaView(currentUser, lastUsage) : null
+  const q = member ? quotaNow() : null
   const tier = member ? String(q?.tier || currentUser.plan || '').toLowerCase() : ''
   const name = member ? (String(q?.longText || '').split(' · ')[0] || tier.replace(/^./, (c) => c.toUpperCase())) : ''
   const set = (sel, text) => { const el = modal.querySelector(sel); if (el) el.textContent = text }
@@ -9605,7 +9606,7 @@ function showAccountName() {
 function populateUser() {
   showAccountName()
   pixelIdentify(currentUser.email)
-  const q = quotaView(currentUser, lastUsage)
+  const q = quotaNow()
   const creditsCount = document.getElementById('credits-count')
   const creditsLabel = document.querySelector('#credits-pill .credits-pill-label')
   if (creditsCount) creditsCount.textContent = q.compact
@@ -9850,10 +9851,83 @@ window.addEventListener('hashchange', restorePanelFromHash)
 try { restorePanelFromPath({ skipTour: true }) } catch (_) {}
 
 // ── USAGE ────────────────────────────────────────────────────────────────────
+const CREDIT_FIELDS = ['studio_credits_used', 'studio_credits_limit', 'studio_credits_remaining', 'credits_carry']
+let _creditsTimer = 0
+let _creditsAt = 0
+/** Show the real balance. The old refresh asked Railway, which doesn't know it, so it never changed until a reload. */
+async function refreshCredits() {
+  if (uiPreviewMode() || !currentUser || currentUser._stub || !getToken()) return false
+  _creditsAt = Date.now()
+  const who = currentUser.id || currentUser.email
+  let u = null
+  try { u = await api.user.credits() } catch (_) { return false } // keep the last one
+  if (!Number.isFinite(Number(u?.studio_credits_remaining)) || u.studio_credits_remaining == null || (currentUser?.id || currentUser?.email) !== who) return false
+  const changed = CREDIT_FIELDS.some((k) => u[k] != null && u[k] !== currentUser[k])
+  for (const k of CREDIT_FIELDS) if (u[k] != null) currentUser[k] = u[k]
+  if (changed) { populateUser(); try { fvAgentsChanged() } catch (_) {} }
+  return true
+}
+
+// ── The credits a new video will use come off the balance the moment it is started (lib/credit-hold.js) ──
+const accountId = () => String(currentUser?.id || currentUser?.email || '')
+function heldNow() { return pendingCredits(getHold(accountId()), currentUser?.studio_credits_used) }
+/** The balance to show: what the server says is left, less what the video being made still has to use. */
+function quotaNow() {
+  const held = heldNow()
+  const left = Number(currentUser?.studio_credits_remaining)
+  if (!held || !Number.isFinite(left)) return quotaView(currentUser, lastUsage)
+  return quotaView({ ...currentUser, studio_credits_remaining: Math.max(0, left - held) }, lastUsage)
+}
+function holdCredits(seconds) {
+  let cost = 0
+  try { cost = window.fvVideoCost(seconds)?.total || 0 } catch (_) {}
+  const h = startHold({ who: accountId(), cost, used: currentUser?.studio_credits_used })
+  if (!h) return null
+  populateUser()
+  // The page may have been open a while: count from what the server says had been used at the click.
+  // (Nothing is charged in the first seconds: the script comes first. A slow answer may already include charges.)
+  refreshCredits().then((ok) => { if (ok && Date.now() - h.at < 10000) { updateHold(h, { used: Number(currentUser?.studio_credits_used) || 0 }); populateUser() } }).catch(() => {})
+  return h
+}
+/** The video is over (or never started). `now`: nothing was charged. Otherwise get the real balance first, so it never jumps up and back down. */
+async function settleHold({ now = false, of = getHold(accountId()) } = {}) {
+  if (!of || of.settling) return
+  if (!now) {
+    updateHold(of, { settling: true })
+    for (let i = 0; i < 6 && !(await refreshCredits()); i++) await new Promise((r) => setTimeout(r, 5000))
+  }
+  clearHold(of)
+  populateUser()
+}
+// A hold is let go if its video is no longer being made, however that happened (a closed step, a stopped run).
+let _holdIdle = 0
+setInterval(() => {
+  const h = getHold(accountId())
+  if (!h) { _holdIdle = 0; return }
+  let busy = !!fvState.starting
+  try {
+    const run = fvState.serverRun
+    if (h.runId) busy = busy || (run?.id === h.runId && run.data?.status === 'running')
+    else { const st = fvLocalAgentsState(); busy = busy || st.running || st.busyScript }
+  } catch (_) {}
+  _holdIdle = busy ? 0 : _holdIdle + 1
+  if (_holdIdle >= 3) { _holdIdle = 0; settleHold({ of: h }) }
+}, 20000)
+/** Soon, and at most every 5 seconds: one video makes hundreds of paid calls. */
+function refreshCreditsSoon() {
+  if (_creditsTimer) return
+  _creditsTimer = setTimeout(() => { _creditsTimer = 0; refreshCredits() }, Math.max(1500, 5000 - (Date.now() - _creditsAt)))
+}
+window.addEventListener('tubeops:credits', refreshCreditsSoon)
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - _creditsAt > 15000) refreshCreditsSoon() })
+
 async function loadUsage() {
+  refreshCreditsSoon()
   try {
     const u = await api.user.usage()
-    lastUsage = u
+    // Railway's numbers are for the old counters only: never let them stand in for the credit balance.
+    const { studio_credits_used, studio_credits_limit, studio_credits_remaining, credits_carry, usage, ...rest } = u || {}
+    lastUsage = rest
     const d1 = document.getElementById('dash-transcriptions')
     const d2 = document.getElementById('dash-voiceovers')
     const d3 = document.getElementById('dash-images')
@@ -10601,7 +10675,7 @@ window.fvLengthenVideo = async (durationId) => {
   fvCrewSet('script', 'working', 'Making the script ' + (picked.label || 'longer'))
   fvAgentsChanged()
   try {
-    const payload = facelessScriptPayload({ topic, aspect: fvState.aspect, durationId: picked.id, durationSeconds: picked.seconds, nextTopic: fvState.nextTopic || '', wpm: voicePace(fvState.voiceId) })
+    const payload = facelessScriptPayload({ topic, aspect: fvState.aspect, durationId: picked.id, durationSeconds: picked.seconds, nextTopic: fvState.nextTopic || '', wpm: voicePace(fvState.voiceId, fvCurrentVoiceSettings().speed) })
     let data = rebuildFullScript({ ...s, aspect: fvState.aspect, topic })
     data = await fvExpandScriptToLength(data, topic, payload, picked, scriptTimeoutMs(picked.seconds))
     data = rebuildFullScript({ ...data, title: s.title, title_options: s.title_options })
@@ -10961,6 +11035,8 @@ function fvCrewStartRun() {
 }
 function fvCrewStop(final, text) {
   fvState.autoChain = false
+  // Made in this tab: it finished, failed or is waiting for the user.
+  { const h = getHold(accountId()); if (h && !h.runId) settleHold({ of: h }) }
   fvCrewEmit(final, text)
 }
 function fvCrewFail(stage, msg) {
@@ -11537,9 +11613,42 @@ window.fvForgetEditProject = (id) => {
   try { localStorage.setItem(fvEditKey(), JSON.stringify(fvEditProjects().filter((x) => x.id !== id))) } catch (_) {}
   fvAgentsChanged()
 }
+/**
+ * Show a video as being made from the click, not from the server's answer (voices, the sign-in and the
+ * server each take a moment). Kept in memory only, so a reload can't leave one that never started.
+ */
+async function fvStarting(topic, seconds, work) {
+  const starting = { topic, at: Date.now() }
+  fvState.starting = starting
+  fvState.failed = null
+  const h = holdCredits(seconds)
+  fvAgentsChanged()
+  let err
+  try { err = await work(h) } catch (e) { err = e?.message || 'The video could not start. Try again.' }
+  if (fvState.starting === starting) fvState.starting = null
+  if (err) {
+    settleHold({ now: true, of: h })
+    refreshCreditsSoon()
+    try { window.dispatchEvent(new CustomEvent('tubeops:start-failed', { detail: { message: err === 'SIGN_IN' ? 'Sign in to make videos.' : err } })) } catch (_) {}
+  } else { try { window.dispatchEvent(new CustomEvent('tubeops:started')) } catch (_) {} }
+  fvAgentsChanged()
+  return err
+}
+/** What is shown between the click and the first real progress. Nothing from the video before it. */
+function fvStartingState(local) {
+  const s = fvState.starting
+  return {
+    ...local,
+    crew: { manager: { state: 'working', text: 'Getting the team ready' }, script: { state: 'working', text: 'Getting ready to write' } },
+    log: [], editId: '', failed: null, runStatus: '', runError: '',
+    running: true, starting: true, busyScript: true, topic: s.topic, script: null, thumb: null, media: null, hasMedia: false,
+    renderUrl: '', renderSaved: '', publish: null, stage: 'script', madeIn: '', startedAt: s.at, scenes: null,
+  }
+}
 window.fvAgentsState = () => {
   const local = fvLocalAgentsState()
   const r = fvState.serverRun?.data
+  if (fvState.starting && !local.running && !local.busyScript && r?.status !== 'running') return fvStartingState(local)
   if (!r) return local
   // A server run replaces the in-tab crew, log and result with the server's record.
   const crew = { ...(r.crew || {}) }
@@ -11636,8 +11745,9 @@ function fvServerRunSettings(topic, { channel } = {}) {
     angle: fvState.angle || 'auto',
     voiceId: fvState.voiceId || '',
     // How fast this narrator really reads (learned from its past narrations), so the script fits the length.
-    wpm: voicePace(fvState.voiceId),
-    voiceSettings: voiceSettingsPayload(fvState.voiceSettings || readVoiceControls('fv')),
+    wpm: voicePace(fvState.voiceId, fvCurrentVoiceSettings().speed),
+    // The settings that suit this channel (or the creator's own), as when the video is made in the tab.
+    voiceSettings: voiceSettingsPayload(fvCurrentVoiceSettings()),
     visual: { ...fvVisual() },
     caption: {
       font: caption.font, size: caption.size, color: caption.color, highlight: caption.highlight,
@@ -11708,16 +11818,19 @@ function fvAttachServerRun(run) {
       const out = await api.runs.get(run.id)
       if (!out?.run || fvState.serverRun?.id !== run.id) return
       fvState.serverRun.data = out.run
+      // It is charged on the server as it goes.
+      if (out.run.status !== 'running' || Date.now() - _creditsAt > 15000) refreshCreditsSoon()
       // The video is waiting for a newer sign-in: renew ours, and the next look passes it on.
       if (out.run.waiting && getRefreshToken() && Date.now() - lastRenew > 60000) { lastRenew = Date.now(); await refreshSessionOnce().catch(() => {}) }
       fvServerRunExtras(out.run)
       // Server runs: learn the narrator's pace once the narration exists (once per run).
       try {
         const r = out.run
-        if (r?.media?.duration && r?.script && fvState.paceLearned !== r.id) { fvState.paceLearned = r.id; learnPace(r.settings?.voiceId || fvState.voiceId, scriptWordCount(r.script), r.media.duration) }
+        if (r?.media?.duration && r?.script && fvState.paceLearned !== r.id) { fvState.paceLearned = r.id; learnPace(r.settings?.voiceId || fvState.voiceId, scriptWordCount(r.script), r.media.duration, fvCurrentVoiceSettings().speed) }
       } catch (_) {}
       if (out.run.status !== 'running') {
         clearInterval(fvServerPoll); fvServerPoll = 0
+        if (getHold(accountId())?.runId === run.id) settleHold()
         if (out.run.videoUrl) fvRememberVideo({ url: out.run.videoUrl, title: out.run.script?.title || out.run.topic || '' })
         try { loadFiles() } catch (_) {}
       }
@@ -11733,23 +11846,28 @@ window.fvResumeServerRun = async () => {
     const run = out?.run
     if (!run) return
     const fresh = run.status === 'running' || Date.now() - (run.finishedAt || run.updated || 0) < 6 * 3600 * 1000
-    if (fresh) fvAttachServerRun(run)
+    if (fresh && !fvState.starting) fvAttachServerRun(run)
+    // It finished while this page was closed.
+    const h = getHold(accountId())
+    if (h?.runId && !fvState.starting && (h.runId !== run.id || run.status !== 'running')) settleHold({ of: h })
   } catch (_) {}
 }
 window.fvCancelServerRun = async () => {
   const id = fvState.serverRun?.id
   if (!id) return
   try { const out = await api.runs.cancel(id); if (out?.run) fvState.serverRun.data = out.run } catch (_) {}
+  if (fvState.serverRun?.data?.status !== 'running' && getHold(accountId())?.runId === id) settleHold()
   fvAgentsChanged()
 }
 /** Start the video on the server. '' when started, a message to show, or null to fall back to this tab. */
-async function fvStartServerRun(topic, channel) {
+async function fvStartServerRun(topic, channel, held) {
   if (!api.runs.available()) return null
   try { await fvEnsureVoice() } catch (_) {}
   try {
     const out = await api.runs.start(fvServerRunSettings(topic, { channel }))
     if (!out?.run) return null
     fvState.runStartedAt = out.run.startedAt || Date.now()
+    if (held) updateHold(held, { runId: out.run.id }) // kept through a reload, like the video
     fvAttachServerRun(out.run)
     return ''
   } catch (e) {
@@ -11764,13 +11882,16 @@ window.fvAgentsRun = async ({ topic, durationId, aspect, channel } = {}) => {
   const t = String(topic || '').trim()
   if (!t) return 'Give the agents a topic.'
   if (!getToken()) return 'SIGN_IN'
-  if (fvState.scriptBusy || fvServerRunActive() || (fvState.crew && fvState.crew.stage !== 'done' && fvState.autoChain)) return 'The agents are still working on the current video.'
+  if (fvState.starting || fvState.scriptBusy || fvServerRunActive() || (fvState.crew && fvState.crew.stage !== 'done' && fvState.autoChain)) return 'The agents are still working on the current video.'
   try { fvInit() } catch (_) {}
   fvState.ownScriptSeconds = 0
   if (aspect) { try { window.fvSetAspect(aspect) } catch (_) {} }
   if (durationId) { try { window.fvSetDuration(durationId) } catch (_) {} }
+  return fvStarting(t, fvPickedDuration()?.seconds || 600, (held) => fvBeginRun(t, channel, held))
+}
+async function fvBeginRun(t, channel, held) {
   // Made on the server when this deployment can: the video keeps going if the tab closes.
-  const remote = await fvStartServerRun(t, channel)
+  const remote = await fvStartServerRun(t, channel, held)
   if (remote !== null) return remote
   fvState.serverRun = null
   if (fvState.script) { try { window.fvClearScript({}) } catch (_) {} }
@@ -11916,7 +12037,7 @@ window.fvVideoCost = (seconds) => {
   const vis = fvVisual()
   const e = estimateVideoCredits({ seconds, pace: vis.pace, mode: vis.mode, character: !!vis.characterUrl })
   let q = null
-  try { q = currentUser ? quotaView(currentUser, lastUsage) : null } catch (_) {}
+  try { q = currentUser ? quotaNow() : null } catch (_) {}
   return { ...e, left: q && Number.isFinite(Number(q.credits)) ? Number(q.credits) : null, unlimited: !!q?.unlimited }
 }
 
@@ -11973,8 +12094,13 @@ window.fvAgentsRunScript = async ({ text, title, manual = false } = {}) => {
   if (!script) return 'Paste a script first.'
   if (scriptEstimate(text).over) return scriptProblem(scriptEstimate(text))
   if (!getToken()) return 'SIGN_IN'
-  if (fvState.scriptBusy || (fvState.crew && fvState.crew.stage !== 'done' && fvState.autoChain)) return 'The agents are still working on the current video.'
+  if (fvState.starting || fvState.scriptBusy || (fvState.crew && fvState.crew.stage !== 'done' && fvState.autoChain)) return 'The agents are still working on the current video.'
   try { fvInit() } catch (_) {}
+  // "Use this script" in the workspace makes nothing yet, so it holds nothing.
+  if (manual) return fvBeginOwnScript({ script, text, title, manual })
+  return fvStarting(script.title || title || 'Your script', scriptEstimate(text).seconds || 600, () => fvBeginOwnScript({ script, text, title, manual }))
+}
+async function fvBeginOwnScript({ script, text, title, manual }) {
   if (fvState.script) { try { window.fvClearScript({}) } catch (_) {} }
   const words = scriptWordCount(script)
   const secs = Math.round((words / 150) * 60)
@@ -12308,7 +12434,7 @@ function fvScriptSpokenSeconds(script) {
 }
 
 function fvScriptIsShort(script, targetSeconds) {
-  const targetWords = targetWordsFromSeconds(targetSeconds, voicePace(fvState.voiceId))
+  const targetWords = targetWordsFromSeconds(targetSeconds, voicePace(fvState.voiceId, fvCurrentVoiceSettings().speed))
   return isMateriallyShortWords(scriptWordCount(script), targetWords)
 }
 
@@ -12831,7 +12957,7 @@ window.fvContinueToMedia = (allowShort) => {
   const words = scriptWordCount(fvState.script)
   const implied = impliedSecondsFromWords(words)
   fvLengthTrace('continue-media', { seconds: picked.seconds, words, implied })
-  const targetWords = targetWordsFromSeconds(picked.seconds, voicePace(fvState.voiceId))
+  const targetWords = targetWordsFromSeconds(picked.seconds, voicePace(fvState.voiceId, fvCurrentVoiceSettings().speed))
   const tooThin = words < Math.ceil(targetWords * 0.5)
   if (!allowShort && tooThin && !fvState.allowShortScript) {
     fvShowShortScriptAction(true)
@@ -12888,7 +13014,7 @@ function fvSetMediaStatus(msg, kind) {
 function fvRenderMediaResult(job) {
   fvState.media = job
   // Learn this narrator's real pace (script words ÷ narration length) for sizing its next script.
-  try { learnPace(fvState.voiceId || job?.voice_id, scriptWordCount(fvState.script), job?.duration) } catch (_) {}
+  try { learnPace(fvState.voiceId || job?.voice_id, scriptWordCount(fvState.script), job?.duration, fvCurrentVoiceSettings().speed) } catch (_) {}
   fvCloseTimelineGaps()
   document.getElementById('fv-media-progress-wrap').style.display = 'none'
   document.getElementById('fv-media-result').style.display = ''
@@ -13189,7 +13315,7 @@ window.fvStudioCost = () => {
   try {
     const sc = fvState.script
     const secs = (sc && Math.round((Number(sc.words || 0) / 150) * 60)) || fvPickedDuration()?.seconds || 0
-    const left = Number(currentUser?.studio_credits_remaining)
+    const left = Number(currentUser?.studio_credits_remaining) - heldNow()
     return { cost: secs ? fvVideoCreditEstimate(secs) : 0, left: Number.isFinite(left) ? Math.max(0, Math.round(left)) : null }
   } catch (_) { return { cost: 0, left: null } }
 }
@@ -13352,7 +13478,7 @@ async function fvLengthenShortNarration(job, picked, voiceId, epoch) {
   const pace = measuredPace(words, dur)
   if (!pace) return false
   fvState.narrationLengthened = epoch
-  try { learnPace(voiceId, words, dur) } catch (_) {}
+  try { learnPace(voiceId, words, dur, fvCurrentVoiceSettings().speed) } catch (_) {}
   const why = 'Narration came out ' + formatDurationSeconds(dur) + ', so the script is getting longer to reach ' + formatDurationSeconds(picked.seconds)
   fvCrewSet('voice', 'working', why)
   fvSetMediaStatus(why + '…', 'loading')
@@ -13364,7 +13490,7 @@ async function fvLengthenShortNarration(job, picked, voiceId, epoch) {
       durationId: picked.id,
       durationSeconds: picked.seconds,
       nextTopic: fvState.nextTopic || '',
-      wpm: voicePace(voiceId),
+      wpm: voicePace(voiceId, fvCurrentVoiceSettings().speed),
     })
     fvLengthTrace('narration-short', { seconds: picked.seconds, narration: dur, words, pace: Math.round(pace), targetWords: payload.final_target_words || payload.target_words })
     let data = JSON.parse(JSON.stringify(fvState.script))
@@ -13405,7 +13531,7 @@ window.fvStartMedia = async (force) => {
   try { picked = fvRequireDuration() } catch (e) {
     return fvSetMediaStatus(e.message, 'err')
   }
-  const extras = facelessMediaPayloadExtras(picked.id, picked.seconds, voicePace(fvState.voiceId))
+  const extras = facelessMediaPayloadExtras(picked.id, picked.seconds, voicePace(fvState.voiceId, fvCurrentVoiceSettings().speed))
   const voiceOpts = voiceSettingsPayload(
     fvState.voiceTouched ? (fvState.voiceSettings || fvState.script.voice_settings || readVoiceControls('fv')) : fvCurrentVoiceSettings(),
   )
@@ -15504,7 +15630,7 @@ window.fvGenerateScript = async () => {
       durationId: picked.id,
       durationSeconds: picked.seconds,
       nextTopic: fvState.nextTopic || '',
-      wpm: voicePace(fvState.voiceId),
+      wpm: voicePace(fvState.voiceId, fvCurrentVoiceSettings().speed),
     })
     const angleNote = angleBrief(fvState.angle)
     if (angleNote) payload.brief = [payload.brief, angleNote].filter(Boolean).join(' ')

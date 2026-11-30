@@ -109,7 +109,10 @@ export default async function handler(req, res) {
   let held = 0
   let remaining = credits.remaining
   if (credits.charge) {
-    const hold = await reserveStudioCredits(user, credits.charge, credits.limit)
+    let hold
+    try { hold = await reserveStudioCredits(user, credits.charge, credits.limit) } catch (e) {
+      return send(res, e.status || 503, { error: e.message || 'TubeOps is busy right now. Try again in a moment.', code: e.code })
+    }
     if (!hold.ok) {
       const again = evaluateStudioCredits({ user, cost: charge, used: hold.used, carry: usage.credits_carry })
       const http = again.ok

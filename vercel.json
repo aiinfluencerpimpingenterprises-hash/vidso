@@ -32,6 +32,22 @@
       "destination": "/api/gate/autoclip"
     },
     {
+      "source": "/rapi/api/:paid([Ff][Aa][Cc][Ee][Ll][Ee][Ss][Ss]/[Ss][Cc][Rr][Ii][Pp][Tt]/[Ss][Ee][Cc][Tt][Ii][Oo][Nn]/?)",
+      "destination": "/api/gate/faceless?p=script/section"
+    },
+    {
+      "source": "/rapi/api/:paid([Ff][Aa][Cc][Ee][Ll][Ee][Ss][Ss]/[Bb][Rr][Oo][Ll][Ll]/[Ss][Ee][Aa][Rr][Cc][Hh]/?)",
+      "destination": "/api/gate/faceless?p=broll/search"
+    },
+    {
+      "source": "/rapi/api/:paid([Tt][Tt][Ss]/[Gg][Ee][Nn][Ee][Rr][Aa][Tt][Ee]/?)",
+      "destination": "/api/gate/tts?p=generate"
+    },
+    {
+      "source": "/rapi/api/:paid([Tt][Rr][Aa][Nn][Ss][Cc][Rr][Ii][Bb][Ee]/?)",
+      "destination": "/api/gate/transcribe"
+    },
+    {
       "source": "/rapi/:path*",
       "destination": "https://vibrant-patience-production-a7f0.up.railway.app/:path*"
     },
