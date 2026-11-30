@@ -44,6 +44,7 @@ import {
 import { MCP_OPEN_TOOLS } from '../../lib/vidso-mcp.js'
 import { resolveVidsoUser } from '../../lib/gate-run.js'
 import { runTitleAgent } from '../../lib/title-agent.js'
+import { runShortAgent } from '../../lib/short-agent.js'
 import { runThumbnailDirector, runThumbnailJudge } from '../../lib/thumbnail-agent.js'
 import { runManagerAgent } from '../../lib/manager-agent.js'
 import { runPublishAgent } from '../../lib/publish-agent.js'
@@ -620,6 +621,17 @@ async function handleTitles(req, res, body) {
   }
 }
 
+/** A Short's narration, written to its length. */
+async function handleShort(req, res, body) {
+  const key = falKey()
+  if (!key) return send(res, 501, { error: 'The Shorts writer is not configured on this deployment.' })
+  try {
+    return send(res, 200, await runShortAgent({ body, falKey: key }))
+  } catch (e) {
+    return send(res, e.status || 502, { error: e.status ? e.message : 'The Shorts writer is busy. Try again in a moment.' })
+  }
+}
+
 /** Vercel cron sends `Authorization: Bearer $CRON_SECRET`; nothing else may trigger deletes. */
 async function handleStorageCron(req, res) {
   const secret = String(process.env.CRON_SECRET || '').trim()
@@ -713,6 +725,7 @@ export default async function handler(req, res) {
   if (sub === 'settings' && req.method === 'POST') return handleSettings(req, res, token, await readJson(req))
   if (sub === 'upload' && req.method === 'POST') return handleUpload(req, res, token, await readJson(req))
   if (sub === 'titles' && req.method === 'POST') return handleTitles(req, res, await readJson(req))
+  if (sub === 'short' && req.method === 'POST') return handleShort(req, res, await readJson(req))
   if (sub === 'thumbnail' && req.method === 'POST') return handleThumbnail(req, res, await readJson(req))
   if (sub === 'manager' && req.method === 'POST') return handleManager(req, res, await readJson(req))
   if (sub === 'publish' && req.method === 'POST') return handlePublish(req, res, await readJson(req))

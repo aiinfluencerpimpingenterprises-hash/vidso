@@ -6797,7 +6797,8 @@ import { channelBannerPrompt, BANNER_MODEL, BANNER_ASPECT } from '/lib/channel-b
 import { initAppSidebar } from '/lib/app-sidebar.js'
 import { voiceGroupFor, voiceGroup, rankVoices, bestVoice, bestForIds, voiceSettingsFor, captionLookFor, cameraMoveFor } from '/lib/genre-kit.js'
 import { channelSwitches, currentVoiceId, offeredVoices } from '/lib/voice-switch.js'
-import { durationPresets, secondsFromDurationId, MAX_VIDEO_SECONDS } from '/lib/entitlements.js'
+import { VIDEO_LENGTHS, aspectForLength, durationPresets, secondsFromDurationId, MAX_VIDEO_SECONDS } from '/lib/entitlements.js'
+import { fitShortScript, isShortLength } from '/lib/short-script.js'
 import {
   facelessMediaPayloadExtras,
   facelessScriptPayload,
@@ -6881,6 +6882,7 @@ import {
   uploadBlobToYoutube,
   uploadViaServer,
   suggestTitles,
+  writeShort,
   askManager,
   publishMeta,
   planSceneVisuals,
@@ -12393,7 +12395,10 @@ function fvDurationList() {
   return durationPresets(fvState.format, fvDurationCapSeconds())
 }
 /** Lengths this user's plan allows, as [id, label] pairs (Studio, channel creator). */
-window.fvDurationChoices = () => fvDurationList().map((d) => [d.id, d.label])
+window.fvDurationChoices = () => {
+  const cap = Number(fvDurationCapSeconds()) || MAX_VIDEO_SECONDS
+  return VIDEO_LENGTHS.filter((d) => d.seconds <= cap).map((d) => [d.id, d.label])
+}
 /** The longest video this account makes, in seconds. */
 window.fvDurationCap = () => fvDurationCapSeconds()
 
@@ -12498,7 +12503,23 @@ window.fvSetFormat = (format) => {
   fvRenderDurationChips()
 }
 
+/** Short lengths and long ones are kept as two formats, so picking a length picks its format too. */
+function fvFormatFor(id) {
+  const format = String(id || '').startsWith('shorts') ? 'shorts' : 'long'
+  if (fvState.format === format) return
+  fvState.format = format
+  document.querySelectorAll('#fv-format-seg .fv-seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.format === format))
+}
+
+/** A length someone picks for a new video: Shorts start tall and long videos wide. */
+window.fvPickLength = (id) => {
+  const aspect = aspectForLength(fvState.durationId, id, fvState.aspect)
+  if (aspect !== fvState.aspect) window.fvSetAspect(aspect)
+  window.fvSetDuration(id)
+}
+
 window.fvSetDuration = (id) => {
+  fvFormatFor(id)
   fvState.durationId = id
   fvRenderDurationChips()
   const picked = fvPickedDuration()
@@ -12517,7 +12538,12 @@ window.fvOpenCustomDuration = () => {
   setTimeout(() => document.getElementById('fv-custom-dur')?.focus(), 0)
 }
 
-window.fvApplyCustomDuration = (raw) => {
+/** `unit` 'min' is always a long video's minutes; without it, the number is in the current format's own unit. */
+window.fvApplyCustomDuration = (raw, unit = '') => {
+  if (unit === 'min') {
+    if (fvState.format === 'shorts') window.fvSetAspect('16:9')
+    fvFormatFor('long')
+  }
   const shorts = fvState.format === 'shorts'
   const n = parseFloat(raw)
   if (!Number.isFinite(n) || n <= 0) {
@@ -15559,7 +15585,25 @@ async function fvAppendLengthCloser(script, topic, payload, picked, timeoutMs, n
   return rebuildFullScript(script)
 }
 
+/** A Short's script, rewritten to its length as one complete story. */
+function fvFitShort(script, topic, payload, picked, minRatio = 0.9) {
+  const msg = 'Fitting the script into ' + picked.seconds + ' seconds'
+  fvSetStatus(msg + '…', 'loading')
+  fvSetStatus(msg + '…', 'loading', 2)
+  try { fvCrewSet('script', 'working', msg) } catch (_) {}
+  return fitShortScript(script, {
+    topic,
+    seconds: picked.seconds,
+    targetWords: payload.final_target_words || payload.target_words,
+    sections: payload.target_sections || 1,
+    minRatio,
+    rewrite: writeShort,
+  })
+}
+
 async function fvExpandScriptToLength(script, topic, payload, picked, timeoutMs) {
+  // Lengthening a Short (its narration came out short, or a longer one was picked): the same script must not pass again.
+  if (isShortLength(picked.seconds)) return fvFitShort(script, topic, payload, picked, 0.97)
   let data = script
   const targetWords = payload.final_target_words || payload.target_words
   const wantSections = payload.target_sections || 1
@@ -15659,16 +15703,26 @@ window.fvGenerateScript = async () => {
       title: data.title || '',
       sections: (data.sections || []).length,
     })
-    if (fvScriptIsShort(data, picked.seconds) || needsMoreSections(data, payload.target_sections)) {
-      data = await fvExpandScriptToLength(data, topic, payload, picked, timeoutMs)
-    }
     const targetWords = payload.final_target_words || payload.target_words
-    data = capScriptToTarget(data, targetWords)
+    const isShort = isShortLength(picked.seconds)
+    if (isShort) {
+      data = await fvFitShort(data, topic, payload, picked)
+    } else {
+      if (fvScriptIsShort(data, picked.seconds) || needsMoreSections(data, payload.target_sections)) {
+        data = await fvExpandScriptToLength(data, topic, payload, picked, timeoutMs)
+      }
+      data = capScriptToTarget(data, targetWords)
+    }
     data = dropRepeatedHook(data) // the model sometimes ends by repeating its opening hook
     data = rebuildFullScript(stripScriptWrapUp(data)) // no "thanks for watching" endings: viewers leave on them
     data = await fvPickTitle(data, topic)
-    data = await fvStrengthenHook(data, topic, targetWords)
-    data = await fvRetentionPass(data, topic, targetWords)
+    // A Short was just written around its hook, and these two work on long videos.
+    if (isShort) {
+      fvState.hookScore = scoreHook(openingOf(data))
+    } else {
+      data = await fvStrengthenHook(data, topic, targetWords)
+      data = await fvRetentionPass(data, topic, targetWords)
+    }
     words = scriptWordCount(data)
     implied = impliedSecondsFromWords(words)
     fvState.phase = 1

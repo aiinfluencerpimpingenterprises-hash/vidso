@@ -26,7 +26,7 @@ test('approve, own script and New chat check for a running video before archivin
 
 test('every plan gets the same lengths, up to 10 minutes, with none locked', () => {
   const plus = lengthOptions(600)
-  assert.deepEqual(plus.filter((o) => !o.locked).map((o) => o.id), ['long_180', 'long_300', 'long_510', 'long_600'])
+  assert.deepEqual(plus.filter((o) => !o.locked).map((o) => o.id), ['shorts_15', 'shorts_30', 'shorts_45', 'shorts_60', 'shorts_90', 'long_180', 'long_300', 'long_510', 'long_600'])
   assert.equal(plus.some((o) => o.locked), false)
   assert.equal(lengthOptions(Infinity).some((o) => o.locked), false)
   assert.equal(lengthOptions(0).some((o) => o.locked), false)

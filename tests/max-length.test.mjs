@@ -56,7 +56,7 @@ test('8 min aims for 8 and a half, keeps its name everywhere and goes to the scr
   const { lengthOptions, effectiveLength } = await import('../lib/agents-chat.js')
   const { LENGTHS } = await import('../lib/studio-hub.js')
   const { facelessScriptPayload } = await import('../lib/faceless-length.js')
-  assert.deepEqual(lengthOptions(600).map((o) => o.label), ['3 min', '5 min', '8 min', '10 min'])
+  assert.deepEqual(lengthOptions(600).map((o) => o.label), ['15s', '30s', '45s', '60s', '90s', '3 min', '5 min', '8 min', '10 min'])
   assert.deepEqual(LENGTHS.map((l) => l[0]), lengthOptions(600).map((o) => o.id))
   const eight = effectiveLength('long_510', 600)
   assert.equal(eight.label, '8 min')
