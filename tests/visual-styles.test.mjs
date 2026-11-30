@@ -83,10 +83,10 @@ test('style samples: one image per style, the same in every genre', () => {
   // Samples load from the media CDN once scripts/media-origin.mjs has pointed the site at one.
   const at = (p) => mediaUrl(p, readState().origin)
   // The Nov 2026 sample pictures ship with the site (v=3 so the older pictures are not shown from cache).
-  assert.equal(styleSample('collage'), '/home/img/styles/collage.jpg?v=3')
-  assert.equal(styleSample('collage', 'mystery'), '/home/img/styles/collage.jpg?v=3')
-  assert.equal(styleSample('whiteboard'), '/home/img/styles/pencil.jpg?v=3')
-  assert.equal(styleSample('mannequin'), '/home/img/styles/mannequin.jpg?v=3')
+  assert.equal(styleSample('collage'), 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/collage.jpg?v=3')
+  assert.equal(styleSample('collage', 'mystery'), 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/collage.jpg?v=3')
+  assert.equal(styleSample('whiteboard'), 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/pencil.jpg?v=3')
+  assert.equal(styleSample('mannequin'), 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/mannequin.jpg?v=3')
 })
 
 test('failed scenes borrow from nearby drawn scenes in rotation, never one frame on repeat', async () => {
@@ -151,4 +151,11 @@ test('every batch of scenes gets the same story bible, and planning still works 
   assert.equal(bad.out.length, 40)
   assert.ok(bad.sent.filter((p) => /Narration chunks/.test(p)).every((p) => /Invent ONE main character/.test(p)))
   assert.doesNotMatch(scenePrompt({ scenes: [], character: 'a fox', bible: null }), /Invent ONE/)
+})
+
+test('a thumbnail is never drawn from a style example picture', () => {
+  const page = fs.readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
+  const inputs = [...page.matchAll(/image_urls = \[([^\]]*)\]/g)].map((m) => m[1])
+  assert.ok(inputs.length >= 2)
+  for (const list of inputs) assert.doesNotMatch(list, /style/i)
 })

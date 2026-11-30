@@ -81,11 +81,11 @@
   };
   // Served from this site (/avatars): the old R2 copies no longer exist.
   global.VIDSO_TRUSTED_CREATOR_FILES = [
-    '/avatars/small/sarah-m.jpg',
-    '/avatars/small/emma-l.jpg',
-    '/avatars/small/maya-k.jpg',
-    '/avatars/small/jessica-r.jpg',
-    '/avatars/small/chloe-p.jpg'
+    'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/avatars/sarah-m.jpg',
+    'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/avatars/emma-l.jpg',
+    'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/avatars/maya-k.jpg',
+    'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/avatars/jessica-r.jpg',
+    'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/avatars/chloe-p.jpg'
   ];
 
   /** Apply R2 logo URL to every <img data-vidso-logo> currently in the DOM. */

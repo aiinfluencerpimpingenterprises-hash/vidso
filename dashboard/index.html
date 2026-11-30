@@ -11340,7 +11340,6 @@ async function fvThumbAgent(opts = {}) {
       ideas = (planned?.concepts?.length ? planned.concepts : [concept]).slice(0, 3)
       fvState.lastThumbConcept = concept
       const scene = opts.sceneImage ? { image: opts.sceneImage } : (fvState.sceneProject?.scenes || []).find((x) => x.image && /^https?:/.test(x.image))
-      const styleRef = art ? styleSample(art.id) : ''
       // A video picked with "Make one like this": remake its thumbnail closely (that design is proven),
       // changing only what makes it about this video.
       const likeThumb = /^https?:/.test(String(vis.look?.thumb || '')) ? vis.look.thumb : ''
@@ -11355,7 +11354,8 @@ async function fvThumbAgent(opts = {}) {
           'No logos, watermarks, channel names, borders or frames, and nothing in the bottom-right corner. 16:9.' +
           (note ? ' The creator also asked for: ' + note : '')
       } else {
-        image_urls = [...refs, vis.characterUrl, scene?.image, styleRef].filter((u) => /^https?:/.test(String(u || ''))).slice(0, 4)
+        // Never the style's example picture: the people in it would turn up in the thumbnail.
+        image_urls = [...refs, vis.characterUrl, scene?.image].filter((u) => /^https?:/.test(String(u || ''))).slice(0, 4)
         prompt = thumbnailImagePrompt({ concept, title, artStyle, hasRefs: image_urls.length > 0 }) +
           (note ? ' The creator asked for: ' + note : '')
         if (ideas.length > 1) ideaPrompts = ideas.map((c) => thumbnailImagePrompt({ concept: c, title, artStyle, hasRefs: image_urls.length > 0 }) + (note ? ' The creator asked for: ' + note : ''))

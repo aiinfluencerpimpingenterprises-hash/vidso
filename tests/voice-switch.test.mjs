@@ -69,7 +69,10 @@ test('the server picks the replacement for a saved old voice', () => {
 test('the new voices are added to the list, each with a sample, and never twice', () => {
   const all = withNewVoices([old('Brian'), old('Callum')])
   assert.equal(all.length, 21)
-  for (const v of all.slice(2)) assert.ok(fs.statSync(new URL('..' + v.preview_url, import.meta.url)).size > 20000, v.name)
+  for (const v of all.slice(2)) {
+    assert.equal(v.preview_url, `https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/voices/${v.id}.mp3`, 'a full link, with nothing added in front')
+    assert.ok(fs.statSync(new URL(`../home/voices/${v.id}.mp3`, import.meta.url)).size > 20000, v.name)
+  }
   const own = { id: 'own1', name: 'Sawyer - Midnight Storyteller', category: 'professional' }
   const mixed = withNewVoices({ voices: [own, next('Lily')], plan: 'x' })
   assert.equal(mixed.plan, 'x')
@@ -77,7 +80,6 @@ test('the new voices are added to the list, each with a sample, and never twice'
   assert.equal(mixed.voices.filter((v) => /Sawyer/.test(v.name)).length, 1)
   assert.equal(withNewVoices(withNewVoices([])).length, 19)
   assert.deepEqual(withNewVoices({ error: 'no' }), { error: 'no' })
-  assert.match(withNewVoices([], { origin: 'https://a.b' })[0].preview_url, /^https:\/\/a\.b\/home\/voices\//)
   // Added by us, not by Railway: channels still wait for the date while their old voice is listed.
   assert.equal(currentVoiceId(row('Brian').oldId, all, before), row('Brian').oldId)
   assert.equal(currentVoiceId(row('Brian').oldId, all, after), row('Brian').oldId) // ours: not before the old one ends

@@ -480,7 +480,7 @@ test('the landing page shows every style we sell, and no others', async () => {
   assert.deepEqual(names(/lf-niche-tag">([^<]+)/g), sold)
   assert.deepEqual(names(/height="40">([^<]+)/g), sold)
   for (const s of VISUAL_STYLES) for (const f of [`vid/look-${s.id}.mp4`, `img/look-${s.id}.jpg`]) {
-    assert.ok(reel.includes('/home/' + f), f)
+    assert.ok(reel.includes('https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/' + f), f)
     assert.ok(existsSync(new URL('../home/' + f, import.meta.url)), f)
   }
   assert.match(reel, new RegExp(`${sold.length} proven visual styles`))

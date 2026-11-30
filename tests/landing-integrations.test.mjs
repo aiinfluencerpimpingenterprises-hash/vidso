@@ -24,7 +24,7 @@ test('each category has its own background, in 4K and 1080p, and only the picked
   const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
   const home = read('home/index.html')
   for (const c of ['education', 'history', 'kids', 'storytelling']) {
-    assert.ok(home.includes(`data-manual data-cat="${c}" poster="/home/img/bg-${c}.jpg" data-src="/home/vid/bg-${c}.mp4" data-src4k="/home/vid/bg-${c}-4k.mp4"`), c)
+    assert.ok(home.includes(`data-manual data-cat="${c}" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/bg-${c}.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/bg-${c}.mp4" data-src4k="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/bg-${c}-4k.mp4"`), c)
     for (const f of [`img/bg-${c}.jpg`, `vid/bg-${c}.mp4`, `vid/bg-${c}-4k.mp4`]) assert.ok(existsSync(new URL('../home/' + f, import.meta.url)), f)
   }
   assert.doesNotMatch(home, /vid\/hero-(education|history|storytelling)\.mp4/)
