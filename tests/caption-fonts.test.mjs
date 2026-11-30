@@ -32,3 +32,20 @@ test('caption font labels are unique and Google CSS URLs are well formed', () =>
   assert.ok(captionGoogleFamilies().includes('Inter'))
   assert.ok(FACELESS_CAPTION_FONT_GROUPS.some((g) => g.label === 'Handwriting'))
 })
+
+test('every caption look uses a font the renderer has, at a size that reads on a phone', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { FACELESS_CAPTION_FONT_GROUPS } = await import('../lib/caption-fonts.js')
+  const html = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
+  const table = html.slice(html.indexOf('const FV_CAPTION_LOOKS = {'), html.indexOf('window.fvCaptionLooks ='))
+  const looks = [...table.matchAll(/^  (\w+): \{ name: '([^']+)', font: '([^']+)', size: (\d+)/gm)]
+  assert.equal(looks.length, 14)
+  const rendered = ['Anton', 'Bangers', 'Montserrat', 'Baloo 2', 'Permanent Marker', 'Luckiest Guy', 'TikTok Sans']
+  const inMenu = FACELESS_CAPTION_FONT_GROUPS.flatMap((g) => g.fonts.map((f) => f.label))
+  for (const [, id, name, font, size] of looks) {
+    assert.ok(rendered.includes(font), id + ' uses ' + font)
+    assert.ok(inMenu.includes(font), id + ' is in the font menu')
+    assert.ok(Number(size) >= 50, id + ' size')
+    assert.doesNotMatch(name, /serif|mono/i)
+  }
+})

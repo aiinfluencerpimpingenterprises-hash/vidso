@@ -106,32 +106,19 @@ test('LFG step shots use the shared R2 host', () => {
   assert.ok(LFG_STEP_SHOTS.script.startsWith(readState().legacy || 'https://pub-f40c956471ff49feab622906892ec527.r2.dev'))
 })
 
-test('studio gallery config is unique, filterable, and has no em dashes', () => {
+test('the studio samples are unique, found by id, and have no em dashes', () => {
   const all = studioPresetsAll()
   const ids = all.map((c) => c.id)
+  assert.equal(ids.length, 10)
   assert.equal(new Set(ids).size, ids.length)
-  assert.equal(STUDIO_FILTERS[0].id, 'all')
-  assert.equal(studioSectionsForFilter('all').length, STUDIO_SECTIONS.length)
-  assert.equal(studioSectionsForFilter('shorts').length, 1)
-  assert.equal(studioSectionsForFilter('shorts')[0].cards.length, 6)
-  const dump = JSON.stringify(STUDIO_SECTIONS) + STUDIO_FILTERS.map((f) => f.label).join('')
+  assert.deepEqual(STUDIO_FILTERS, [])
+  assert.deepEqual(studioSectionsForFilter('all'), STUDIO_SECTIONS)
+  assert.deepEqual(STUDIO_SECTIONS.flatMap((x) => x.cards.map((c) => c.id)), ids)
+  const dump = JSON.stringify(STUDIO_SECTIONS)
   assert.equal(dump.includes('\u2014') || dump.includes('\u2013'), false)
-  for (const card of all) {
-    assert.ok(card.scaffold && card.scaffold.length > 20)
-    assert.equal(card.image, '')
-  }
-})
-
-test('renamed presets avoid existing tool names and Thumbnail Pack routes out', () => {
-  assert.equal(studioPresetById('numbered-countdown').name, 'Numbered Countdown')
-  assert.equal(studioPresetById('process-walkthrough').name, 'Process Walkthrough')
-  assert.equal(studioPresetById('hook-burst').name, 'Hook Burst')
-  assert.equal(studioPresetById('how-it-works'), null)
-  assert.equal(studioPresetById('viral-moment'), null)
-  assert.equal(studioPresetById('ranked-countdown'), null)
-  const pack = studioPresetById('thumbnail-pack')
-  assert.equal(pack.route, 'imagegen')
-  assert.match(pack.scaffold, /thumbnail/i)
+  for (const id of ids) assert.equal(studioPresetById(id)?.id, id)
+  // The preset gallery these replaced (August 2026).
+  for (const id of ['numbered-countdown', 'hook-burst', 'thumbnail-pack']) assert.equal(studioPresetById(id), null)
 })
 
 test('section headings put the first words in the accent span', () => {

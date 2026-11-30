@@ -6883,7 +6883,7 @@ import {
   askManager,
   publishMeta,
   planSceneVisuals,
-  composeScenes,
+  joinStep,
   setupChannel,
   readReference,
   fetchDailyIdeas,
@@ -6905,6 +6905,7 @@ import { DEFAULT_IMAGE_MODEL, sceneImageModelFor } from '/lib/fal-image.js'
 import { estimateVideoCredits, creditCharge } from '/lib/studio-credits.js'
 import { buildStylePrompt, pickThumbnailStyles, thumbnailStyleById } from '/lib/thumbnail-styles.js'
 import { clampVideoCount, isFalVideoModel, STOCK_VIDEO_MODEL, videoModelById, SCENE_ANIMATION_MODEL } from '/lib/fal-video.js'
+import { planJoin, stepJoin, timelineFromJoin } from '/lib/scene-join.js'
 import { fillSceneGaps, planScenes, sceneImagePrompt, sceneMotionPrompt, visualStyleById, visualModeById, DEFAULT_STYLE, styleSample } from '/lib/visual-styles.js'
 import { bindMediaPlaceholders } from '/lib/media-placeholder.js'
 import { initBanner, initTopNav, markNavActive, openAvatarMenu, closeNavMenusPublic, panelArchived } from '/lib/app-chrome.js'
@@ -9120,7 +9121,11 @@ window.openTourMenu = () => {
   menu.setAttribute('aria-hidden', 'false')
 }
 
+// Off: they explain the old tools, and one left open covered the next page (My files → My channels).
+// ?tour=<id> still plays one.
+const PAGE_TOURS_AUTO = false
 function maybeStartPageTour(panel) {
+  if (!PAGE_TOURS_AUTO) return
   if (_tourActive || tourMenuOpen() || tourPlayAllActive()) return
   if (tourQueryId()) return
   const tourId = tourIdForPanel(panel)
@@ -10344,48 +10349,72 @@ async function fvApplyAiScenes(job) {
     videoModel: videoModel.id,
     aspect: fvState.aspect || '16:9',
     edits: 0,
-    scenes: scenes.map((sc) => ({ i: sc.i, start: sc.start, end: sc.end, text: sc.text, prompt: prompts[sc.i] || sc.text, motion: motions[sc.i] || '', image: images[sc.i] || '', clip: clips[sc.i] || '' })),
+    scenes: scenes.map((sc) => ({ i: sc.i, start: sc.start, end: sc.end, text: sc.text, prompt: prompts[sc.i] || sc.text, motion: motions[sc.i] || '', image: images[sc.i] || '', clip: clips[sc.i] || '', ...(clips[sc.i] ? { clipSeconds: fvVideoDurationFor(videoModel, sc.end - sc.start) } : {}) })),
   }
   // A clip the user attached in chat plays as the opening scene.
   // The attached clip opens this video only; later videos start without it.
   if (fvState.openingClip && fvState.sceneProject.scenes[0]) { fvState.sceneProject.scenes[0].clip = fvState.openingClip; fvState.sceneProject.scenes[0].own = true; fvState.openingClip = null }
   say('Joining the scenes')
   fvQueueSaveEditProject()
-  const timeline = await fvTimelineFromScenes(fvState.sceneProject)
-  fvState.logOn = was || fvState.logOn
-  return { ...job, timeline, clips: timeline, broll_source: 'ai', scene_count: scenes.length, scene_images: images }
+  return fvJoinScenes({ ...job, scene_count: scenes.length, scene_images: images }, was)
 }
 
-/** Timeline for the render: runs of stills become one clip each (fal ffmpeg); animated scenes are their own clips. */
-async function fvTimelineFromScenes(proj) {
-  // Group the scenes: each animated scene is its own clip, runs of stills (up to 40) become one joined clip.
-  const parts = []
-  let run = []
-  const close = () => { if (run.length) parts.push({ run }); run = [] }
-  for (const sc of proj.scenes) {
-    if (sc.clip) { close(); parts.push({ clip: sc }) } else if (sc.image) { run.push(sc); if (run.length >= 40) close() }
+/**
+ * Join the drawn scenes into the video. If that fails, the narration and scenes are kept (they are paid for)
+ * and Try again only joins them: never stock clips instead, never drawn again.
+ */
+async function fvJoinScenes(job, was = true) {
+  const epoch = fvState.runEpoch || 0
+  fvState.joinPending = null
+  let timeline
+  try { timeline = await fvTimelineFromScenes(fvState.sceneProject) } catch (e) {
+    if ((fvState.runEpoch || 0) === epoch) fvState.joinPending = { job, epoch }
+    e.keepScenes = true
+    throw e
   }
-  close()
-  // Join the runs, up to 4 at a time. A run nobody changed keeps the clip it was joined into last time.
-  const before = proj.composed || {}
-  const composed = {}
-  const keyOf = (segs) => segs.map((x) => x.url + '@' + x.ms).join('|')
-  const runs = parts.filter((p) => p.run)
-  await fvPool(runs, 4, async (p) => {
-    const segs = p.run.map((sc) => ({ url: sc.image, ms: Math.round((sc.end - sc.start) * 1000) }))
-    const key = keyOf(segs)
-    let url = before[key] || composed[key] || ''
-    if (!url) {
-      try { url = (await composeScenes(segs))?.url || '' } catch (e) { throw new Error('joining the scenes failed: ' + (e?.message || e)) }
-      if (!url) throw new Error('joining the scenes failed: no clip came back')
+  fvState.logOn = was || fvState.logOn
+  return { ...job, timeline, clips: timeline, broll_source: 'ai' }
+}
+async function fvRetryJoin() {
+  const p = fvState.joinPending
+  fvState.autoChain = true
+  fvState.crew = { stage: 'media', p: 95 }
+  fvState.logOn = true
+  fvCrewSet('agent', 'working', 'Joining the scenes')
+  try {
+    const ready = await fvJoinScenes(p.job)
+    if ((fvState.runEpoch || 0) !== p.epoch) return ''
+    fvSetMediaStatus('Ready', 'ok')
+    fvRenderMediaResult(ready)
+    try { fvNotifyStudio() } catch (_) {}
+    fvCrewMediaDone()
+    return ''
+  } catch (e) {
+    if ((fvState.runEpoch || 0) !== p.epoch) return ''
+    fvSetMediaStatus(e.message || 'Joining the scenes failed', 'err')
+    fvCrewFail('media', e.message || 'Joining the scenes failed')
+    return ''
+  }
+}
+
+/** Timeline for the render, in at most 20 pieces (lib/scene-join.js). A step nobody changed is reused. */
+async function fvTimelineFromScenes(proj) {
+  const plan = planJoin(proj.scenes, { aspect: proj.aspect })
+  const before = proj.joined || {}
+  for (const t of plan.tasks) if (before[t.key]) t.url = before[t.key]
+  const until = Date.now() + 30 * 60 * 1000
+  delete proj.composed // how older versions kept them
+  const keep = () => { proj.joined = Object.fromEntries(plan.tasks.filter((t) => t.url).map((t) => [t.key, t.url])) }
+  try {
+    for (;;) {
+      const at = await stepJoin(plan, joinStep)
+      if (at.finished) break
+      if (Date.now() > until) throw new Error('Joining the scenes took too long. Try again.')
+      if (at.total > 4) fvSetMediaStatus(`Joining the scenes (${at.done} of ${at.total})`, 'loading')
+      await new Promise((r) => setTimeout(r, 3000))
     }
-    composed[key] = url
-    p.url = url
-  })
-  proj.composed = composed // only the clips this timeline uses
-  return parts.map((p, n) => p.clip
-    ? { id: 'ai-' + n, url: p.clip.clip, preview: p.clip.clip, start: p.clip.start, end: p.clip.end, clip_start: 0, provider: 'ai', model: proj.videoModel, query: proj.styleName }
-    : { id: 'ai-' + n, url: p.url, preview: p.url, start: p.run[0].start, end: p.run[p.run.length - 1].end, clip_start: 0, provider: 'ai', query: proj.styleName })
+  } finally { keep() } // a retry carries on from here
+  return timelineFromJoin(plan, { styleName: proj.styleName, model: proj.videoModel })
 }
 
 // ── Scene editor bridge (Agents app) ────────────────────────────────────────
@@ -10447,11 +10476,12 @@ window.fvAnimateScene = async (i, move = '') => {
   // Every animation uses Hailuo 02 Standard, whatever older videos were made with.
   const model = videoModelById(SCENE_ANIMATION_MODEL)
   const camera = FV_CAMERA_MOVES[move] || ''
+  const clipSeconds = fvVideoDurationFor(model, sc.end - sc.start)
   const data = await api.generate.video({
     model: model.id,
     prompt: sceneMotionPrompt({ scene: sc.prompt || sc.text, motion: sc.motion, camera, still: !!camera, style: fvState.sceneProject.style, look: fvState.sceneProject.look }),
     aspect: fvState.sceneProject.aspect,
-    duration: fvVideoDurationFor(model, sc.end - sc.start),
+    duration: clipSeconds,
     generate_audio: false,
     image_urls: [sc.image],
     scene: true,
@@ -10460,6 +10490,8 @@ window.fvAnimateScene = async (i, move = '') => {
   if (!url) throw new Error('The animation did not come back. Try again.')
   if (fvState.sceneProject?.scenes?.find((x) => x.i === sc.i) !== sc) throw new Error('The video changed while this scene was animating.')
   sc.clip = url
+  sc.own = false
+  sc.clipSeconds = clipSeconds
   sc.move = camera ? move : ''
   fvState.sceneProject.edits++
   fvAgentsChanged()
@@ -10771,6 +10803,7 @@ window.fvClearScript = (opts = {}) => {
   // The next video starts with no scenes and its own saved-project entry, and any
   // narration or scene drawing still running for the old one stops when it next checks.
   fvState.runEpoch = (fvState.runEpoch || 0) + 1
+  fvState.joinPending = null
   fvState.sceneProject = null
   fvState.editProjectId = null
   fvState.sceneProgress = null
@@ -10946,6 +10979,7 @@ window.fvRetryFailed = async () => {
   const f = fvState.failed
   if (!f) return 'Nothing to try again.'
   fvState.failed = null
+  if (f.stage === 'media' && fvState.joinPending?.epoch === (fvState.runEpoch || 0) && fvState.sceneProject) return fvRetryJoin()
   if (f.stage === 'script' || !fvState.script) return window.fvAgentsRun({ topic: f.topic || fvState.script?.topic || '' })
   if (f.stage === 'media' || !voiceoverPlaylist(fvState.media).length) {
     fvState.autoChain = true
@@ -11801,22 +11835,25 @@ window.fvUploadChatImage = async (file) => {
   return url
 }
 // Caption looks the Manager can apply from chat, then re-render through the Editor.
+// Only fonts the renderer is known to have (the ones its own caption styles use): Anton, Bangers, Montserrat,
+// Baloo 2, Permanent Marker, Luckiest Guy and TikTok Sans. It draws any other font as Bangers, a comic font
+// (a "Cinematic serif" history video came out that way, Nov 2026).
 const FV_CAPTION_LOOKS = {
-  bold: { name: 'Bold yellow', font: 'Arial Black', size: 64, color: '#ffffff', hl: '#ffd400', shadow: false, stroke: true, strokeColor: '#000000', strokeW: 4 },
-  clean: { name: 'Clean white', font: 'Inter', size: 54, color: '#ffffff', hl: '#ffffff', shadow: true, stroke: false },
-  outline: { name: 'Heavy outline', font: 'Impact', size: 70, color: '#ffffff', hl: '#ff3b30', shadow: false, stroke: true, strokeColor: '#000000', strokeW: 6 },
-  doc: { name: 'Documentary', font: 'Times New Roman', size: 46, color: '#ffffff', hl: '#ffffff', shadow: true, stroke: false },
+  bold: { name: 'Bold yellow', font: 'Montserrat', size: 66, color: '#ffffff', hl: '#ffd400', shadow: false, stroke: true, strokeColor: '#000000', strokeW: 4 },
+  clean: { name: 'Clean white', font: 'Montserrat', size: 58, color: '#ffffff', hl: '#ffffff', shadow: true, stroke: false },
+  outline: { name: 'Heavy outline', font: 'Anton', size: 70, color: '#ffffff', hl: '#ff3b30', shadow: false, stroke: true, strokeColor: '#000000', strokeW: 6 },
+  doc: { name: 'Documentary', font: 'Montserrat', size: 54, color: '#ffffff', hl: '#ffffff', shadow: true, stroke: false },
   comic: { name: 'Comic pop', font: 'Bangers', size: 66, color: '#ffffff', hl: '#00e5ff', shadow: false, stroke: true, strokeColor: '#000000', strokeW: 4 },
-  mono: { name: 'Minimal mono', font: 'DM Mono', size: 42, color: '#ffffff', hl: '#ffffff', shadow: true, stroke: false },
+  mono: { name: 'Minimal', font: 'Montserrat', size: 50, color: '#ffffff', hl: '#ffffff', shadow: true, stroke: false },
   // Trending looks (2025-2026), matched to what the render can draw: font, colours, outline, shadow, the spoken-word colour and capitals.
   hormozi: { name: 'Hormozi', font: 'Anton', size: 66, color: '#ffffff', hl: '#2bdc6c', shadow: true, stroke: true, strokeColor: '#000000', strokeW: 3, upper: true },
   beast: { name: 'MrBeast', font: 'Luckiest Guy', size: 68, color: '#ffd400', hl: '#3dff6e', shadow: false, stroke: true, strokeColor: '#000000', strokeW: 8, upper: true },
   karaoke: { name: 'Karaoke', font: 'Montserrat', size: 56, color: '#ffffff', hl: '#ffd400', shadow: true, stroke: true, strokeColor: '#000000', strokeW: 3 },
-  cinematic: { name: 'Cinematic serif', font: 'Playfair Display', size: 52, color: '#f5efe0', hl: '#e8c77a', shadow: true, stroke: false },
-  casefile: { name: 'Case file', font: 'Special Elite', size: 48, color: '#f2efe6', hl: '#ff4d4d', shadow: true, stroke: false },
-  neon: { name: 'Neon', font: 'Bebas Neue', size: 70, color: '#ffffff', hl: '#29f0ff', shadow: true, stroke: true, strokeColor: '#6a00ff', strokeW: 4, upper: true },
-  kids: { name: 'Kids bubbly', font: 'Fredoka', size: 62, color: '#ffffff', hl: '#ffcf2e', shadow: false, stroke: true, strokeColor: '#5b2bd1', strokeW: 6 },
-  minimal: { name: 'Modern minimal', font: 'Poppins', size: 52, color: '#ffffff', hl: '#ff5a72', shadow: true, stroke: false },
+  cinematic: { name: 'Cinematic', font: 'Montserrat', size: 58, color: '#f5efe0', hl: '#e8c77a', shadow: true, stroke: false },
+  casefile: { name: 'Case file', font: 'Permanent Marker', size: 56, color: '#f2efe6', hl: '#ff4d4d', shadow: true, stroke: false },
+  neon: { name: 'Neon', font: 'Anton', size: 66, color: '#ffffff', hl: '#29f0ff', shadow: true, stroke: true, strokeColor: '#6a00ff', strokeW: 4, upper: true },
+  kids: { name: 'Kids bubbly', font: 'Baloo 2', size: 66, color: '#ffffff', hl: '#ffcf2e', shadow: false, stroke: true, strokeColor: '#5b2bd1', strokeW: 6 },
+  minimal: { name: 'Modern minimal', font: 'Montserrat', size: 58, color: '#ffffff', hl: '#ff5a72', shadow: true, stroke: false },
 }
 window.fvCaptionLooks = () => Object.entries(FV_CAPTION_LOOKS).map(([id, v]) => ({ id, name: v.name, upper: !!v.upper, size: v.size, font: v.font, color: v.hl !== '#ffffff' ? v.hl : v.color, base: v.color, hl: v.hl, stroke: v.stroke ? (v.strokeColor || '#000') : '', strokeW: v.strokeW || 0, shadow: !!v.shadow }))
 function fvApplyCaptionLook(id) {
@@ -13395,6 +13432,7 @@ window.fvStartMedia = async (force) => {
     let ready = await fvBuildMediaViaTtsFallback()
     if (fvAiScenesOn()) {
       try { ready = await fvApplyAiScenes(ready) } catch (e) {
+        if (e?.keepScenes) throw e // drawn and paid for: Try again joins them
         fvState.aiSceneError = e.message || 'AI scenes failed'
         try { console.error('[ai-scenes]', e) } catch (_) {}
         ready.warning = (ready.warning ? ready.warning + ' ' : '') + 'AI scenes failed (' + fvState.aiSceneError + '); used stock clips instead.'
@@ -13458,6 +13496,7 @@ window.fvStartMedia = async (force) => {
     if (stale()) return
     if (fvAiScenesOn()) {
       try { ready = await fvApplyAiScenes(ready) } catch (e) {
+        if (e?.keepScenes) throw e // drawn and paid for: Try again joins them
         fvState.aiSceneError = e.message || 'AI scenes failed'
         try { console.error('[ai-scenes]', e) } catch (_) {}
         ready.warning = (ready.warning ? ready.warning + ' ' : '') + 'AI scenes failed (' + fvState.aiSceneError + '); used stock clips instead.'
@@ -13481,7 +13520,7 @@ window.fvStartMedia = async (force) => {
   } catch (e) {
     fvStopMediaPoll()
     if (e?.cancelled || stale()) return // stopped on purpose (Back to script / new video): nothing failed
-    if (isVoiceoverJoinError(e) && !force) {
+    if (isVoiceoverJoinError(e) && !force && !e?.keepScenes) {
       // Join/download must never fail Media — parts are already on the CDN.
       try {
         await finishLocal(e.message)

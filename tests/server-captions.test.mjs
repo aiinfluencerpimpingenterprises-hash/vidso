@@ -38,6 +38,8 @@ test('server videos with no word timings transcribe the narration before renderi
 test('a failed transcription renders without captions instead of failing the video', async () => {
   const io = { now: () => 0, sleep: async () => {}, budgetMs: 1000, async call() { throw Object.assign(new Error('boom'), { status: 500 }) } }
   const run = { media: {}, script, log: [], crew: {} }
+  // A server error is tried again first (one per step), then the video goes on without captions.
+  for (let i = 0; i < 3; i++) assert.equal(await timeCaptionWords(run, io, 'https://cdn.example/v.mp3'), false)
   assert.equal(await timeCaptionWords(run, io, 'https://cdn.example/v.mp3'), true)
   assert.ok(run.captionsSkipped)
 })

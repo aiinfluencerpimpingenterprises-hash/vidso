@@ -292,7 +292,7 @@ test('compose stores the queued fal job and polls it across steps until it has a
   const run = composeRun(t)
   await advanceRun(run, io)
   assert.equal(run.stage, 'compose', 'still waiting on fal')
-  assert.equal(run.composePlan[0].job.id, 'job-abc-123')
+  assert.equal(run.composePlan.tasks[0].job.id, 'job-abc-123')
   for (let i = 0; i < 5 && run.stage === 'compose'; i++) await advanceRun(run, io)
   assert.equal(run.stage, 'render', run.error)
   assert.equal(calls.filter((b) => b.segments).length, 1, 'submitted once')

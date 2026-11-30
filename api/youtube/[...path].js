@@ -49,7 +49,7 @@ import { runManagerAgent } from '../../lib/manager-agent.js'
 import { runPublishAgent } from '../../lib/publish-agent.js'
 import { runChannelAgent } from '../../lib/channel-agent.js'
 import { runReferenceAgent } from '../../lib/reference-agent.js'
-import { clampComposeSegments, runCompose, runScenePlanner } from '../../lib/scene-agent.js'
+import { clampComposeSegments, runCompose, runJoinTool, runScenePlanner } from '../../lib/scene-agent.js'
 import { findOutliers, normalizeQuery } from '../../lib/outliers.js'
 import { aboutKey, dailyIdeas, ideasDay } from '../../lib/ideas-agent.js'
 import { runRetentionReview } from '../../lib/retention-check.js'
@@ -386,6 +386,7 @@ async function handleScenes(req, res, body, mode) {
   const key = falKey()
   if (!key) return send(res, 501, { error: 'AI scenes are not configured on this deployment.' })
   try {
+    if (mode === 'compose' && body?.op && body.op !== 'stills') return send(res, 200, await runJoinTool({ op: body.op, id: body.id, body, falKey: key }))
     if (mode === 'compose') return send(res, 200, await runCompose({ segments: clampComposeSegments(body?.segments), id: body?.id, ms: body?.ms, falKey: key }))
     const scenes = (Array.isArray(body?.scenes) ? body.scenes : []).slice(0, 200)
     const out = await runScenePlanner({ scenes, topic: String(body?.topic || '').slice(0, 300), styleName: String(body?.style || '').slice(0, 60), character: String(body?.character || '').slice(0, 300), stock: body?.stock === true, falKey: key })

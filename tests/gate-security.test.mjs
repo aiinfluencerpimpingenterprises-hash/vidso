@@ -126,3 +126,18 @@ test('the media route adds free scenes for a charged job; the +2 spare only on t
   await runGatedApi({ token: 't', user: u, method: 'POST', subpath: 'faceless/media', body: { script: { full_script: text }, duration_seconds: 60 } })
   assert.equal(store.readUsage(u).scene_free, sceneAllowance(60) + sceneCount(60))
 })
+
+test('re-recording a short narration is checked against the balance after its refund', async (t) => {
+  store._resetStoreForTests()
+  let n = 0
+  stubFetch(t, () => ({ jobId: 'job_re_' + (++n) }))
+  const u = { id: 're-record', plan: 'plus', plan_status: 'active', created_at: '2026-01-15T00:00:00Z' }
+  const words = (seconds) => Array.from({ length: Math.round(seconds * 2.5) }, (_, i) => 'w' + i).join(' ')
+  await store.reserveStudioCredits(u, 215, 300) // 85 left
+  const media = (seconds, more) => runGatedApi({ token: 't', user: u, method: 'POST', subpath: 'faceless/media', body: { script: { full_script: words(seconds) }, duration_seconds: 600, credits_needed: 80, ...more } })
+  assert.equal((await media(524)).status, 200) // came out short: 70 credits, 15 left
+  assert.equal(store.readUsage(u).studio_credits_used, 285)
+  const again = await media(600, { replaces: ['job_re_1'] })
+  assert.equal(again.status, 200, again.body?.message)
+  assert.equal(store.readUsage(u).studio_credits_used, 295, 'the 70 came back, then 80 was taken')
+})
