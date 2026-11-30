@@ -6905,7 +6905,7 @@ import { DEFAULT_IMAGE_MODEL, sceneImageModelFor } from '/lib/fal-image.js'
 import { estimateVideoCredits, creditCharge } from '/lib/studio-credits.js'
 import { buildStylePrompt, pickThumbnailStyles, thumbnailStyleById } from '/lib/thumbnail-styles.js'
 import { clampVideoCount, isFalVideoModel, STOCK_VIDEO_MODEL, videoModelById, SCENE_ANIMATION_MODEL } from '/lib/fal-video.js'
-import { fillSceneGaps, planScenes, sceneImagePrompt, visualStyleById, visualModeById, DEFAULT_STYLE, styleSample } from '/lib/visual-styles.js'
+import { fillSceneGaps, planScenes, sceneImagePrompt, sceneMotionPrompt, visualStyleById, visualModeById, DEFAULT_STYLE, styleSample } from '/lib/visual-styles.js'
 import { bindMediaPlaceholders } from '/lib/media-placeholder.js'
 import { initBanner, initTopNav, markNavActive, openAvatarMenu, closeNavMenusPublic, panelArchived } from '/lib/app-chrome.js'
 import { initToolsGallery } from '/lib/tools-gallery.js?v=r2-tool-shots-11'
@@ -10242,6 +10242,7 @@ async function fvApplyAiScenes(job) {
     character: vis.characterDesc || '',
   })
   const prompts = Object.fromEntries((plan?.scenes || []).map((x) => [x.i, x.prompt]))
+  const motions = Object.fromEntries((plan?.scenes || []).map((x) => [x.i, x.motion || '']))
   const refs = vis.characterUrl ? [vis.characterUrl] : []
   let drawn = 0
   const images = await fvPool(scenes, 4, async (sc) => {
@@ -10285,7 +10286,8 @@ async function fvApplyAiScenes(job) {
           num_images: 1,
           ...(refs.length ? { image_urls: refs } : {}),
         })
-        if (data?.urls?.[0]) { images[sc.i] = data.urls[0]; fvState.sceneProgress.images[sc.i] = data.urls[0] }
+        // Drawn from its narration this time, so the planned movement may not fit the picture.
+        if (data?.urls?.[0]) { images[sc.i] = data.urls[0]; prompts[sc.i] = sc.text; motions[sc.i] = ''; fvState.sceneProgress.images[sc.i] = data.urls[0] }
       } catch (_) {}
     })
   }
@@ -10309,7 +10311,7 @@ async function fvApplyAiScenes(job) {
       const data = await api.generate.video({
         model: videoModel.id,
         // The camera move that suits this kind of channel (slow push-in for mystery, documentary pan for history…).
-        prompt: (prompts[sc.i] || sc.text) + '. ' + cameraMoveFor(fvChannelKey()) + ' Natural motion, keep the art style.',
+        prompt: sceneMotionPrompt({ scene: prompts[sc.i] || sc.text, motion: motions[sc.i], camera: cameraMoveFor(fvChannelKey()), style: style.id, look: vis.look?.note }),
         aspect: fvState.aspect || '16:9',
         duration: fvVideoDurationFor(videoModel, sc.end - sc.start),
         generate_audio: false,
@@ -10342,7 +10344,7 @@ async function fvApplyAiScenes(job) {
     videoModel: videoModel.id,
     aspect: fvState.aspect || '16:9',
     edits: 0,
-    scenes: scenes.map((sc) => ({ i: sc.i, start: sc.start, end: sc.end, text: sc.text, prompt: prompts[sc.i] || sc.text, image: images[sc.i] || '', clip: clips[sc.i] || '' })),
+    scenes: scenes.map((sc) => ({ i: sc.i, start: sc.start, end: sc.end, text: sc.text, prompt: prompts[sc.i] || sc.text, motion: motions[sc.i] || '', image: images[sc.i] || '', clip: clips[sc.i] || '' })),
   }
   // A clip the user attached in chat plays as the opening scene.
   // The attached clip opens this video only; later videos start without it.
@@ -10425,6 +10427,7 @@ window.fvRedrawScene = async (i, prompt) => {
   if (!url) throw new Error('No image came back. Try again.')
   const live = fvState.sceneProject?.scenes?.find((x) => x.i === sc.i)
   if (live !== sc) throw new Error('The video changed while this scene was drawing. Try again.')
+  if (sc.prompt !== p) sc.motion = '' // planned for the old picture
   sc.prompt = p
   sc.image = url
   sc.clip = '' // the old animation shows the old picture
@@ -10434,9 +10437,9 @@ window.fvRedrawScene = async (i, prompt) => {
 }
 // Camera-only moves for a still: the model follows bracketed camera commands, and nothing in the picture moves.
 const FV_CAMERA_MOVES = {
-  zoom_in: '[Push in] Slow, smooth camera push-in toward the center of the image. The picture itself stays still: no people, objects or background move. Keep the art style exactly.',
-  zoom_out: '[Pull out] Slow, smooth camera pull-out from the center, revealing a little more of the image. The picture itself stays still: no people, objects or background move. Keep the art style exactly.',
-  pan: '[Truck right] Slow, smooth sideways camera pan across the image. The picture itself stays still: no people, objects or background move. Keep the art style exactly.',
+  zoom_in: '[Push in] Slow, smooth camera push-in toward the center of the image.',
+  zoom_out: '[Pull out] Slow, smooth camera pull-out from the center, revealing a little more of the image.',
+  pan: '[Truck right] Slow, smooth sideways camera pan across the image.',
 }
 window.fvAnimateScene = async (i, move = '') => {
   const sc = fvSceneAt(i)
@@ -10446,7 +10449,7 @@ window.fvAnimateScene = async (i, move = '') => {
   const camera = FV_CAMERA_MOVES[move] || ''
   const data = await api.generate.video({
     model: model.id,
-    prompt: camera ? camera + ' Scene: ' + (sc.prompt || sc.text) : (sc.prompt || sc.text) + '. Gentle natural motion, keep the art style.',
+    prompt: sceneMotionPrompt({ scene: sc.prompt || sc.text, motion: sc.motion, camera, still: !!camera, style: fvState.sceneProject.style, look: fvState.sceneProject.look }),
     aspect: fvState.sceneProject.aspect,
     duration: fvVideoDurationFor(model, sc.end - sc.start),
     generate_audio: false,

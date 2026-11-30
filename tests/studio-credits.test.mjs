@@ -19,10 +19,11 @@ test('1 credit covers $0.025 of Fal cost, rounded up', () => {
   assert.equal(creditsForUsd(3.2), 128)
 })
 
-test('video clips are H3 Max Turbo at $0.015 a second, at least 4 credits', () => {
-  assert.equal(creditCharge({ kind: 'video', model: 'h3-max-turbo', duration: 4 }), 4)
-  assert.equal(creditCharge({ kind: 'video', model: 'h3-max-turbo', duration: 10 }), 6)
-  assert.ok(Math.abs(falUsdForVideo({ model: 'h3-max-turbo', duration: 4 }) - 0.06) < 1e-9)
+test('video clips are H3 Max Turbo at $0.04 a second', () => {
+  assert.equal(creditCharge({ kind: 'video', model: 'h3-max-turbo', duration: 4 }), 7)
+  assert.equal(creditCharge({ kind: 'video', model: 'h3-max-turbo', duration: 3 }), 5)
+  assert.equal(creditCharge({ kind: 'video', model: 'h3-max-turbo', duration: 10 }), 16)
+  assert.ok(Math.abs(falUsdForVideo({ model: 'h3-max-turbo', duration: 4 }) - 0.16) < 1e-9)
   assert.equal(falUsdForVideo({ model: 'veo-3.1', duration: 8 }), 0)
 })
 
@@ -53,11 +54,25 @@ test('a video costs 8 credits a minute, plus animation and character', () => {
   assert.equal(videoCredits(61), 9)
   assert.equal(videoCredits(0), 0)
   assert.equal(estimateVideoCredits({ seconds: 600 }).total, 80)
-  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'balanced' }).total, 280)
-  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'cinematic' }).total, 680)
+  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'balanced' }).total, 430)
+  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'cinematic' }).total, 1130)
   assert.equal(estimateVideoCredits({ seconds: 600, character: true }).total, 230)
   assert.equal(sceneAllowance(600, 'normal'), 152)
   assert.equal(sceneAllowance(60, 'rapid'), 26)
+})
+
+test('the animation estimate is exactly what its clips are charged', async () => {
+  const { planScenes } = await import('../lib/visual-styles.js')
+  const { videoModelById, SCENE_ANIMATION_MODEL } = await import('../lib/fal-video.js')
+  const model = videoModelById(SCENE_ANIMATION_MODEL)
+  // How video-run.js and the app pick each clip's length.
+  const clipFor = (s) => model.durations.reduce((best, d) => (Math.abs(d - s) < Math.abs(best - s) ? d : best), model.durations[0])
+  for (const seconds of [45, 180, 300, 510, 600]) for (const pace of ['normal', 'rapid']) for (const mode of ['balanced', 'cinematic']) {
+    const clips = planScenes({ text: 'word '.repeat(2000), duration: seconds, pace, mode }).filter((x) => x.animate)
+    const charged = clips.reduce((n, x) => n + creditCharge({ kind: 'video', model: model.id, duration: clipFor(x.end - x.start), scene: true }), 0)
+    assert.equal(estimateVideoCredits({ seconds, pace, mode }).animation, charged, `${seconds}s ${pace} ${mode}`)
+  }
+  assert.equal(estimateVideoCredits({ seconds: 0, mode: 'cinematic' }).total, 0)
 })
 
 test('stock footage is not a Fal credit charge', () => {
