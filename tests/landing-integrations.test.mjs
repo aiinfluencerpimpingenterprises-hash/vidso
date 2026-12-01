@@ -11,11 +11,16 @@ test('landing proof only ships Claude', () => {
   assert.equal(INTEGRATION_PROOF.youtube, undefined)
 })
 
-test('the landing page offers one thing: no MCP, Shorts, stock footage or other tools on show', async () => {
+test('the landing page offers one thing: AI videos, with Shorts only in their own section, and no MCP, stock footage or other tools on show', async () => {
   const { readFileSync } = await import('node:fs')
   const home = readFileSync(new URL('../home/index.html', import.meta.url), 'utf8')
   const shown = home.replace(/<!--[\s\S]*?-->/g, '').replace(/<section[^>]*\shidden[\s>][\s\S]*?<\/section>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/g, '')
-  assert.doesNotMatch(shown, /MCP|\/connect|Shorts|B-roll|[Ss]tock (clips|footage)|AI intro/)
+  assert.doesNotMatch(shown, /MCP|\/connect|B-roll|[Ss]tock (clips|footage)|AI intro/)
+  // Shorts are a length of the same AI videos (15 to 90 seconds), shown in one section.
+  const shorts = shown.match(/<section class="sv"[\s\S]*?<\/section>/g) || []
+  assert.equal(shorts.length, 1)
+  assert.equal((shorts[0].match(/class="sv-card"/g) || []).length, 6)
+  assert.doesNotMatch(shown.replace(shorts[0], ''), /Shorts/)
   assert.match(shown, /id="pricingPlans"/)
 })
 

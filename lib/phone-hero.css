@@ -1,4 +1,5 @@
-/* The phone start screen (lib/phone-hero.js), the same on the landing page and in the app. Nothing shows above 640px. */
+/* The phone start screen (lib/phone-hero.js), the same on the landing page and in the app. Nothing here shows above 640px;
+   the landing page shows .ph-made there with its own styles. */
 @property --ph-glow{syntax:'<color>';inherits:true;initial-value:#f2a33c}
 .ph-bg,.ph-cards,.ph-ico,.ph-sheet,.ph-next-i,.ph-made{display:none}
 [data-ph]{--ph-glow:#f2a33c}
