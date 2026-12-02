@@ -12,10 +12,11 @@ test('animating says what moves and which style, and never repeats the scene', (
   for (const s of VISUAL_STYLES) {
     const p = sceneMotionPrompt({ scene: SCENE, motion: 'The man presses the dough', style: s.id })
     assert.ok(p.startsWith('The man presses the dough.'), s.id)
-    assert.ok(p.includes(s.prompt), s.id + ' style')
-    if (s.who) assert.ok(p.includes(s.who), s.id + ' who')
-    if (s.finish) assert.ok(p.includes(s.finish), s.id + ' finish')
-    if (s.whoFinish) assert.ok(p.includes(s.whoFinish), s.id + ' whoFinish')
+    // A style with its own clip text (3D What-If) uses it instead of its picture text.
+    assert.ok(p.includes(s.clip || s.prompt), s.id + ' style')
+    if (s.who && !s.clip) assert.ok(p.includes(s.who), s.id + ' who')
+    if (s.finish && !s.clip) assert.ok(p.includes(s.finish), s.id + ' finish')
+    if (s.whoFinish && !s.clip) assert.ok(p.includes(s.whoFinish), s.id + ' whoFinish')
     assert.doesNotMatch(p, /baker|apron|window/, s.id + ' scene left out')
     assert.ok(p.length < 2400, s.id + ' fits what is sent to the model')
   }

@@ -41,24 +41,28 @@ test('image charges match Fal list prices', () => {
   assert.equal(falUsdForImage({ model: 'nano-banana-pro', resolution: '2K', numImages: 2 }), 0.30)
 })
 
-test('scene images: Z-Image comes from the allowance, a character scene costs 1 credit', () => {
-  assert.equal(creditCharge({ kind: 'image', model: 'z-image-turbo', scene: true }), 1)
-  assert.equal(creditCharge({ kind: 'image', model: 'nano-banana', scene: true }), 1)
-  assert.equal(usesSceneAllowance({ scene: true, model: 'z-image-turbo' }), true)
+test('scene images: every picture is Nano Banana 2.1 at 4 credits, with or without a character, and none is free', async () => {
+  const { SCENE_IMAGE_MODEL, SCENE_CHARACTER_MODEL } = await import('../lib/fal-image.js')
+  assert.equal(SCENE_IMAGE_MODEL, 'nano-banana-2.1')
+  assert.equal(SCENE_CHARACTER_MODEL, 'nano-banana-2.1')
+  assert.equal(creditCharge({ kind: 'image', model: 'nano-banana-2.1', scene: true }), 4)
+  assert.equal(creditCharge({ kind: 'image', model: 'nano-banana-2.1', scene: true, numImages: 2 }), 8)
+  assert.equal(usesSceneAllowance({ scene: true, model: 'nano-banana-2.1' }), false)
+  assert.equal(usesSceneAllowance({ scene: true, model: 'z-image-turbo' }), false)
   assert.equal(usesSceneAllowance({ scene: true, model: 'z-image-turbo', refs: ['https://x/y.png'] }), false)
   assert.equal(usesSceneAllowance({ scene: true, model: 'nano-banana' }), false)
   assert.equal(usesSceneAllowance({ model: 'z-image-turbo' }), false)
 })
 
-test('a video costs 8 credits a minute, plus animation and character', () => {
+test('a video costs 8 credits a minute, plus 4 for each scene picture, plus animation', () => {
   assert.equal(videoCredits(600), 80)
   assert.equal(videoCredits(60), 8)
   assert.equal(videoCredits(61), 9)
   assert.equal(videoCredits(0), 0)
-  assert.equal(estimateVideoCredits({ seconds: 600 }).total, 80)
-  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'balanced' }).total, 480)
-  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'cinematic' }).total, 1280)
-  assert.equal(estimateVideoCredits({ seconds: 600, character: true }).total, 230)
+  assert.equal(estimateVideoCredits({ seconds: 600 }).total, 80 + 150 * 4)
+  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'balanced' }).total, 480 + 150 * 4)
+  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'cinematic' }).total, 1280 + 150 * 4)
+  assert.equal(estimateVideoCredits({ seconds: 600, character: true }).total, 80 + 150 * 4, 'a character costs nothing more: same model, same price')
   assert.equal(sceneAllowance(600, 'normal'), 152)
   assert.equal(sceneAllowance(60, 'rapid'), 26)
 })

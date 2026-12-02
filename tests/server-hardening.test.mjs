@@ -163,7 +163,7 @@ test("someone else's handle refunds nothing", async (t) => {
   assert.equal(JSON.parse(res.body).refunded, 0)
 })
 
-test('a free scene draw is always one image, and the start answer carries a handle', async (t) => {
+test('a scene draw is one paid picture at 4 credits, never a free batch, and the start answer carries a handle', async (t) => {
   store._resetStoreForTests()
   const u = { id: 'hard-scene', plan: 'pro', plan_status: 'active', created_at: '2026-01-15T00:00:00Z' }
   await store.addSceneAllowance(u, 1)
@@ -180,11 +180,13 @@ test('a free scene draw is always one image, and the start answer carries a hand
   }
   t.after(() => { globalThis.fetch = real })
   const res = fakeRes()
-  await imageStart({ method: 'POST', headers: { authorization: 'Bearer scene-tok' }, body: { prompt: 'a cat', model: 'z-image-turbo', scene: true, num_images: 4, resolution: '1K' } }, res)
+  // A leftover free-scene allowance from before 2 Dec 2026 is never used: scenes are paid pictures now.
+  await imageStart({ method: 'POST', headers: { authorization: 'Bearer scene-tok' }, body: { prompt: 'a cat', model: 'nano-banana-2.1', scene: true, num_images: 1, resolution: '1K' } }, res)
   const out = JSON.parse(res.body)
   assert.equal(res.statusCode, 200, res.body)
-  assert.equal(out.creditsCharged, 0)
+  assert.equal(out.creditsCharged, 4)
   assert.equal(falBody.num_images, 1)
+  assert.equal(falBody.thinking_level, 'minimal')
   assert.ok(out.handle)
 })
 

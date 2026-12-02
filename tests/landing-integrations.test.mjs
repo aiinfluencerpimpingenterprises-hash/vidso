@@ -19,7 +19,7 @@ test('the landing page offers one thing: AI videos, with Shorts only in their ow
   // Shorts are a length of the same AI videos (15 to 90 seconds), shown in one section.
   const shorts = shown.match(/<section class="sv"[\s\S]*?<\/section>/g) || []
   assert.equal(shorts.length, 1)
-  assert.equal((shorts[0].match(/class="sv-card"/g) || []).length, 6)
+  assert.equal((shorts[0].match(/class="sv-card"/g) || []).length, 9)
   assert.doesNotMatch(shown.replace(shorts[0], ''), /Shorts/)
   assert.match(shown, /id="pricingPlans"/)
 })
@@ -124,4 +124,13 @@ test('a new account sees its own letter during setup, never a question mark', as
   assert.deepEqual(run({ sub: '1', email: 'sam@example.com', user_metadata: { name: 'Élodie' } }), { letter: 'É', name: 'Élodie', email: 'sam@example.com' })
   assert.equal(run({ sub: '1', email: 'sam@example.com' }).letter, 'S')
   assert.notEqual(run(null).letter, '?')
+})
+
+test('the long-form films show every style once', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { VISUAL_STYLES } = await import('../lib/visual-styles.js')
+  const home = readFileSync(new URL('../home/index.html', import.meta.url), 'utf8')
+  const made = home.slice(home.indexOf('<section class="ph-made"'), home.indexOf('<section class="sv"'))
+  const styles = [...made.matchAll(/<small>[^<·]+· ([^<]+)<\/small>/g)].map((m) => m[1]).sort()
+  assert.deepEqual(styles, VISUAL_STYLES.map((s) => s.name).sort())
 })

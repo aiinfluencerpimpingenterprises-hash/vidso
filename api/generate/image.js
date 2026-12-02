@@ -44,9 +44,10 @@ export default async function handler(req, res) {
     if (!gate.ok) return send(res, 403, { error: gate.message, code: gate.code, requiredTier: gate.requiredTier })
   }
 
-  // Every scene is drawn big enough for a 1080p video, whatever an older open page asks for.
-  // (Nano Banana, used for characters, has one size.)
-  const sceneSize = body.scene === true && imageModelById(body.model)?.id === SCENE_IMAGE_MODEL ? 'HD' : ''
+  // Scenes are drawn at the size their price is for, whatever an older open page asks for: 1K for Nano Banana 2.1
+  // (1376x768), and 1920x1088 for Z-Image if it is ever the scene model again.
+  const sceneModel = body.scene === true && imageModelById(body.model)?.id === SCENE_IMAGE_MODEL ? imageModelById(body.model) : null
+  const sceneSize = sceneModel ? (sceneModel.zimage ? 'HD' : '1K') : ''
   const imageInput = (numImages) => falImageInput(body.model, prompt, {
     aspect: body.aspect_ratio || body.aspect,
     num_images: numImages,

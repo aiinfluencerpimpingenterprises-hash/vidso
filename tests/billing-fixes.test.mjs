@@ -17,8 +17,10 @@ const anchor = '2026-01-15T00:00:00Z'
 const jan = new Date('2026-01-20T00:00:00Z')
 
 test('the scene flag only discounts the scene models at their normal size', () => {
-  assert.equal(creditCharge({ kind: 'image', model: 'z-image-turbo', resolution: '1K', scene: true }), 1)
-  assert.equal(creditCharge({ kind: 'image', model: 'nano-banana', resolution: '1K', scene: true }), 1)
+  // Scenes are Nano Banana 2.1 at 4 credits a picture (2 Dec 2026); other models pay their usual price.
+  assert.equal(creditCharge({ kind: 'image', model: 'nano-banana-2.1', resolution: '1K', scene: true }), 4)
+  assert.equal(creditCharge({ kind: 'image', model: 'nano-banana', resolution: '1K', scene: true }), creditCharge({ kind: 'image', model: 'nano-banana', resolution: '1K' }))
+  assert.equal(creditCharge({ kind: 'image', model: 'nano-banana-2.1', resolution: '2K', scene: true }), creditsForUsd(falUsdForImage({ model: 'nano-banana-2.1', resolution: '2K' })))
   const pro = creditCharge({ kind: 'image', model: 'nano-banana-pro', resolution: '4K', numImages: 4, scene: true })
   assert.equal(pro, creditCharge({ kind: 'image', model: 'nano-banana-pro', resolution: '4K', numImages: 4 }))
   assert.ok(pro > 4)

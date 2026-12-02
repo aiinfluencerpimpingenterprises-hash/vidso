@@ -279,7 +279,7 @@ test('usage parser never treats credits as video counts', () => {
 test('quota display shows credits and minutes of video', () => {
   const view = quotaView({ plan_status: 'active', plan: 'plus' })
   assert.equal(view.compact, '300 cr')
-  assert.match(view.longText, /about 37 min of video/)
+  assert.match(view.longText, /about 4 min of video/) // 300 credits at 68 a still minute (8 + 15 pictures at 4)
   const left = quotaView({ plan_status: 'active', plan: 'plus' }, { studio_credits_used: 100, credits_carry: 50 })
   assert.equal(left.compact, '250 cr')
   assert.match(left.longText, /50 rolled over/)
@@ -479,9 +479,17 @@ test('the landing page shows every style we sell, and no others', async () => {
   const names = (re) => [...new Set([...reel.matchAll(re)].map((m) => m[1]))].sort()
   assert.deepEqual(names(/lf-niche-tag">([^<]+)/g), sold)
   assert.deepEqual(names(/height="40">([^<]+)/g), sold)
-  for (const s of VISUAL_STYLES) for (const f of [`vid/look-${s.id}.mp4`, `img/look-${s.id}.jpg`]) {
-    assert.ok(reel.includes('https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/' + f), f)
-    assert.ok(existsSync(new URL('../home/' + f, import.meta.url)), f)
+  // The seven from 2 Dec 2026 show the first ten seconds of their long-form film (uploaded by the user).
+  const FILM = { round_cartoon: 'plague', glow_flat: 'ocean', real_3d: 'water', paint_cartoon: 'yawn', creepy_cartoon: 'motel', bold_cartoon: 'truce', marker_board: 'stoic' }
+  for (const s of VISUAL_STYLES) {
+    if (FILM[s.id]) {
+      for (const f of [`vid/show-${FILM[s.id]}.mp4`, `img/show-${FILM[s.id]}.jpg`]) assert.ok(reel.includes('https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/' + f), f)
+      continue
+    }
+    for (const f of [`vid/look-${s.id}.mp4`, `img/look-${s.id}.jpg`]) {
+      assert.ok(reel.includes('https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/' + f), f)
+      assert.ok(existsSync(new URL('../home/' + f, import.meta.url)), f)
+    }
   }
   assert.match(reel, new RegExp(`${sold.length} proven visual styles`))
   assert.doesNotMatch(home, /67 styles|pick from 67/)

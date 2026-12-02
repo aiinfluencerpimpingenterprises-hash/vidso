@@ -9,7 +9,11 @@ import { animatedMinutes } from '../lib/pricing.js'
 test('scene pictures fill a 1080p frame, wide and tall', () => {
   assert.deepEqual(imageSizeForAspect('16:9', 'HD').image_size, { width: 1920, height: 1088 })
   assert.deepEqual(imageSizeForAspect('9:16', 'HD').image_size, { width: 1088, height: 1920 })
-  assert.deepEqual(falImageInput(SCENE_IMAGE_MODEL, 'x', { aspect: '16:9', resolution: 'HD' }).input.image_size, { width: 1920, height: 1088 })
+  assert.deepEqual(falImageInput('z-image-turbo', 'x', { aspect: '16:9', resolution: 'HD' }).input.image_size, { width: 1920, height: 1088 })
+  // Nano Banana 2.1 (the scene model since 2 Dec 2026) takes a resolution, not a size: 1K is 1376x768.
+  const nb = falImageInput(SCENE_IMAGE_MODEL, 'x', { aspect: '16:9', resolution: '1K' })
+  assert.equal(nb.endpoint, 'google/nano-banana-2.1')
+  assert.deepEqual([nb.input.resolution, nb.input.aspect_ratio, nb.input.thinking_level, nb.input.image_size], ['1K', '16:9', 'minimal', undefined])
   // Other pictures (banners, thumbnails) keep their size.
   assert.deepEqual(imageSizeForAspect('16:9', '1K').image_size, { width: 1280, height: 720 })
 })
@@ -43,17 +47,15 @@ async function ask(body) {
   return { sent, ...out }
 }
 
-test('the server draws every scene at 1080p, whatever an older page asks for, at the same price', async () => {
-  const scene = await ask({ prompt: 'a jar', model: SCENE_IMAGE_MODEL, scene: true, aspect_ratio: '16:9', quality: '1K', resolution: '1K', num_images: 1 })
-  assert.deepEqual(scene.sent?.image_size, { width: 1920, height: 1088 }, scene.body)
-  assert.equal(JSON.parse(scene.body).creditsCharged || 0, 0) // from the video's free scenes
-  const other = await ask({ prompt: 'a banner', model: SCENE_IMAGE_MODEL, aspect_ratio: '16:9', quality: '1K', resolution: '1K', num_images: 1 })
-  assert.deepEqual(other.sent?.image_size, { width: 1280, height: 720 }, other.body)
-  assert.notEqual(SCENE_IMAGE_MODEL, SCENE_CHARACTER_MODEL)
+test('the server draws every scene at the size its price is for, whatever an older page asks for', async () => {
+  const scene = await ask({ prompt: 'a jar', model: SCENE_IMAGE_MODEL, scene: true, aspect_ratio: '16:9', quality: '2K', resolution: '2K', num_images: 1 })
+  assert.equal(scene.sent?.resolution, '1K', scene.body)
+  assert.equal(JSON.parse(scene.body).creditsCharged, 4) // a scene picture, not a 2K one
+  assert.equal(SCENE_IMAGE_MODEL, SCENE_CHARACTER_MODEL)
 })
 
 test('every plan card still says how much animated video it really includes', () => {
-  assert.deepEqual(['plus', 'pro', 'studio', 'agency'].map(animatedMinutes), [2, 5, 15, 39])
+  assert.deepEqual(['plus', 'pro', 'studio', 'agency'].map(animatedMinutes), [1, 3, 10, 26]) // each animated scene also pays for its picture (2 Dec 2026)
   const page = readFileSync(new URL('../lib/pricing.js', import.meta.url), 'utf8')
   assert.match(page, /animatedMinutes\(t\)/)
 })

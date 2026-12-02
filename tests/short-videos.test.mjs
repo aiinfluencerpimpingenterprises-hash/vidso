@@ -36,10 +36,11 @@ test('picking a Short makes the video tall, going back makes it wide, and a chos
 })
 
 test('a Short costs its own minutes and has its own scenes', () => {
-  assert.deepEqual([15, 30, 45, 60, 90].map((seconds) => estimateVideoCredits({ seconds }).total), [2, 4, 6, 8, 12])
+  // Minutes plus a 4-credit picture for each scene (one every 4 seconds).
+  assert.deepEqual([15, 30, 45, 60, 90].map((seconds) => estimateVideoCredits({ seconds }).total), [2 + 4 * 4, 4 + 8 * 4, 6 + 11 * 4, 8 + 15 * 4, 12 + 23 * 4])
   const all = estimateVideoCredits({ seconds: 15, mode: 'cinematic' })
   assert.equal(all.scenes, 4)
-  assert.equal(all.total, 2 + 4 * 8)
+  assert.equal(all.total, 2 + 4 * 8 + 4 * 4)
   assert.equal(planScenes({ text: say(41), duration: 15 }).length, 4)
 })
 
