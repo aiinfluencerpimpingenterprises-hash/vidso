@@ -96,6 +96,13 @@ function withNoAuth(file, data) {
 
 // Local only: answer the Manager and Title agent routes so localhost behaves like the
 // live app. The fal key comes from FAL_KEY or the git-ignored .env.local.
+// Our Anthropic key, if .env.local has one, so the Claude calls go to Anthropic as they do on the live site.
+try {
+  if (!process.env.ANTHROPIC_API_KEY) {
+    const m = fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8').match(/^ANTHROPIC_API_KEY=(.*)$/m)
+    if (m) process.env.ANTHROPIC_API_KEY = m[1].trim().replace(/^"|"$/g, '')
+  }
+} catch (_) {}
 function localFalKey() {
   if (process.env.FAL_KEY) return process.env.FAL_KEY.trim()
   try {
