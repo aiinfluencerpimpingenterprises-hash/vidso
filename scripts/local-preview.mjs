@@ -195,8 +195,11 @@ async function localGenerate(req, res, sub) {
       const { falVideoInput } = await import('../lib/fal-video.js')
       built = falVideoInput(body.model, body.prompt, { aspect: body.aspect_ratio || body.aspect, duration: body.duration, resolution: String(body.resolution || '').toLowerCase(), generate_audio: body.generate_audio === true, image_urls: Array.isArray(body.image_urls) ? body.image_urls : (body.image_url ? [body.image_url] : []) })
     } else {
-      const { falImageInput } = await import('../lib/fal-image.js')
-      built = falImageInput(body.model, body.prompt, { aspect: body.aspect_ratio || body.aspect, num_images: body.num_images, resolution: body.resolution || body.quality, image_urls: body.image_urls })
+      const { falImageInput, imageModelById, SCENE_IMAGE_MODEL, SCENE_RESOLUTION } = await import('../lib/fal-image.js')
+      // Like the live route: a video's scene is drawn at the scene size, whatever the page asks for.
+      const scene = body.scene === true && imageModelById(body.model)?.id === SCENE_IMAGE_MODEL ? imageModelById(body.model) : null
+      const size = scene ? (scene.zimage ? 'HD' : SCENE_RESOLUTION) : ''
+      built = falImageInput(body.model, body.prompt, { aspect: body.aspect_ratio || body.aspect, num_images: body.num_images, resolution: size || body.resolution || body.quality, image_urls: body.image_urls })
     }
     const r = await fetch('https://fal.run/' + built.endpoint, { method: 'POST', headers: { Authorization: 'Key ' + falKey, 'Content-Type': 'application/json' }, body: JSON.stringify(built.input) })
     const data = await r.json().catch(() => ({}))

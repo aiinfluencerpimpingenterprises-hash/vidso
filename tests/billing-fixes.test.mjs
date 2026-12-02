@@ -20,7 +20,8 @@ test('the scene flag only discounts the scene models at their normal size', () =
   // Scenes are Nano Banana 2.1 at 4 credits a picture (2 Dec 2026); other models pay their usual price.
   assert.equal(creditCharge({ kind: 'image', model: 'nano-banana-2.1', resolution: '1K', scene: true }), 4)
   assert.equal(creditCharge({ kind: 'image', model: 'nano-banana', resolution: '1K', scene: true }), creditCharge({ kind: 'image', model: 'nano-banana', resolution: '1K' }))
-  assert.equal(creditCharge({ kind: 'image', model: 'nano-banana-2.1', resolution: '2K', scene: true }), creditsForUsd(falUsdForImage({ model: 'nano-banana-2.1', resolution: '2K' })))
+  assert.equal(creditCharge({ kind: 'image', model: 'nano-banana-2.1', resolution: '2K', scene: true }), 4) // the size scenes are drawn at
+  assert.equal(creditCharge({ kind: 'image', model: 'nano-banana-2.1', resolution: '4K', scene: true }), creditsForUsd(falUsdForImage({ model: 'nano-banana-2.1', resolution: '4K' })))
   const pro = creditCharge({ kind: 'image', model: 'nano-banana-pro', resolution: '4K', numImages: 4, scene: true })
   assert.equal(pro, creditCharge({ kind: 'image', model: 'nano-banana-pro', resolution: '4K', numImages: 4 }))
   assert.ok(pro > 4)

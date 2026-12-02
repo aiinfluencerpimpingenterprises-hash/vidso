@@ -10,10 +10,10 @@ test('scene pictures fill a 1080p frame, wide and tall', () => {
   assert.deepEqual(imageSizeForAspect('16:9', 'HD').image_size, { width: 1920, height: 1088 })
   assert.deepEqual(imageSizeForAspect('9:16', 'HD').image_size, { width: 1088, height: 1920 })
   assert.deepEqual(falImageInput('z-image-turbo', 'x', { aspect: '16:9', resolution: 'HD' }).input.image_size, { width: 1920, height: 1088 })
-  // Nano Banana 2.1 (the scene model since 2 Dec 2026) takes a resolution, not a size: 1K is 1376x768.
-  const nb = falImageInput(SCENE_IMAGE_MODEL, 'x', { aspect: '16:9', resolution: '1K' })
+  // Nano Banana 2.1 (the scene model since 2 Dec 2026) takes a resolution, not a size: 2K is 2752x1536.
+  const nb = falImageInput(SCENE_IMAGE_MODEL, 'x', { aspect: '16:9', resolution: '2K' })
   assert.equal(nb.endpoint, 'google/nano-banana-2.1')
-  assert.deepEqual([nb.input.resolution, nb.input.aspect_ratio, nb.input.thinking_level, nb.input.image_size], ['1K', '16:9', 'minimal', undefined])
+  assert.deepEqual([nb.input.resolution, nb.input.aspect_ratio, nb.input.thinking_level, nb.input.image_size], ['2K', '16:9', 'minimal', undefined])
   // Other pictures (banners, thumbnails) keep their size.
   assert.deepEqual(imageSizeForAspect('16:9', '1K').image_size, { width: 1280, height: 720 })
 })
@@ -48,9 +48,12 @@ async function ask(body) {
 }
 
 test('the server draws every scene at the size its price is for, whatever an older page asks for', async () => {
-  const scene = await ask({ prompt: 'a jar', model: SCENE_IMAGE_MODEL, scene: true, aspect_ratio: '16:9', quality: '2K', resolution: '2K', num_images: 1 })
-  assert.equal(scene.sent?.resolution, '1K', scene.body)
-  assert.equal(JSON.parse(scene.body).creditsCharged, 4) // a scene picture, not a 2K one
+  // An older page asks for 1K: it gets the 2K scene, at the scene price (asking for 4K needs a plan that allows 4K).
+  for (const asked of ['1K', '2K']) {
+    const scene = await ask({ prompt: 'a jar', model: SCENE_IMAGE_MODEL, scene: true, aspect_ratio: '16:9', quality: asked, resolution: asked, num_images: 1 })
+    assert.equal(scene.sent?.resolution, '2K', scene.body)
+    assert.equal(JSON.parse(scene.body).creditsCharged, 4)
+  }
   assert.equal(SCENE_IMAGE_MODEL, SCENE_CHARACTER_MODEL)
 })
 

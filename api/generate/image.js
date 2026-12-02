@@ -1,4 +1,4 @@
-import { SCENE_IMAGE_MODEL, falImageInput, imageModelById } from '../../lib/fal-image.js'
+import { SCENE_IMAGE_MODEL, SCENE_RESOLUTION, falImageInput, imageModelById } from '../../lib/fal-image.js'
 import { falVideoInput } from '../../lib/fal-video.js'
 import { evaluateFeature, evaluatePlan, evaluateStudioCredits, toHttp } from '../../lib/enforce.js'
 import { creditCharge, usesSceneAllowance } from '../../lib/studio-credits.js'
@@ -44,10 +44,10 @@ export default async function handler(req, res) {
     if (!gate.ok) return send(res, 403, { error: gate.message, code: gate.code, requiredTier: gate.requiredTier })
   }
 
-  // Scenes are drawn at the size their price is for, whatever an older open page asks for: 1K for Nano Banana 2.1
-  // (1376x768), and 1920x1088 for Z-Image if it is ever the scene model again.
+  // Scenes are drawn at the size their price is for, whatever an older open page asks for: 2K for Nano Banana 2.1
+  // (2752x1536), and 1920x1088 for Z-Image if it is ever the scene model again.
   const sceneModel = body.scene === true && imageModelById(body.model)?.id === SCENE_IMAGE_MODEL ? imageModelById(body.model) : null
-  const sceneSize = sceneModel ? (sceneModel.zimage ? 'HD' : '1K') : ''
+  const sceneSize = sceneModel ? (sceneModel.zimage ? 'HD' : SCENE_RESOLUTION) : ''
   const imageInput = (numImages) => falImageInput(body.model, prompt, {
     aspect: body.aspect_ratio || body.aspect,
     num_images: numImages,
