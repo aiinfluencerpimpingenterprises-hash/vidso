@@ -85,7 +85,20 @@ function safeFile(rel) {
 const NO_AUTH = process.env.LOCAL_AUTH !== '1'
 const NO_AUTH_TAG = "<script>try{localStorage.getItem('clipzo_token')||localStorage.setItem('vidso_ui_preview','1')}catch(e){}</script>"
 
+// Local only: media made here but not on Cloudflare yet. MEDIA_DIR is laid out like the bucket (site/vid/x.mp4);
+// pages that link to a file in it get this copy instead.
+const MEDIA_DIR = process.env.MEDIA_DIR ? path.resolve(process.env.MEDIA_DIR) : ''
+const MEDIA_ORIGIN = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/media-origin.json'), 'utf8')).origin
+function withLocalMedia(html) {
+  if (!MEDIA_DIR || !fs.existsSync(MEDIA_DIR)) return html
+  for (const f of fs.readdirSync(MEDIA_DIR, { recursive: true })) {
+    if (/\.(mp4|jpg)$/.test(f)) html = html.replaceAll(`${MEDIA_ORIGIN}/${f}`, `/__media/${f}`)
+  }
+  return html
+}
+
 function withNoAuth(file, data) {
+  if (path.extname(file) === '.html') data = Buffer.from(withLocalMedia(data.toString('utf8')))
   if (!NO_AUTH || path.extname(file) !== '.html') return data
   const html = data.toString('utf8')
   const at = html.search(/<head[^>]*>/i)
@@ -142,11 +155,11 @@ async function localAgentRoute(req, res, sub) {
     if (sub === 'thumbnail') {
       const { runThumbnailDirector, runThumbnailJudge } = await import('../lib/thumbnail-agent.js')
       if (Array.isArray(body.images)) return json(200, await runThumbnailJudge({ images: body.images, title: body.title, text: body.text, texts: body.texts, falKey }))
-      return json(200, await runThumbnailDirector({ title: body.title, topic: body.topic, hook: body.hook, artStyle: body.art_style, recipeKey: body.recipe, avoid: body.avoid, note: body.note, count: body.count, falKey }))
+      return json(200, await runThumbnailDirector({ title: body.title, topic: body.topic, hook: body.hook, artStyle: body.art_style, recipeKey: body.recipe, avoid: body.avoid, note: body.note, count: body.count, look: body.look, aspect: body.aspect, falKey }))
     }
     if (sub === 'channel') {
       const { runChannelAgent } = await import('../lib/channel-agent.js')
-      return json(200, await runChannelAgent({ genre: body.genre, about: body.about, niche: body.niche, reference: body.reference, falKey }))
+      return json(200, await runChannelAgent({ genre: body.genre, about: body.about, niche: body.niche, reference: body.reference, avoid: body.avoid, style: body.style, falKey }))
     }
     if (sub === 'reference') {
       const { runReferenceAgent } = await import('../lib/reference-agent.js')
@@ -234,7 +247,27 @@ async function localOutliers(req, res) {
   }
 }
 
+// Local only: paid steps (script, narration, render) go through the live site's gate, which adds the server secret
+// Railway asks for. Without it Railway refuses them ("Please use TubeOps to do this") and a video stops at the script.
+// The request carries the user's own sign-in, so it is charged to their account exactly as on the live site.
+const LIVE = 'https://www.tubeops.pro'
+async function liveGate(req, res) {
+  try {
+    const body = ['GET', 'HEAD'].includes(req.method) ? undefined : await new Promise((ok, bad) => { const c = []; req.on('data', (d) => c.push(d)); req.on('end', () => ok(Buffer.concat(c))); req.on('error', bad) })
+    const headers = {}
+    for (const k of ['authorization', 'content-type', 'x-vidso-path', 'accept']) if (req.headers[k]) headers[k] = req.headers[k]
+    const r = await fetch(LIVE + req.url, { method: req.method, headers, body })
+    const out = Buffer.from(await r.arrayBuffer())
+    res.writeHead(r.status, { 'Content-Type': r.headers.get('content-type') || 'application/json', 'Cache-Control': 'no-store' })
+    res.end(out)
+  } catch (e) {
+    res.writeHead(502, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ error: 'Could not reach the live site: ' + (e.message || e) }))
+  }
+}
+
 const server = http.createServer((req, res) => {
+  if (cleanPath(req.url).startsWith('/api/gate/')) return liveGate(req, res)
   if (req.method === 'GET' && cleanPath(req.url) === '/api/youtube/outliers') return localOutliers(req, res)
   const genRoute = req.method === 'POST' && (cleanPath(req.url).match(/^\/api\/generate\/(image|image-save)$/) || [])[1]
   if (genRoute) return localGenerate(req, res, genRoute)
@@ -242,6 +275,10 @@ const server = http.createServer((req, res) => {
   if (agentRoute) return localAgentRoute(req, res, agentRoute)
   const rel = resolveRel(req.url)
   let file = safeFile(rel)
+  if (MEDIA_DIR && rel.startsWith('/__media/')) {
+    const abs = path.normalize(path.join(MEDIA_DIR, rel.slice('/__media/'.length)))
+    file = abs.startsWith(MEDIA_DIR + path.sep) ? abs : null
+  }
   if (!file) {
     res.writeHead(400)
     return res.end()

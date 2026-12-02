@@ -47,7 +47,7 @@ test('a pasted script over 10 minutes is refused with how far to cut it', () => 
   assert.ok(run.indexOf('.over) return scriptProblem') < run.indexOf('fvClearScript'), 'refused before the current video is cleared')
 })
 
-test('the plan table says 10 minutes for every plan', () => {
+test('the plan table says 10 minutes on every plan', () => {
   const row = FEATURE_ROWS.find((r) => r.label === 'Max video length')
   assert.deepEqual(['plus', 'pro', 'studio', 'agency'].map((t) => row[t]), ['10 min', '10 min', '10 min', '10 min'])
 })

@@ -6795,7 +6795,7 @@ import { api, setSession, clearSession, getToken, getRefreshToken, restoreSessio
 import { mountPricing, pickedPlan, PICKED_PLAN_KEY } from '/lib/pricing-ui.js'
 import { channelBannerPrompt, BANNER_MODEL, BANNER_ASPECT } from '/lib/channel-banner.js'
 import { initAppSidebar } from '/lib/app-sidebar.js'
-import { voiceGroupFor, voiceGroup, rankVoices, bestVoice, bestForIds, voiceSettingsFor, captionLookFor, cameraMoveFor } from '/lib/genre-kit.js'
+import { voiceGroupFor, voiceGroup, rankVoices, bestVoice, bestForIds, voiceSettingsFor, captionLookFor, cameraMoveFor, styleKit } from '/lib/genre-kit.js'
 import { channelSwitches, currentVoiceId, offeredVoices } from '/lib/voice-switch.js'
 import { VIDEO_LENGTHS, aspectForLength, durationPresets, secondsFromDurationId, MAX_VIDEO_SECONDS } from '/lib/entitlements.js'
 import { fitShortScript, isShortLength } from '/lib/short-script.js'
@@ -6910,7 +6910,7 @@ import { buildStylePrompt, pickThumbnailStyles, thumbnailStyleById } from '/lib/
 import { clampVideoCount, isFalVideoModel, STOCK_VIDEO_MODEL, videoModelById, SCENE_ANIMATION_MODEL } from '/lib/fal-video.js'
 import { planJoin, stepJoin, timelineFromJoin } from '/lib/scene-join.js'
 import { startHold, getHold, updateHold, clearHold, pendingCredits } from '/lib/credit-hold.js'
-import { fillSceneGaps, planScenes, sceneImagePrompt, sceneMotionPrompt, visualStyleById, visualModeById, DEFAULT_STYLE, styleSample } from '/lib/visual-styles.js'
+import { fillSceneGaps, longStills, planScenes, sceneImagePrompt, sceneMotionPrompt, visualStyleById, visualModeById, DEFAULT_STYLE, styleSample } from '/lib/visual-styles.js'
 import { bindMediaPlaceholders } from '/lib/media-placeholder.js'
 import { initBanner, initTopNav, markNavActive, openAvatarMenu, closeNavMenusPublic, panelArchived } from '/lib/app-chrome.js'
 import { initToolsGallery } from '/lib/tools-gallery.js?v=r2-tool-shots-11'
@@ -10335,6 +10335,7 @@ async function fvApplyAiScenes(job) {
         prompt: sceneImagePrompt({ scene: prompts[sc.i] || sc.text, style: style.id, character: vis.characterDesc, aspect: fvState.aspect, look: vis.look?.note }),
         model: sceneImageModelFor(refs.length > 0),
         scene: true,
+        ...(longStills(duration, vis.mode) ? { still_video: true } : {}),
         aspect_ratio: fvState.aspect || '16:9',
         quality: '1K',
         resolution: '1K',
@@ -10362,6 +10363,7 @@ async function fvApplyAiScenes(job) {
           prompt: sceneImagePrompt({ scene: sc.text, style: style.id, character: vis.characterDesc, aspect: fvState.aspect, look: vis.look?.note }),
           model: sceneImageModelFor(refs.length > 0),
           scene: true,
+          ...(longStills(duration, vis.mode) ? { still_video: true } : {}),
           aspect_ratio: fvState.aspect || '16:9',
           quality: '1K',
           resolution: '1K',
@@ -10523,6 +10525,8 @@ window.fvRedrawScene = async (i, prompt) => {
     prompt: sceneImagePrompt({ scene: p, style: fvState.sceneProject.style, character: vis.characterDesc, aspect: fvState.sceneProject.aspect, look: fvState.sceneProject.look || '' }),
     model: sceneImageModelFor(!!vis.characterUrl),
     scene: true,
+    // Only still long videos have 6 to 8 second scenes.
+    ...(!sc.clip && (sc.end - sc.start) >= 5 && (fvState.sceneProject.scenes.at(-1)?.end || 0) > 90 ? { still_video: true } : {}),
     aspect_ratio: fvState.sceneProject.aspect,
     quality: '1K',
     resolution: '1K',
@@ -11310,6 +11314,9 @@ async function fvThumbAgent(opts = {}) {
   const styleId = edit ? (current.styleId || ranked[0]) : ranked[(Number(fvState.thumbTurn) || 0) % ranked.length]
   const style = thumbnailStyleById(styleId)
   const name = edit ? (current.style || style?.name || 'Thumbnail') : (style?.name || 'Thumbnail')
+  // A vertical video (a Short) gets a vertical cover; a look modelled on a kind of channel gets its thumbnails.
+  const thumbAspect = (fvState.media?.aspect || fvState.aspect) === '9:16' ? '9:16' : '16:9'
+  const look = fvVisual().style || ''
   const was = fvState.logOn
   fvState.logOn = true
   fvState.thumb = { ...(fvState.thumb?.url ? { prev: fvState.thumb.url } : {}), busy: true, style: name }
@@ -11324,7 +11331,7 @@ async function fvThumbAgent(opts = {}) {
     let ideaPrompts = null
     if (edit) {
       prompt = 'Edit this YouTube thumbnail (the first image). Change only this: ' + note +
-        '\nKeep everything else exactly as it is: the same layout, art style, characters, colours and every other piece of text. 16:9.' +
+        '\nKeep everything else exactly as it is: the same layout, art style, characters, colours and every other piece of text. ' + thumbAspect + '.' +
         (refs.length ? '\nUse the other attached image' + (refs.length > 1 ? 's' : '') + ' as reference for the change.' : '')
       image_urls = [current.url, ...refs]
     } else {
@@ -11335,7 +11342,7 @@ async function fvThumbAgent(opts = {}) {
       const artStyle = art ? art.name + ': ' + String(art.prompt || '').slice(0, 180) : ''
       const recipe = thumbRecipeKey({ topic, title, group: fvChannelKey() })
       const prev = fvState.thumb?.concept || fvState.lastThumbConcept
-      const planned = await planThumbnail({ title, topic, hook: openingOf(script, 2), artStyle, recipe, avoid: opts.next && prev ? prev.subject : '', note, count: 3 })
+      const planned = await planThumbnail({ title, topic, hook: openingOf(script, 2), artStyle, recipe, avoid: opts.next && prev ? prev.subject : '', note, count: 3, look, aspect: thumbAspect })
       const concept = planned?.concept || fallbackConcept({ title, recipeKey: recipe })
       ideas = (planned?.concepts?.length ? planned.concepts : [concept]).slice(0, 3)
       fvState.lastThumbConcept = concept
@@ -11345,38 +11352,38 @@ async function fvThumbAgent(opts = {}) {
       const likeThumb = /^https?:/.test(String(vis.look?.thumb || '')) ? vis.look.thumb : ''
       if (likeThumb) {
         image_urls = [likeThumb, ...refs, vis.characterUrl].filter((u) => /^https?:/.test(String(u || ''))).slice(0, 4)
-        const words = cleanThumbText(concept.text || '', title)
+        const words = cleanThumbText(concept.text || '', title, look)
         prompt = 'The first image is the thumbnail of a YouTube video that went viral. Recreate it as the thumbnail for a new video titled "' + title + '". ' +
           'Copy its design as closely as you can: the same composition and camera framing, the same kind of subject in the same pose, position and size, the same facial expression and emotion, the same background, props, lighting and colour palette, and the headline in the same place, font style, size, colours and outline. ' +
           'Change only what is needed so it is about this new video' + (artStyle ? ', drawn in this art style: ' + artStyle : '') + '. ' +
           (words ? 'The headline reads exactly "' + words + '" (no other text anywhere). ' : 'Use no text at all. ') +
           (vis.characterUrl ? 'Draw the main character as the person in the attached character image. ' : '') +
-          'No logos, watermarks, channel names, borders or frames, and nothing in the bottom-right corner. 16:9.' +
+          'No logos, watermarks, channel names, borders or frames, and nothing in the bottom-right corner. ' + thumbAspect + '.' +
           (note ? ' The creator also asked for: ' + note : '')
       } else {
         // Never the style's example picture: the people in it would turn up in the thumbnail.
         image_urls = [...refs, vis.characterUrl, scene?.image].filter((u) => /^https?:/.test(String(u || ''))).slice(0, 4)
-        prompt = thumbnailImagePrompt({ concept, title, artStyle, hasRefs: image_urls.length > 0 }) +
+        prompt = thumbnailImagePrompt({ concept, title, artStyle, hasRefs: image_urls.length > 0, look, aspect: thumbAspect }) +
           (note ? ' The creator asked for: ' + note : '')
-        if (ideas.length > 1) ideaPrompts = ideas.map((c) => thumbnailImagePrompt({ concept: c, title, artStyle, hasRefs: image_urls.length > 0 }) + (note ? ' The creator asked for: ' + note : ''))
+        if (ideas.length > 1) ideaPrompts = ideas.map((c) => thumbnailImagePrompt({ concept: c, title, artStyle, hasRefs: image_urls.length > 0, look, aspect: thumbAspect }) + (note ? ' The creator asked for: ' + note : ''))
       }
       fvState.thumbConceptNow = { ...concept, recipe: THUMB_RECIPES[recipe]?.name || '' }
     }
-    const judgeText = edit ? '' : cleanThumbText(fvState.thumbConceptNow?.text || '', title)
+    const judgeText = edit ? '' : cleanThumbText(fvState.thumbConceptNow?.text || '', title, look)
     let rec = null
     let options = []
     if (ideaPrompts) {
       // Three different ideas, drawn at the same time. A vision judge puts the strongest first and
       // drops broken ones (garbled words, boxes, borders); the creator can pick any of the rest.
       fvCrewSet('thumbnail', 'working', 'Drawing ' + ideaPrompts.length + ' different ideas')
-      const drawn = (await Promise.allSettled(ideaPrompts.map((p) => fvGenerateThumbImage({ prompt: p, model: THUMB_MODEL, aspect: '16:9', image_urls }))))
+      const drawn = (await Promise.allSettled(ideaPrompts.map((p) => fvGenerateThumbImage({ prompt: p, model: THUMB_MODEL, aspect: thumbAspect, image_urls }))))
         .map((r, i) => (r.status === 'fulfilled' && (r.value?.storage_url || r.value?.url) ? { rec: r.value, url: r.value.storage_url || r.value.url, concept: ideas[i] } : null)).filter(Boolean)
       if (!drawn.length) throw new Error('No image came back.')
       let order = drawn.map((_, i) => i)
       if (drawn.length > 1) {
         fvCrewSet('thumbnail', 'working', 'Picking the strongest thumbnail')
         try {
-          const verdict = await judgeThumbnails({ images: drawn.map((d) => d.url), title, texts: drawn.map((d) => cleanThumbText(d.concept?.text || '', title)) })
+          const verdict = await judgeThumbnails({ images: drawn.map((d) => d.url), title, texts: drawn.map((d) => cleanThumbText(d.concept?.text || '', title, look)) })
           const sc = verdict?.scores?.length === drawn.length ? verdict.scores : null
           if (sc) {
             order = order.sort((x, y) => sc[y] - sc[x])
@@ -11392,7 +11399,7 @@ async function fvThumbAgent(opts = {}) {
     } else {
       // One brief (an edit, or a remake of a proven thumbnail): two versions, and the judge keeps the cleaner one.
       rec = await fvGenerateThumbImage({
-        prompt, model: THUMB_MODEL, aspect: '16:9', image_urls,
+        prompt, model: THUMB_MODEL, aspect: thumbAspect, image_urls,
         candidates: edit ? 1 : 2,
         pick: async (urls) => {
           fvCrewSet('thumbnail', 'working', 'Picking the stronger of two thumbnails')
@@ -11758,6 +11765,7 @@ function fvServerRunSettings(topic, { channel } = {}) {
       textShadow: caption.shadow ? FACELESS_CAPTION_SHADOW_CSS : 'none',
       stroke: !!caption.stroke, strokeColor: caption.strokeColor, strokeWidth: caption.stroke ? caption.strokeWidth : 0,
       outline: caption.stroke ? caption.strokeColor : 'none', outlineWidth: caption.stroke ? caption.strokeWidth : 0,
+      ...fvCaptionExtras(),
     },
     music: music?.url ? { url: music.url, volume: fvState.preview?.musicVol ?? 0.25 } : null,
     captions: fvToolOn('captions'),
@@ -11978,6 +11986,13 @@ const FV_CAPTION_LOOKS = {
   neon: { name: 'Neon', font: 'Anton', size: 66, color: '#ffffff', hl: '#29f0ff', shadow: true, stroke: true, strokeColor: '#6a00ff', strokeW: 4, upper: true },
   kids: { name: 'Kids bubbly', font: 'Baloo 2', size: 66, color: '#ffffff', hl: '#ffcf2e', shadow: false, stroke: true, strokeColor: '#5b2bd1', strokeW: 6 },
   minimal: { name: 'Modern minimal', font: 'Montserrat', size: 58, color: '#ffffff', hl: '#ff5a72', shadow: true, stroke: false },
+  // Like the big 3D explainer Shorts: rounded white words, thin outline, soft shadow, low on the screen, no punctuation.
+  explainer: { name: 'Explainer', font: 'Baloo 2', size: 100, color: '#ffffff', hl: '#ffffff', shadow: true, stroke: true, strokeColor: '#000000', strokeW: 3, y: 0.78, noPunct: true },
+}
+/** Extra render settings some caption looks need: their height on the screen and no punctuation. */
+function fvCaptionExtras() {
+  const L = FV_CAPTION_LOOKS[fvState.captionLook]
+  return L && L.y ? { y: L.y, noPunct: !!L.noPunct } : {}
 }
 window.fvCaptionLooks = () => Object.entries(FV_CAPTION_LOOKS).map(([id, v]) => ({ id, name: v.name, upper: !!v.upper, size: v.size, font: v.font, color: v.hl !== '#ffffff' ? v.hl : v.color, base: v.color, hl: v.hl, stroke: v.stroke ? (v.strokeColor || '#000') : '', strokeW: v.strokeW || 0, shadow: !!v.shadow }))
 function fvApplyCaptionLook(id) {
@@ -12038,7 +12053,7 @@ window.fvAgentsCaptionLook = () => fvState.captionLook || ''
 /** The review screen's cost: the same estimate the gate charges, plus what the account has left. */
 window.fvVideoCost = (seconds) => {
   const vis = fvVisual()
-  const e = estimateVideoCredits({ seconds, pace: vis.pace, mode: vis.mode, character: !!vis.characterUrl })
+  const e = estimateVideoCredits({ seconds, pace: vis.pace, mode: vis.mode, character: !!vis.characterUrl, tier: fvTier() })
   let q = null
   try { q = currentUser ? quotaNow() : null } catch (_) {}
   return { ...e, left: q && Number.isFinite(Number(q.credits)) ? Number(q.credits) : null, unlimited: !!q?.unlimited }
@@ -12830,6 +12845,14 @@ window.fvSetNextTopic = (t) => { fvState.nextTopic = String(t || '').trim().slic
 /** Pick the narrator that best suits the active channel (when it has none of its own). */
 window.fvPickBestVoice = async () => {
   try { await loadVoices() } catch (_) {}
+  // Some styles come with their own narrator and caption look (3D What-If: Warren and Explainer captions).
+  const kit = styleKit(fvVisual().style)
+  if (kit) {
+    try { window.pickFvVoice(kit.voiceId) } catch (_) {}
+    if (!fvState.captionLook) { try { fvApplyCaptionLook(kit.captions) } catch (_) {} }
+    fvAgentsChanged()
+    return
+  }
   const list = fvRankedVoices((Array.isArray(voices) ? voices : []).map((v) => ({ id: v.id, name: String(v.name || '').split(' - ')[0], desc: String(v.name || '').includes(' - ') ? String(v.name).split(' - ').slice(1).join(' - ') : (v.description || ''), category: v.category || '', gender: String(v.labels?.gender || v.gender || '').toLowerCase(), accent: v.labels?.accent || v.accent || '', preview: v.preview_url || '', age: v.labels?.age || '', use_case: v.labels?.use_case || '', description: v.labels?.description || '' })))
   if (list[0]) { try { window.pickFvVoice(list[0].id) } catch (_) {} ; fvAgentsChanged() }
 }
@@ -12843,7 +12866,8 @@ function fvRankedVoices(list) {
 function fvCurrentVoiceSettings() {
   // Until the user moves a voice slider, narration uses the settings that suit the channel's genre.
   if (!fvState.voiceTouched) {
-    fvState.voiceSettings = applyVoiceControls('fv', voiceSettingsFor(fvChannelKey()))
+    const kit = styleKit(fvVisual().style)
+    fvState.voiceSettings = applyVoiceControls('fv', kit ? { ...kit.settings, use_speaker_boost: true } : voiceSettingsFor(fvChannelKey()))
     return fvState.voiceSettings
   }
   fvState.voiceSettings = readVoiceControls('fv')
@@ -13334,7 +13358,11 @@ function fvVideoCreditEstimate(seconds) {
   const vis = fvVisual()
   // Stock footage has no drawn or animated scenes: it costs the minutes only.
   if (window.fvStockMode()) return estimateVideoCredits({ seconds, pace: vis.pace, mode: 'cheapest', character: false }).total
-  return estimateVideoCredits({ seconds, pace: vis.pace, mode: vis.mode, character: !!vis.characterUrl }).total
+  return estimateVideoCredits({ seconds, pace: vis.pace, mode: vis.mode, character: !!vis.characterUrl, tier: fvTier() }).total
+}
+/** The signed-in plan, for estimates: still pictures cost 2 credits on Plus and Pro. The server charges by the real plan. */
+function fvTier() {
+  try { return String(quotaNow()?.tier || currentUser?.plan || '') } catch (_) { return '' }
 }
 
 /** For the workspace's cost box: what the video in hand costs, and the credits left. */
@@ -14916,6 +14944,7 @@ window.fvStartExport = async (opts = {}) => {
         strokeWidth: caption.stroke ? caption.strokeWidth : 0,
         outline: caption.stroke ? caption.strokeColor : 'none',
         outlineWidth: caption.stroke ? caption.strokeWidth : 0,
+        ...fvCaptionExtras(),
       },
       music: musicTrack?.url
         ? { url: musicTrack.url, volume: fvState.preview?.musicVol ?? 0.25 }

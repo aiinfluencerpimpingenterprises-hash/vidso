@@ -35,12 +35,12 @@ test('picking a Short makes the video tall, going back makes it wide, and a chos
   assert.equal(isShortLength(0), false)
 })
 
-test('a Short costs its own minutes and has its own scenes', () => {
-  // Minutes plus a 4-credit picture for each scene (one every 4 seconds).
-  assert.deepEqual([15, 30, 45, 60, 90].map((seconds) => estimateVideoCredits({ seconds }).total), [2 + 4 * 4, 4 + 8 * 4, 6 + 11 * 4, 8 + 15 * 4, 12 + 23 * 4])
+test('a Short costs one minute credit and has its own scenes', () => {
+  // 1 credit (since 2 Dec 2026) plus a 4-credit picture for each scene (one every 4 seconds).
+  assert.deepEqual([15, 30, 45, 60, 90].map((seconds) => estimateVideoCredits({ seconds }).total), [1 + 4 * 4, 1 + 8 * 4, 1 + 11 * 4, 1 + 15 * 4, 1 + 23 * 4])
   const all = estimateVideoCredits({ seconds: 15, mode: 'cinematic' })
   assert.equal(all.scenes, 4)
-  assert.equal(all.total, 2 + 4 * 8 + 4 * 4)
+  assert.equal(all.total, 1 + 4 * 8 + 4 * 4, 'minutes, clips, then the pictures')
   assert.equal(planScenes({ text: say(41), duration: 15 }).length, 4)
 })
 
@@ -188,4 +188,15 @@ test('the Shorts writer falls back to a second model and returns only spoken wor
 test('the Shorts route needs a signed-in user with a plan, like the other writers', () => {
   const src = fs.readFileSync('api/youtube/[...path].js', 'utf8')
   assert.ok(src.indexOf("sub === 'short' && req.method") > src.indexOf("if (!plan.ok && sub !== 'status')"))
+})
+
+test('the Shorts writer asks for a hook, the usual belief, a "But" twist and a payoff that answers the hook', async () => {
+  const { shortScriptPrompt } = await import('../lib/short-script.js')
+  const p = shortScriptPrompt({ topic: 'What happens if you swallow gum', seconds: 30, low: 60, high: 79, draft: 'Gum is not digested.' })
+  const at = (s) => p.indexOf(s)
+  for (const s of ['Hook:', 'Belief:', 'Twist:', 'How:', 'Payoff:']) assert.ok(at(s) > 0, s)
+  assert.ok(at('Hook:') < at('Belief:') && at('Belief:') < at('Twist:') && at('Twist:') < at('How:') && at('How:') < at('Payoff:'))
+  assert.match(p, /starts with "But"/)
+  assert.match(p, /answers the hook/)
+  assert.match(p, /no common belief/) // stories and lists aren't forced into a myth to correct
 })

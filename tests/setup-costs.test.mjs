@@ -12,10 +12,11 @@ test('quality answers show the same credits a video is really charged', () => {
 
 test('the suggested plan covers the length and the credits', () => {
   const plan = (seconds, mode) => planForVideo({ seconds, credits: videoCost({ seconds, mode }) })
-  assert.equal(plan(600, 'cheapest'), 'pro') // 680 credits: 80 for the minutes, 600 for 150 pictures
-  assert.equal(plan(300, 'cinematic'), 'studio') // more credits than Pro includes
+  assert.equal(plan(600, 'cheapest'), 'plus') // 424 credits: 80 for the minutes, 344 for 86 pictures (one every 7 seconds)
+  assert.equal(plan(180, 'cinematic'), 'pro') // more credits than Plus includes
+  assert.equal(plan(300, 'cinematic'), 'pro') // 984 credits, within Pro's 1,000
   assert.equal(plan(600, 'cinematic'), 'studio') // more than Pro includes
-  assert.equal(planForVideo({ seconds: 600, credits: 2030 }), 'agency') // more than Studio includes
+  assert.equal(planForVideo({ seconds: 600, credits: 3950 }), 'agency') // more than Studio includes (3,900)
 })
 
 test('a channel picks Still or Animated, and one set up as partly animated keeps it', async () => {

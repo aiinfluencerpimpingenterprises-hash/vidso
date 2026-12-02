@@ -56,15 +56,17 @@ test('scene images: every picture is Nano Banana 2.1 at 4 credits, with or witho
 
 test('a video costs 8 credits a minute, plus 4 for each scene picture, plus animation', () => {
   assert.equal(videoCredits(600), 80)
-  assert.equal(videoCredits(60), 8)
-  assert.equal(videoCredits(61), 9)
+  assert.equal(videoCredits(180), 24)
+  assert.equal(videoCredits(91), 13)
+  assert.equal(videoCredits(60), 1, 'a Short pays 1 minute credit')
+  assert.equal(videoCredits(90), 1)
   assert.equal(videoCredits(0), 0)
-  assert.equal(estimateVideoCredits({ seconds: 600 }).total, 80 + 150 * 4)
+  assert.equal(estimateVideoCredits({ seconds: 600 }).total, 80 + 86 * 4) // still scenes 6 to 8 seconds, 7 on average
   assert.equal(estimateVideoCredits({ seconds: 600, mode: 'balanced' }).total, 480 + 150 * 4)
-  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'cinematic' }).total, 1280 + 150 * 4)
-  assert.equal(estimateVideoCredits({ seconds: 600, character: true }).total, 80 + 150 * 4, 'a character costs nothing more: same model, same price')
-  assert.equal(sceneAllowance(600, 'normal'), 152)
-  assert.equal(sceneAllowance(60, 'rapid'), 26)
+  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'cinematic', style: 'collage' }).total, 1280 + 150 * 4)
+  assert.equal(estimateVideoCredits({ seconds: 600, character: true }).total, 80 + 86 * 4, 'a character costs nothing more: same model, same price')
+  assert.equal(sceneAllowance(600, 'normal'), 88)
+  assert.equal(sceneAllowance(60, 'rapid'), 17, 'no Rapid pace any more')
 })
 
 test('the animation estimate is exactly what its clips are charged', async () => {
@@ -76,7 +78,7 @@ test('the animation estimate is exactly what its clips are charged', async () =>
   for (const seconds of [45, 180, 300, 510, 600]) for (const pace of ['normal', 'rapid']) for (const mode of ['balanced', 'cinematic']) {
     const clips = planScenes({ text: 'word '.repeat(2000), duration: seconds, pace, mode }).filter((x) => x.animate)
     const charged = clips.reduce((n, x) => n + creditCharge({ kind: 'video', model: model.id, duration: clipFor(x.end - x.start), scene: true }), 0)
-    assert.equal(estimateVideoCredits({ seconds, pace, mode }).animation, charged, `${seconds}s ${pace} ${mode}`)
+    assert.equal(estimateVideoCredits({ seconds, pace, mode, style: 'collage' }).animation, charged, `${seconds}s ${pace} ${mode}`)
   }
   assert.equal(estimateVideoCredits({ seconds: 0, mode: 'cinematic' }).total, 0)
 })
@@ -90,7 +92,7 @@ test('credit view adds last month\'s rollover', () => {
     { plan_status: 'active', plan: 'plus' },
     { studio_credits_used: 100, credits_carry: 40 },
   )
-  assert.equal(view.remaining, 240)
+  assert.equal(view.remaining, 450) // Plus has 510 a month
   assert.equal(view.carry, 40)
 })
 
@@ -99,7 +101,14 @@ test('studio credit view is independent of long-form counts', () => {
     { plan_status: 'active', plan: 'plus' },
     { long_form_used: 9, studio_credits_used: 56 },
   )
-  assert.equal(view.limit, 300)
-  assert.equal(view.remaining, 244)
-  assert.equal(view.compact, '244 cr')
+  assert.equal(view.limit, 510)
+  assert.equal(view.remaining, 454)
+  assert.equal(view.compact, '454 cr')
+})
+
+test('a still long-form picture costs 2 credits on Plus and Pro and 4 elsewhere; other pictures stay at 4', () => {
+  const pic = (more) => creditCharge({ kind: 'image', model: 'nano-banana-2.1', scene: true, resolution: '2K', numImages: 1, ...more })
+  assert.deepEqual(['plus', 'pro', 'studio', 'agency', ''].map((tier) => pic({ still: true, tier })), [2, 2, 4, 4, 4])
+  assert.equal(pic({ tier: 'plus' }), 4, 'a Short or an animated scene')
+  assert.equal(creditCharge({ kind: 'image', model: 'nano-banana-2.1', still: true, tier: 'plus' }), creditCharge({ kind: 'image', model: 'nano-banana-2.1' }), 'not a scene: its usual price')
 })

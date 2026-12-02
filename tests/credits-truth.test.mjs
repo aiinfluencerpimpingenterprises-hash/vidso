@@ -55,7 +55,7 @@ for (const backend of BACKENDS) {
       w.cold()
       const shown = (await gate('GET', 'usage')).body
       assert.equal(shown.studio_credits_used, 24 + 40)
-      assert.equal(shown.studio_credits_remaining, 750 - 64)
+      assert.equal(shown.studio_credits_remaining, 1000 - 64) // Pro has 1,000 a month
       const months = [...w.kv.data.keys()].filter((k) => k.includes('usage2') && k.includes(':w:'))
       assert.equal(months.length, 1, months.join(' '))
       w.kv.restore()

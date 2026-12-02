@@ -428,6 +428,7 @@ async function handleChannel(req, res, body) {
       niche: String(body?.niche || '').slice(0, 80),
       reference: Array.isArray(body?.reference) ? body.reference.slice(0, 8).map((t) => String(t).slice(0, 140)) : [],
       avoid: cleanAvoid(body?.avoid),
+      style: String(body?.style || '').slice(0, 40),
       falKey: key,
     })
     return send(res, 200, out)
@@ -592,6 +593,8 @@ async function handleThumbnail(req, res, body) {
       avoid: String(body?.avoid || '').slice(0, 300),
       note: String(body?.note || '').slice(0, 300),
       count: Math.max(1, Math.min(4, Number(body?.count) || 1)),
+      look: String(body?.look || '').slice(0, 40),
+      aspect: body?.aspect === '9:16' ? '9:16' : '16:9',
       falKey: key,
     })
     return send(res, 200, out)

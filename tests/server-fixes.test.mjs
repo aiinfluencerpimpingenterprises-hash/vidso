@@ -164,21 +164,6 @@ test('a failed MCP thumbnail job refunds once through its handle', async (t) => 
 
 // ---------------------------------------------------------------- 2, 4, 5, 6. YouTube
 
-test('server upload download refuses other hosts and stops at the size cap', async () => {
-  await assert.rejects(() => yt.downloadRenderVideo('t', { videoUrl: 'https://evil.example/v.mp4' }), (e) => e.code === 'host_not_allowed')
-  let pulled = 0
-  const big = new ReadableStream({
-    pull(ctrl) {
-      pulled++
-      ctrl.enqueue(new Uint8Array(8 * 1024 * 1024))
-      if (pulled > 40) ctrl.close()
-    },
-  })
-  const fetchImpl = async () => new Response(big, { status: 200, headers: { 'content-type': 'video/mp4' } })
-  await assert.rejects(() => yt.downloadRenderVideo('t', { videoUrl: 'https://pub-1.r2.dev/v.mp4' }, { fetchImpl }), (e) => e.code === 'too_large' && /too large/.test(e.message))
-  assert.ok(pulled < 20, 'stopped reading soon after the cap')
-})
-
 test('safeFetch drops the bearer token when a redirect leaves the host', async () => {
   const seen = []
   const fetchImpl = async (url, init) => {

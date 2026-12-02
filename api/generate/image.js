@@ -1,6 +1,6 @@
 import { SCENE_IMAGE_MODEL, SCENE_RESOLUTION, falImageInput, imageModelById } from '../../lib/fal-image.js'
 import { falVideoInput } from '../../lib/fal-video.js'
-import { evaluateFeature, evaluatePlan, evaluateStudioCredits, toHttp } from '../../lib/enforce.js'
+import { evaluateFeature, evaluatePlan, evaluateStudioCredits, resolveAccess, toHttp } from '../../lib/enforce.js'
 import { creditCharge, usesSceneAllowance } from '../../lib/studio-credits.js'
 import { addSceneAllowance, hydrateUsage, releaseStudioCredits, reserveStudioCredits, takeSceneAllowance } from '../../lib/usage-store.js'
 import { cors, readJson, requireUser, send } from '../_lib/http.js'
@@ -100,6 +100,9 @@ export default async function handler(req, res) {
     width: size?.width,
     height: size?.height,
     scene,
+    // A picture for a still long-form video: 2 credits on Plus and Pro (lib/entitlements.js still_picture_credits).
+    still: scene && !wantVideo && body.still_video === true,
+    tier: resolveAccess(user)?.tier || '',
   })
   const charge = priceOf(body.scene === true)
   const usage = await hydrateUsage(user)

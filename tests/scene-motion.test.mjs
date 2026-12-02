@@ -12,7 +12,7 @@ test('animating says what moves and which style, and never repeats the scene', (
   for (const s of VISUAL_STYLES) {
     const p = sceneMotionPrompt({ scene: SCENE, motion: 'The man presses the dough', style: s.id })
     assert.ok(p.startsWith('The man presses the dough.'), s.id)
-    // A style with its own clip text (3D What-If) uses it instead of its picture text.
+    // A style with its own clip text (3D What-If) uses it instead of its picture text (tests/visual-styles.test.mjs).
     assert.ok(p.includes(s.clip || s.prompt), s.id + ' style')
     if (s.who && !s.clip) assert.ok(p.includes(s.who), s.id + ' who')
     if (s.finish && !s.clip) assert.ok(p.includes(s.finish), s.id + ' finish')

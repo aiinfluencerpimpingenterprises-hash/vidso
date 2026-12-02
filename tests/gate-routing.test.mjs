@@ -93,10 +93,10 @@ test('studio routing is unchanged by the subpath merge', () => {
   assert.deepEqual(header.segs, ['projects'])
 })
 
-test('media/fetch stays on the one-segment gate path', () => {
-  const href = gateHref('/api/media/fetch?url=' + encodeURIComponent('https://cdn.example/a.mp3'))
+test('media/concat stays on the one-segment gate path', () => {
+  const href = gateHref('/api/media/concat?url=' + encodeURIComponent('https://cdn.example/a.mp3'))
   assert.equal(href.startsWith('/api/gate/media?'), true)
-  assert.equal(gateFullSubpath({ url: href }), 'media/fetch')
+  assert.equal(gateFullSubpath({ url: href }), 'media/concat')
   assert.match(href, /url=https%3A%2F%2Fcdn\.example%2Fa\.mp3/)
 })
 
@@ -119,3 +119,37 @@ test('the gate still imports duration helpers used by Generate Script', async ()
   assert.match(src, /from '\.\/quota\.js'/)
 })
 
+
+test('localhost sends paid steps through the live gate, so a video made there gets past the script', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../scripts/local-preview.mjs', import.meta.url), 'utf8')
+  // Without it the page called Railway directly, which refuses paid work ("Please use TubeOps to do this").
+  assert.match(src, /if \(cleanPath\(req\.url\)\.startsWith\('\/api\/gate\/'\)\) return liveGate\(req, res\)/)
+  assert.match(src, /const LIVE = 'https:\/\/www\.tubeops\.pro'/)
+  // Only the user's own sign-in and the request itself go along: no local secrets.
+  assert.match(src, /for \(const k of \['authorization', 'content-type', 'x-vidso-path', 'accept'\]\)/)
+  assert.doesNotMatch(src.slice(src.indexOf('async function liveGate'), src.indexOf('const server =')), /process\.env|FAL_KEY|SUPABASE/)
+})
+
+test('a video that stops part-way says why on the channel page, instead of its window just closing', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.match(src, /window\.fvAgentsState\?\.\(\)\?\.failed/)
+  assert.match(src, /toast\(`The video stopped at \$\{step\}: \$\{why\}\. Open the Manager's chat and press Try again\.`, 12000\)/)
+})
+
+test('the channel page asks for topics that suit its look', async () => {
+  const { readFileSync } = await import('node:fs')
+  const page = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.match(page, /style: p\.visualStyle \|\| ''/)
+  const route = readFileSync(new URL('../api/youtube/[...path].js', import.meta.url), 'utf8')
+  assert.match(route, /style: String\(body\?\.style \|\| ''\)\.slice\(0, 40\)/)
+})
+
+test('the page draws each thumbnail in the video shape and its look', async () => {
+  const { readFileSync } = await import('node:fs')
+  const html = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
+  assert.match(html, /const thumbAspect = \(fvState\.media\?\.aspect \|\| fvState\.aspect\) === '9:16' \? '9:16' : '16:9'/)
+  assert.doesNotMatch(html.slice(html.indexOf('const thumbAspect'), html.indexOf('const thumbAspect') + 9000), /aspect: '16:9'/)
+  assert.match(html, /planThumbnail\(\{.*look, aspect: thumbAspect \}\)/)
+})

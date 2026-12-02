@@ -126,11 +126,11 @@ test('a new account sees its own letter during setup, never a question mark', as
   assert.notEqual(run(null).letter, '?')
 })
 
-test('the long-form films show every style once', async () => {
+test('the long-form films show every style once, current and new', async () => {
   const { readFileSync } = await import('node:fs')
-  const { VISUAL_STYLES } = await import('../lib/visual-styles.js')
+  const { VISUAL_STYLES, NEXT_STYLES } = await import('../lib/visual-styles.js')
   const home = readFileSync(new URL('../home/index.html', import.meta.url), 'utf8')
   const made = home.slice(home.indexOf('<section class="ph-made"'), home.indexOf('<section class="sv"'))
   const styles = [...made.matchAll(/<small>[^<·]+· ([^<]+)<\/small>/g)].map((m) => m[1]).sort()
-  assert.deepEqual(styles, VISUAL_STYLES.map((s) => s.name).sort())
+  assert.deepEqual(styles, [...VISUAL_STYLES, ...NEXT_STYLES].map((s) => s.name).sort())
 })

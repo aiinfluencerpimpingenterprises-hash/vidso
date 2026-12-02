@@ -44,8 +44,8 @@ function user(tier, extra = {}) {
 
 test('max video length marketing row matches the matrix and is included on every tier', () => {
   const row = FEATURE_ROWS.find((r) => r.label === 'Max video length')
-  assert.equal(FEATURE_ROWS.length, 17)
-  assert.equal(row.plus, '10 min')
+  assert.equal(FEATURE_ROWS.length, 18)
+  assert.equal(row.plus, '10 min') // still scenes at 6 to 8 seconds let Plus's 500 credits buy a 10-minute video
   assert.equal(row.pro, '10 min')
   assert.equal(row.studio, '10 min')
   assert.equal(row.agency, '10 min')
@@ -68,10 +68,12 @@ test('annual and monthly of the same tier resolve to identical entitlements', ()
 })
 
 test('plans sell credits; video counts are never capped', () => {
-  assert.equal(ENTITLEMENTS.plus.studio_credits_per_month, 300)
-  assert.equal(ENTITLEMENTS.pro.studio_credits_per_month, 750)
-  assert.equal(ENTITLEMENTS.studio.studio_credits_per_month, 2000)
-  assert.equal(ENTITLEMENTS.agency.studio_credits_per_month, 5000)
+  assert.equal(ENTITLEMENTS.plus.studio_credits_per_month, 510) // two 10-minute still videos at 2 credits a picture, or 15 still Shorts
+  assert.equal(ENTITLEMENTS.pro.studio_credits_per_month, 1000) // 30 still 30-second Shorts
+  assert.equal(ENTITLEMENTS.studio.studio_credits_per_month, 3900) // four 5-minute animated videos
+  assert.equal(ENTITLEMENTS.agency.studio_credits_per_month, 7750) // eight
+  // Still long-form pictures: 2 credits on Plus and Pro, 4 on Studio and Agency (3 Dec 2026).
+  assert.deepEqual(['plus', 'pro', 'studio', 'agency'].map((t) => ENTITLEMENTS[t].still_picture_credits), [2, 2, 4, 4])
   for (const tier of ['plus', 'pro', 'studio', 'agency']) {
     assert.equal(isUnlimited(quotaLimit(tier, 'long_form')), true)
     assert.equal(isUnlimited(ENTITLEMENTS[tier].studio_credits_per_month), false)
@@ -88,18 +90,14 @@ test('no plan refuses a video for count: credits decide', () => {
   }
 })
 
-test('length cap: Plus 600s allowed, 601s rejected before compute', () => {
-  const ok = evaluateLength({ user: plusUser, durationSeconds: 600 })
-  assert.equal(ok.ok, true)
-  const over = evaluateLength({ user: plusUser, durationSeconds: 601 })
-  assert.equal(over.ok, false)
-  assert.equal(over.status, 400)
-  assert.equal(over.code, 'length_exceeded')
-  assert.match(over.message, /up to 10 min/)
+test('length cap: Plus makes videos up to 10 minutes too', () => {
+  assert.equal(evaluateLength({ user: plusUser, durationSeconds: 600 }).ok, true)
+  // Nothing goes past 10 minutes on any plan.
+  assert.equal(evaluateLength({ user: plusUser, durationSeconds: 601 }).status, 400)
 })
 
-test('length cap: 10 minutes on every plan, with no upgrade offered for more', () => {
-  for (const tier of ['plus', 'pro', 'studio', 'agency']) {
+test('length cap: 10 minutes on every other plan, with no upgrade offered for more', () => {
+  for (const tier of ['pro', 'studio', 'agency']) {
     assert.equal(ENTITLEMENTS[tier].max_video_length_seconds, 600)
     assert.equal(evaluateLength({ user: user(tier), durationSeconds: 600 }).ok, true)
     const over = evaluateLength({ user: user(tier), durationSeconds: 601 })
@@ -278,27 +276,27 @@ test('usage parser never treats credits as video counts', () => {
 
 test('quota display shows credits and minutes of video', () => {
   const view = quotaView({ plan_status: 'active', plan: 'plus' })
-  assert.equal(view.compact, '300 cr')
-  assert.match(view.longText, /about 4 min of video/) // 300 credits at 68 a still minute (8 + 15 pictures at 4)
+  assert.equal(view.compact, '510 cr')
+  assert.match(view.longText, /about 20 min of video/) // 510 credits at about 25 a still minute (8 + 8.6 pictures at 2)
   const left = quotaView({ plan_status: 'active', plan: 'plus' }, { studio_credits_used: 100, credits_carry: 50 })
-  assert.equal(left.compact, '250 cr')
+  assert.equal(left.compact, '460 cr')
   assert.match(left.longText, /50 rolled over/)
 })
 
 test('credits: last one allowed, then refused; rollover and up-front need count', () => {
-  const last = evaluateStudioCredits({ user: plusUser, cost: 50, used: 250 })
+  const last = evaluateStudioCredits({ user: plusUser, cost: 50, used: 460 })
   assert.equal(last.ok, true)
   assert.equal(last.remaining, 0)
-  const over = evaluateStudioCredits({ user: plusUser, cost: 50, used: 251 })
+  const over = evaluateStudioCredits({ user: plusUser, cost: 50, used: 461 })
   assert.equal(over.ok, false)
   assert.equal(over.code, 'credits_exhausted')
   assert.equal(over.requiredTier, 'pro')
-  const carried = evaluateStudioCredits({ user: plusUser, cost: 50, used: 251, carry: 100 })
+  const carried = evaluateStudioCredits({ user: plusUser, cost: 50, used: 461, carry: 100 })
   assert.equal(carried.ok, true)
-  const needs = evaluateStudioCredits({ user: plusUser, cost: 50, used: 0, need: 400 })
+  const needs = evaluateStudioCredits({ user: plusUser, cost: 50, used: 0, need: 600 })
   assert.equal(needs.ok, false)
-  assert.match(needs.message, /This video needs 400 credits/)
-  const agencyOut = evaluateStudioCredits({ user: user('agency'), cost: 1, used: 5000 })
+  assert.match(needs.message, /This video needs 600 credits/)
+  const agencyOut = evaluateStudioCredits({ user: user('agency'), cost: 1, used: 7750 })
   assert.equal(agencyOut.ok, false)
   assert.equal(agencyOut.requiredTier, undefined)
 })
@@ -311,10 +309,9 @@ test('faceless render is the only quota consumer; captions are plan-only', () =>
 })
 
 test('evaluateGeneration refuses Plus only over length', () => {
-  const ok = evaluateGeneration({ user: plusUser, durationSeconds: 600, kind: 'long_form', used: 300 })
+  const ok = evaluateGeneration({ user: plusUser, durationSeconds: 30, kind: 'short_form', used: 300 })
   assert.equal(ok.ok, true)
-  assert.equal(ok.kind, 'long_form')
-  const overLen = evaluateGeneration({ user: plusUser, durationSeconds: 901, kind: 'long_form', used: 0 })
+  const overLen = evaluateGeneration({ user: plusUser, durationSeconds: 601, kind: 'long_form', used: 0 })
   assert.equal(overLen.ok, false)
   assert.equal(overLen.code, 'length_exceeded')
 })
@@ -334,7 +331,7 @@ test('duration_id long_600 is 600 seconds', () => {
   assert.equal(secondsFromDurationId('shorts_45'), 45)
 })
 
-test('in-app duration chips stop at the advertised 10 min', () => {
+test('in-app duration chips stop at the advertised 10 min, and Plus gets them all', () => {
   assert.deepEqual(durationPresets('long', ENTITLEMENTS.plus.max_video_length_seconds).map((d) => d.seconds), [180, 300, 510, 600])
   assert.deepEqual(durationPresets('long', ENTITLEMENTS.pro.max_video_length_seconds).map((d) => d.seconds), [180, 300, 510, 600])
   assert.deepEqual(durationPresets('long', ENTITLEMENTS.studio.max_video_length_seconds).map((d) => d.seconds), [180, 300, 510, 600])
@@ -381,9 +378,9 @@ test('comped Studio email keeps top-tier access when paywall is on', () => {
   const access = resolveAccess(gifted, off)
   assert.equal(access.active, true)
   assert.equal(access.tier, 'studio')
-  assert.equal(access.entitlements.studio_credits_per_month, 2000)
+  assert.equal(access.entitlements.studio_credits_per_month, 3900)
   const q = quotaView(gifted)
-  assert.equal(q.compact, '2000 cr')
+  assert.equal(q.compact, '3900 cr')
   const stranger = resolveAccess({ email: 'someone@example.com', plan_status: 'inactive' }, off)
   assert.equal(stranger.active, false)
   const nested = resolveAccess({
@@ -400,7 +397,7 @@ test('comped Studio email keeps top-tier access when paywall is on', () => {
   }, off)
   assert.equal(xenon.active, true)
   assert.equal(xenon.tier, 'studio')
-  assert.equal(xenon.entitlements.studio_credits_per_month, 2000)
+  assert.equal(xenon.entitlements.studio_credits_per_month, 3900)
   const rishav = resolveAccess({
     email: 'rishavvashisht347@gmail.com',
     plan: 'free',
@@ -428,7 +425,7 @@ test('paid Pro email is granted when Whop has not provisioned yet', () => {
     const access = resolveAccess(paid, off)
     assert.equal(access.active, true)
     assert.equal(access.tier, 'pro')
-    assert.equal(access.entitlements.studio_credits_per_month, 750)
+    assert.equal(access.entitlements.studio_credits_per_month, 1000)
     const q = quotaView(paid)
     assert.equal(q.unlimited, false)
     assert.equal(q.tier, 'pro')
@@ -448,7 +445,7 @@ test('unused credits roll over one month, capped at a month\'s worth', async () 
   await incrementStudioCredits(u, 120, new Date('2026-01-20T00:00:00Z'))
   const feb = readUsage(u, new Date('2026-02-16T00:00:00Z'))
   assert.equal(feb.studio_credits_used, 0)
-  assert.equal(feb.credits_carry, 180)
+  assert.equal(feb.credits_carry, 390) // Plus has 510 a month
 })
 
 test('a paid video hands out free scenes, one at a time', async () => {
@@ -464,21 +461,27 @@ test('a paid video hands out free scenes, one at a time', async () => {
 test('plan cards: animated minutes match what is charged, and only features people can use are listed', async () => {
   const { animatedMinutes } = await import('../lib/pricing.js')
   const { estimateVideoCredits } = await import('../lib/studio-credits.js')
-  const minute = estimateVideoCredits({ seconds: 60, mode: 'cinematic' }).total
-  for (const t of ['plus', 'pro', 'studio', 'agency']) assert.equal(animatedMinutes(t), Math.floor(ENTITLEMENTS[t].studio_credits_per_month / minute))
+  // The minutes on a card can really be made, as videos of up to 10 minutes.
+  for (const t of ['plus', 'pro', 'studio', 'agency']) {
+    let cost = 0
+    for (let left = animatedMinutes(t); left > 0; left -= 10) cost += estimateVideoCredits({ seconds: Math.min(10, left) * 60, mode: 'cinematic' }).total
+    assert.ok(cost > 0 && cost <= ENTITLEMENTS[t].studio_credits_per_month, `${t}: ${cost}`)
+  }
   const labels = FEATURE_ROWS.map((r) => r.label).join(' | ')
   assert.doesNotMatch(labels, /brand kit|render queue|high-volume|retention score|video tools|consistent character|mcp|clipping|4k/i)
 })
 
 test('the landing page shows every style we sell, and no others', async () => {
   const { readFileSync, existsSync } = await import('node:fs')
-  const { VISUAL_STYLES } = await import('../lib/visual-styles.js')
+  const { VISUAL_STYLES, NEXT_STYLES } = await import('../lib/visual-styles.js')
   const home = readFileSync(new URL('../home/index.html', import.meta.url), 'utf8')
   const reel = home.slice(home.indexOf('<section class="lf-reel"'), home.indexOf('<section class="tb"'))
   const sold = VISUAL_STYLES.map((s) => s.name).sort()
   const names = (re) => [...new Set([...reel.matchAll(re)].map((m) => m[1]))].sort()
   assert.deepEqual(names(/lf-niche-tag">([^<]+)/g), sold)
-  assert.deepEqual(names(/height="40">([^<]+)/g), sold)
+  // The chips also show the seven new styles (the user asked for them on 2 Dec 2026, before they open in the app).
+  const shown = [...sold, ...NEXT_STYLES.map((s) => s.name)].sort()
+  assert.deepEqual(names(/height="40">([^<]+)/g), shown)
   // The seven from 2 Dec 2026 show the first ten seconds of their long-form film (uploaded by the user).
   const FILM = { round_cartoon: 'plague', glow_flat: 'ocean', real_3d: 'water', paint_cartoon: 'yawn', creepy_cartoon: 'motel', bold_cartoon: 'truce', marker_board: 'stoic' }
   for (const s of VISUAL_STYLES) {
@@ -491,6 +494,24 @@ test('the landing page shows every style we sell, and no others', async () => {
       assert.ok(existsSync(new URL('../home/' + f, import.meta.url)), f)
     }
   }
-  assert.match(reel, new RegExp(`${sold.length} proven visual styles`))
+  assert.match(reel, new RegExp(`${shown.length} proven visual styles`))
   assert.doesNotMatch(home, /67 styles|pick from 67/)
+})
+
+test('the Plus card counts videos, and its numbers are what they really cost', async () => {
+  const { PLANS, thirtySecondShorts, FEATURE_ROWS: rows } = await import('../lib/pricing.js')
+  const { estimateVideoCredits } = await import('../lib/studio-credits.js')
+  assert.equal(PLANS.plus.shortsFirst, false) // 510 credits buy two 10-minute still videos (252 each at 2 credits a picture)
+  assert.equal(PLANS.plus.tenMinute, 2)
+  assert.deepEqual(['pro', 'studio', 'agency'].map((t) => PLANS[t].tenMinute), [3, 9, 18])
+  assert.equal(estimateVideoCredits({ seconds: 600, tier: 'plus' }).total, 80 + 86 * 2)
+  assert.equal(estimateVideoCredits({ seconds: 600, tier: 'studio' }).total, 80 + 86 * 4)
+  assert.equal(estimateVideoCredits({ seconds: 30, tier: 'plus' }).total, estimateVideoCredits({ seconds: 30 }).total, 'Shorts keep 4-credit pictures')
+  assert.equal(PLANS.pro.shortsFirst, false)
+  assert.equal(thirtySecondShorts('plus'), Math.floor(510 / estimateVideoCredits({ seconds: 30 }).total))
+  assert.equal(thirtySecondShorts('plus', true), Math.floor(510 / estimateVideoCredits({ seconds: 30, mode: 'cinematic', style: 'real_3d' }).total))
+  assert.deepEqual([PLANS.plus.shortsStill, PLANS.plus.shortsAnimated], [15, 5])
+  assert.equal(thirtySecondShorts('pro'), 30)
+  assert.equal(rows.find((r) => r.label === '10-min still videos a month').plus, 'about 2 long-form videos')
+  assert.equal(rows.find((r) => r.label === 'Or fully animated video').plus, 'about 5 Shorts (30 sec)')
 })

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { falImageInput, imageSizeForAspect, SCENE_IMAGE_MODEL, SCENE_CHARACTER_MODEL } from '../lib/fal-image.js'
 import { SCENE_ANIMATION_MODEL, falVideoInput } from '../lib/fal-video.js'
 import { joinToolInput } from '../lib/scene-agent.js'
-import { animatedMinutes } from '../lib/pricing.js'
+import { animatedMinutes, animatedFiveMinute } from '../lib/pricing.js'
 
 test('scene pictures fill a 1080p frame, wide and tall', () => {
   assert.deepEqual(imageSizeForAspect('16:9', 'HD').image_size, { width: 1920, height: 1088 })
@@ -58,7 +58,8 @@ test('the server draws every scene at the size its price is for, whatever an old
 })
 
 test('every plan card still says how much animated video it really includes', () => {
-  assert.deepEqual(['plus', 'pro', 'studio', 'agency'].map(animatedMinutes), [1, 3, 10, 26]) // each animated scene also pays for its picture (2 Dec 2026)
+  assert.deepEqual(['plus', 'pro', 'studio', 'agency'].map(animatedMinutes), [2, 5, 20, 41]) // Plus 510, Pro 1,000, Studio 3,900, Agency 7,750 credits
   const page = readFileSync(new URL('../lib/pricing.js', import.meta.url), 'utf8')
-  assert.match(page, /animatedMinutes\(t\)/)
+  assert.match(page, /animatedFiveMinute\(t\)/)
+  assert.deepEqual(['pro', 'studio', 'agency'].map(animatedFiveMinute), [1, 4, 8]) // 5-minute animated long-form videos
 })

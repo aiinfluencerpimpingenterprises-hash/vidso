@@ -16,6 +16,30 @@ test('a short list of proven faceless styles, unique ids, every group used, a re
   assert.ok(visualStyleById(DEFAULT_STYLE))
 })
 
+test('the seven styles from 2 Dec 2026 are offered, first, and keep the rules they were tested with', async () => {
+  const { NEXT_STYLES, sceneMotionPrompt, resolveStyleId, styleSample } = await import('../lib/visual-styles.js')
+  const SEVEN = ['round_cartoon', 'glow_flat', 'real_3d', 'paint_cartoon', 'creepy_cartoon', 'bold_cartoon', 'marker_board']
+  assert.equal(NEXT_STYLES.length, 0)
+  assert.deepEqual(VISUAL_STYLES.slice(0, 7).map((s) => s.id), SEVEN)
+  for (const s of VISUAL_STYLES.slice(0, 7)) {
+    assert.equal(styleSample(s.id), 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/styles/' + s.id + '.jpg', s.id)
+    assert.equal(resolveStyleId(s.id), s.id)
+    assert.ok(s.prompt.length > 30 && s.who, s.id)
+    const withPerson = sceneImagePrompt({ scene: 'A cook lifts a pan', style: s.id })
+    const empty = sceneImagePrompt({ scene: 'A quiet kitchen, with nobody in it', style: s.id })
+    assert.ok(withPerson.includes(s.who), s.id)
+    assert.ok(!empty.includes(s.who) && empty.includes('Only scenery and objects.'), s.id)
+    const moving = sceneMotionPrompt({ scene: 'A cook lifts a pan', motion: 'The cook lifts the pan', style: s.id })
+    assert.ok(moving.includes(s.clip || s.prompt), s.id)
+    // Detailed face notes made a clip zoom in and lose the action: a style with its own clip text leaves them out.
+    if (s.clip) for (const part of [s.prompt, s.who, s.finish, s.whoFinish]) assert.ok(!part || !moving.includes(part), s.id)
+    // "Each character" drew a crowd (Dec 2026): describe one.
+    assert.doesNotMatch([s.who, s.whoFinish].join(' '), /\b(each|every|all) (character|person)|\bfaces\b/i, s.id)
+    // How it is drawn, never what: models draw every noun, and a name would copy someone's art.
+    assert.doesNotMatch(s.prompt, /\b(people|crowd|everyone|planet|soldier|monster|kurzgesagt|oversimplified|historically|zack|paint explainer|simple history|after skool|pixar|disney)\b/i, s.id)
+  }
+})
+
 test('profiles saved with stock footage move to the default AI style', () => {
   assert.equal(normalizeProfile({ visualStyle: 'stock' }).visualStyle, DEFAULT_STYLE)
   assert.equal(normalizeProfile({}).visualStyle, DEFAULT_STYLE)
@@ -49,7 +73,7 @@ test('every style has a prompt and a sample image', () => {
   }
 })
 
-test('scenes cover the narration end to end at the chosen pace', () => {
+test('scenes cover the narration end to end, with no pace to pick', () => {
   const sc = planScenes({ text: words(300), duration: 120, pace: 'normal', mode: 'balanced' })
   assert.equal(sc.length, 30)
   assert.equal(sc[0].start, 0)
@@ -57,8 +81,9 @@ test('scenes cover the narration end to end at the chosen pace', () => {
   assert.ok(sc.every((x) => x.text.length))
   assert.deepEqual(sc.filter((x) => x.animate).map((x) => x.i).slice(0, 3), [0, 3, 6])
   assert.ok(planScenes({ text: words(5000), duration: 1800, pace: 'hyper' }).length <= MAX_SCENES)
-  assert.equal(planScenes({ text: words(300), duration: 120, pace: 'rapid' }).length, 48)
-  assert.equal(planScenes({ text: words(300), duration: 120, pace: 'hyper' }).length, 48)
+  // A channel saved with the old Rapid pace gets the same scenes as everyone else.
+  assert.equal(planScenes({ text: words(300), duration: 120, pace: 'rapid', mode: 'balanced' }).length, 30)
+  assert.equal(planScenes({ text: words(300), duration: 120, pace: 'hyper', mode: 'balanced' }).length, 30)
   assert.ok(planScenes({ text: words(100), duration: 60, mode: 'cheapest' }).every((x) => !x.animate))
 })
 
@@ -82,7 +107,7 @@ test('asking about art style opens the visuals settings', () => {
 test('style samples: one image per style, the same in every genre', () => {
   // Samples load from the media CDN once scripts/media-origin.mjs has pointed the site at one.
   const at = (p) => mediaUrl(p, readState().origin)
-  // The Nov 2026 sample pictures ship with the site (v=3 so the older pictures are not shown from cache).
+  // The Nov 2026 sample pictures are in a folder of their own, beside older ones with the same names (v=3 so the older pictures are not shown from cache).
   assert.equal(styleSample('collage'), 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/collage.jpg?v=3')
   assert.equal(styleSample('collage', 'mystery'), 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/collage.jpg?v=3')
   assert.equal(styleSample('whiteboard'), 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/pencil.jpg?v=3')
@@ -158,4 +183,52 @@ test('a thumbnail is never drawn from a style example picture', () => {
   const inputs = [...page.matchAll(/image_urls = \[([^\]]*)\]/g)].map((m) => m[1])
   assert.ok(inputs.length >= 2)
   for (const list of inputs) assert.doesNotMatch(list, /style/i)
+})
+
+test('the planner never asks for empty establishing shots, and explainer looks may show the thing itself', async () => {
+  const { scenePrompt } = await import('../lib/scene-agent.js')
+  const scenes = [{ i: 0, text: 'Your diaphragm pulls air in.' }]
+  const what = scenePrompt({ scenes, topic: 'breathing', styleName: '3D What-If' })
+  const plain = scenePrompt({ scenes, topic: 'breathing', styleName: 'Stickman cartoon' })
+  for (const p of [what, plain]) {
+    assert.doesNotMatch(p, /wide shot of the place with nobody in it/)
+    assert.match(p, /open on a wide shot of the place with the main character in it/)
+    assert.match(p, /never two in a row: an empty room is not a scene/)
+    assert.match(p, /never show the same person in the same pose twice/)
+  }
+  // Explainer looks (teaching) show cutaways; the others keep showing people instead of diagrams.
+  assert.match(what, /show the thing itself as a clean teaching model, cutaway/)
+  assert.doesNotMatch(what, /not diagrams, charts, anatomy cutaways/)
+  assert.match(plain, /not diagrams, charts, anatomy cutaways/)
+})
+
+test('each of the seven new looks tells the planner what it needs and what topics suit it', async () => {
+  const { styleTopicsBrief, channelPrompt } = await import('../lib/channel-agent.js')
+  for (const s of VISUAL_STYLES.slice(0, 7)) {
+    assert.ok(s.plan && s.plan.length > 60, s.id + ' plan')
+    assert.ok(s.topics && s.topics.length > 60, s.id + ' topics')
+    assert.doesNotMatch(s.plan + ' ' + s.topics, /zack|kurzgesagt|historically|simple history|after skool|paint explainer|horror shorts/i, s.id)
+    assert.ok(channelPrompt({ about: 'x', style: s.id }).includes(s.topics), s.id)
+  }
+  assert.equal(styleTopicsBrief('comic'), '') // looks without topic notes leave the prompt as it was
+  assert.match(VISUAL_STYLES.find((s) => s.id === 'creepy_cartoon').topics, /never call them true/)
+})
+
+test('the seven new looks get thumbnails like their kind of channel, and a 9:16 video gets a 9:16 cover', async () => {
+  const { styleThumb, thumbnailImagePrompt, thumbnailDirectorPrompt, cleanThumbText } = await import('../lib/thumbnail-agent.js')
+  for (const s of VISUAL_STYLES.slice(0, 7)) assert.ok(styleThumb(s.id)?.brief?.length > 60, s.id)
+  assert.equal(styleThumb('comic'), null) // the other looks keep the usual thumbnails
+  const concept = { format: 'moment', subject: 'a wrinkled hand in water', text: 'PRUNE HANDS', side: 'right', background: 'a swimming pool' }
+  const tall = thumbnailImagePrompt({ concept, title: 'Why do fingers wrinkle', look: 'real_3d', aspect: '9:16' })
+  assert.match(tall, /^A 9:16 vertical YouTube Shorts cover, 1080x1920/)
+  assert.match(tall, /Setting: a plain, bright, saturated blue studio background/) // the look's own background wins
+  assert.match(tall, /No text at all/) // these covers have no headline
+  const wide = thumbnailImagePrompt({ concept, title: 'Why do fingers wrinkle' })
+  assert.match(wide, /^A 16:9 YouTube thumbnail, 1920x1080/)
+  assert.match(wide, /heavy condensed bold sans-serif/)
+  // Topic-name looks may repeat the title's words; the others still may not.
+  assert.equal(cleanThumbText('Black Hole', 'What if Earth orbited a black hole', 'glow_flat'), 'BLACK HOLE')
+  assert.equal(cleanThumbText('Black Hole', 'What if Earth orbited a black hole'), '')
+  assert.match(thumbnailImagePrompt({ concept: { ...concept, text: 'GAS STATION' }, title: 'x', look: 'creepy_cartoon' }), /red or orange capitals/)
+  assert.match(thumbnailDirectorPrompt({ title: 'x', look: 'real_3d', aspect: '9:16' }), /9:16 cover/)
 })
