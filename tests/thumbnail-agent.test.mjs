@@ -82,3 +82,30 @@ test('several ideas come back in different layouts, with the cue and accent word
   assert.match(b, /across the top/)
   assert.equal(parseDirectorConcepts('nope').length, 0)
 })
+
+test('documentary thumbnails are real colourised archive photos built from the video\'s own pictures', async () => {
+  const { styleThumb, thumbnailImagePrompt, thumbnailDirectorPrompt, cleanThumbText } = await import('../lib/thumbnail-agent.js')
+  const t = styleThumb('doc_footage')
+  assert.ok(t && t.photo)
+  const concept = { format: 'moment', subject: 'the Britannic listing in the Aegean', side: 'right', text: 'SANK IN 55 MINUTES', accent: 'SANK' }
+  const p = thumbnailImagePrompt({ concept, title: 'The Britannic', look: 'doc_footage', hasRefs: true, artStyle: 'Documentary: authentic documentary photograph' })
+  assert.match(p, /real archival photograph from the video/)
+  assert.match(p, /genuine photograph taken at the time/)
+  assert.doesNotMatch(p, /never as a photograph/)
+  assert.match(p, /never neon or oversaturated/)
+  assert.match(p, /white capitals/)
+  assert.match(thumbnailDirectorPrompt({ title: 'The Britannic', look: 'doc_footage' }), /real archival footage/)
+  // The event's own name may be on the thumbnail (TSAR BOMBA, UNABOMBER).
+  assert.equal(cleanThumbText('Tsar Bomba', 'Tsar Bomba', 'doc_footage'), 'TSAR BOMBA')
+  // Other looks are unchanged.
+  assert.match(thumbnailImagePrompt({ concept, title: 'x', look: 'real_3d', hasRefs: true }), /same art style/)
+})
+
+test('a documentary thumbnail with a real photo keeps what is in the photo', async () => {
+  const { thumbnailImagePrompt } = await import('../lib/thumbnail-agent.js')
+  const concept = { format: 'moment', subject: 'an astronaut inside the dark capsule', side: 'right', text: '' }
+  const p = thumbnailImagePrompt({ concept, title: 'Apollo 13', look: 'doc_footage', hasRefs: true })
+  assert.match(p, /never swap them for this description/)
+  assert.doesNotMatch(p, /Layout:/)
+  assert.match(thumbnailImagePrompt({ concept, title: 'Apollo 13', look: 'doc_footage' }), /Layout:/)
+})
