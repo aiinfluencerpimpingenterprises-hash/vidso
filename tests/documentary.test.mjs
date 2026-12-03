@@ -749,3 +749,34 @@ test('"Let agent choose": niche ideas ranked by YouTube views (and footage for d
   assert.match(home, /<p class="lp-why" id="lp-why" hidden><\/p>/)
   assert.match(fs.readFileSync('scripts/local-preview.mjs', 'utf8'), /\/api\/youtube\/niches'\) return localNiches/)
 })
+
+test('a clip the joining service can\'t download becomes its still picture, and the video carries on', async () => {
+  const { planJoin, stepJoin } = await import('../lib/scene-join.js')
+  const scenes = [
+    { i: 0, start: 0, end: 5, image: 'https://x/photo0.jpg' },
+    { i: 1, start: 5, end: 10, clip: 'https://bad.example/film.mp4', clipSeconds: 30, thumb: 'https://x/film-frame.jpg' },
+    { i: 2, start: 10, end: 15, clip: 'https://nasa.example/clip.mp4', clipSeconds: 20 },
+    { i: 3, start: 15, end: 20, image: 'https://x/photo3.jpg' },
+  ]
+  const plan = planJoin(scenes, { viaFrames: true })
+  const trims = plan.tasks.filter((t) => t.op === 'trim')
+  assert.equal(trims.length, 2, 'every documentary clip is cut first, even one that starts at 0, so it is cropped afterwards')
+  assert.equal(trims[0].fallback[0].url, 'https://x/film-frame.jpg', 'its own preview frame')
+  assert.equal(trims[1].fallback[0].url, 'https://x/photo3.jpg', 'or the nearest picture when it has none')
+  // The bad film fails every time; everything else works.
+  let n = 0
+  const call = async (body) => {
+    if (body.url === 'https://bad.example/film.mp4') throw Object.assign(new Error('Unable to download video'), { status: 422 })
+    return { url: 'https://out/' + body.op + '-' + (n++) + '.mp4' }
+  }
+  let r
+  for (let k = 0; k < 20; k++) { r = await stepJoin(plan, call); if (r.finished) break }
+  assert.equal(r.finished, true, 'the video is joined instead of stopping')
+  const fell = plan.tasks.find((t) => t.fellBack)
+  assert.equal(fell.op, 'frames')
+  assert.equal(fell.input.images[0].url, 'https://x/film-frame.jpg')
+  // A step with nothing to fall back on still stops the video, as before.
+  const bare = planJoin([{ i: 0, start: 0, end: 5, clip: 'https://bad.example/film.mp4' }], { viaFrames: true })
+  bare.tasks[0].fallback = null
+  await assert.rejects(async () => { for (let k = 0; k < 10; k++) await stepJoin(bare, call) }, /Joining the scenes failed/)
+})
