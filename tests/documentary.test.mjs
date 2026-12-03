@@ -658,15 +658,19 @@ test('a documentary episode opens in its own shape and length, not the channel\'
 test('topic ideas: viral videos from the YouTube API (kept a day), click-worthy but true, and documentaries ranked by real footage', async () => {
   const R = await import('../lib/topic-research.js')
   const { channelPrompt, parseChannelResponse, runChannelAgent } = await import('../lib/channel-agent.js')
-  assert.equal(R.viralQuery({ about: 'Channel about famous ships, wrecks and voyages', genre: 'documentary' }), 'famous ships, wrecks and voyages documentary')
+  // YouTube wants every word, so only the key words: no "famous", "and", "how", "lived"…
+  assert.equal(R.viralQuery({ about: 'Channel about famous ships, wrecks and voyages', genre: 'documentary' }), 'ships wrecks voyages documentary')
+  assert.equal(R.viralQuery({ about: 'Channel about how ordinary people lived in ancient Rome' }), 'ancient rome')
+  assert.equal(R.viralQuery({ about: 'Channel about famous ships, wrecks and voyages', genre: 'documentary' }, 2), 'ships wrecks documentary')
   assert.equal(R.isoSeconds('PT1H2M3S'), 3723)
   assert.equal(R.shortCount(12400000), '12.4M')
   const items = [
     { snippet: { title: 'Short one', channelTitle: 'A' }, statistics: { viewCount: '9000000' }, contentDetails: { duration: 'PT45S' } },
     { snippet: { title: 'The Wreck &amp; the Storm', channelTitle: 'B' }, statistics: { viewCount: '3000000' }, contentDetails: { duration: 'PT14M' } },
     { snippet: { title: 'Bigger', channelTitle: 'C' }, statistics: { viewCount: '5000000' }, contentDetails: { duration: 'PT21M' } },
+    { snippet: { title: 'Not a hit', channelTitle: 'D' }, statistics: { viewCount: '90000' }, contentDetails: { duration: 'PT30M' } },
   ]
-  assert.deepEqual(R.pickViral(items).map((v) => v.title), ['Bigger', 'The Wreck & the Storm'], 'long-form only, most views first')
+  assert.deepEqual(R.pickViral(items).map((v) => v.title), ['Bigger', 'The Wreck & the Storm'], 'long-form hits only (100K views or more), most views first')
   // No key: no YouTube call at all.
   let calls = 0
   assert.deepEqual(await R.findViral({ about: 'ships', env: {}, fetchImpl: async () => { calls++ } }), [])
@@ -680,8 +684,14 @@ test('topic ideas: viral videos from the YouTube API (kept a day), click-worthy 
   assert.equal(v1.length, 2)
   assert.ok(urls.every((u) => u.startsWith('https://www.googleapis.com/youtube/v3/')), 'never YouTube pages or feeds')
   assert.match(urls[0], /order=viewCount/)
+  const first = urls.length
   await R.findViral({ about: 'Channel about ships', env: { YOUTUBE_API_KEY: 'k' }, fetchImpl, cache })
-  assert.equal(urls.length, 2, 'the second time comes from the day\'s copy')
+  assert.equal(urls.length, first, 'the second time comes from the day\'s copy')
+  // Too few hits: one more search with fewer words, then no more.
+  urls.length = 0; store.clear()
+  await R.findViral({ about: 'Channel about famous ships, wrecks and voyages', genre: 'documentary', env: { YOUTUBE_API_KEY: 'k' }, fetchImpl, cache })
+  assert.equal(urls.filter((u) => u.includes('/search')).length, 2)
+  assert.match(urls.filter((u) => u.includes('/search'))[1], /q=ships\+wrecks\+documentary/)
   // The prompt: viral titles with views, click-worthy but true, and 8 documentary ideas with archive phrases.
   const doc = channelPrompt({ genre: 'documentary', about: 'ships', style: 'doc_footage', viral: [{ title: 'The Wreck', views: 3000000 }] })
   assert.match(doc, /- The Wreck \(3M views\)/)
