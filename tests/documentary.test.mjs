@@ -709,3 +709,10 @@ test('topic ideas: viral videos from the YouTube API (kept a day), click-worthy 
   assert.deepEqual(out.topics, ['Topic number two here', 'Topic number five here', 'Topic number three here', 'Topic number one here'])
   assert.deepEqual(out.footage, [40, 12, 7, 2])
 })
+
+test('the new-channel page waits long enough for viral and footage checks, and says it is a documentary', () => {
+  const cc = fs.readFileSync('lib/channel-creator.js', 'utf8')
+  assert.match(cc, /new Promise\(\(r\) => setTimeout\(\(\) => r\(null\), 45000\)\)/)
+  assert.match(cc, /const style = c\.kind === 'doc' \? 'doc_footage' : c\.style \|\| ''/)
+  assert.match(cc, /genre: c\.kind === 'doc' \? 'documentary'/)
+})
