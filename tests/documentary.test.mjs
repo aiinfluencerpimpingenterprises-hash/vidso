@@ -716,3 +716,36 @@ test('the new-channel page waits long enough for viral and footage checks, and s
   assert.match(cc, /const style = c\.kind === 'doc' \? 'doc_footage' : c\.style \|\| ''/)
   assert.match(cc, /genre: c\.kind === 'doc' \? 'documentary'/)
 })
+
+test('"Let agent choose": niche ideas ranked by YouTube views (and footage for documentaries), shared and kept 3 days', async () => {
+  const R = await import('../lib/topic-research.js')
+  assert.deepEqual(R.NICHE_TYPES, ['history', 'education', 'kids', 'storytelling', 'documentary'])
+  assert.ok(R.NICHE_IDEAS.documentary.every((n) => n.archive), 'documentary ideas carry an archive phrase')
+  assert.ok(Object.values(R.NICHE_IDEAS).flat().length <= 35, 'at most ~35 searches every 3 days')
+  // The middle of the top three decides, so one freak hit can't; thin documentaries go last.
+  const ranked = R.rankNicheEvidence([
+    { idea: 'freak', top: [279e6, 1e6, 1e6] },
+    { idea: 'steady', top: [20e6, 15e6, 13e6] },
+    { idea: 'thin', top: [90e6, 80e6, 70e6], footage: 3 },
+    { idea: 'real', top: [10e6, 9e6, 8e6], footage: 40 },
+  ])
+  assert.deepEqual(ranked.map((x) => x.idea), ['steady', 'real', 'freak', 'thin'])
+  // No key: the ideas in order with no numbers, and nothing kept, so the next visitor tries again.
+  const store = new Map()
+  const cache = { get: async (k) => store.get(k), set: async (k, v, ttl) => { store.set(k, v); assert.equal(ttl, 3 * 86400) } }
+  const plain = await R.rankNiches('history', { env: {}, cache })
+  assert.equal(plain.length, R.NICHE_IDEAS.history.length)
+  assert.equal(store.size, 0)
+  assert.deepEqual(await R.rankNiches('nope', { env: {}, cache }), [])
+  // The route is public (the landing page uses it), and both buttons use it with a ready-made fallback.
+  const routes = fs.readFileSync('api/youtube/[...path].js', 'utf8')
+  assert.ok(routes.indexOf("sub === 'niches'") < routes.indexOf('await requireUser(req)'), 'public, before sign-in')
+  const cc = fs.readFileSync('lib/channel-creator.js', 'utf8')
+  assert.match(cc, /fetch\('\/api\/youtube\/niches\?type='/)
+  assert.match(cc, /Top videos in this niche: \$\{views\} views/)
+  assert.match(cc, /const list = HERO_IDEAS\[type\] \|\| HERO_IDEAS\.history/, 'ready-made ideas when the ranking is missing')
+  const home = fs.readFileSync('home/index.html', 'utf8')
+  assert.match(home, /fetch\('\/api\/youtube\/niches\?type=' \+ encodeURIComponent\(cat\)\)/)
+  assert.match(home, /<p class="lp-why" id="lp-why" hidden><\/p>/)
+  assert.match(fs.readFileSync('scripts/local-preview.mjs', 'utf8'), /\/api\/youtube\/niches'\) return localNiches/)
+})

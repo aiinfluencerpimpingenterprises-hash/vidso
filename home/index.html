@@ -802,6 +802,7 @@
   .lp-cat.is-on{height:68px;flex-grow:1.22;border:2px solid #fff;box-shadow:0 0 0 4px rgba(255,255,255,.12)}
   .lp-cat.is-on span{background:#fff;color:#111}
   .lp-cats + .lp-box{margin-top:10px}
+  .lp-why{margin:2px 0 6px;color:rgba(245,245,244,.5);font-size:12.5px;line-height:1.4;text-align:left}
   @media(max-width:640px){.lp-cats{gap:6px;margin-top:28px}.lp-cat{height:50px;border-radius:12px}.lp-cat.is-on{height:58px;flex-grow:1.12}.lp-cat span{font-size:10.5px;padding:2px 7px;margin:4px}.hero-bg::before{top:90px;height:520px}}
   @media (prefers-reduced-motion:reduce){.hero-bg video{transition:none}.lp-cat{transition:none}}
   /* Phone start screen: the cards, grid and panels are in lib/phone-hero.css, shared with the app. */
@@ -1913,6 +1914,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
       <div class="lp-main">
         <label class="lp-sr" for="lp-about">What is the channel about?</label>
         <textarea id="lp-about" rows="2" maxlength="300" placeholder="Channel about how ordinary people lived in ancient Rome"></textarea>
+        <p class="lp-why" id="lp-why" hidden></p>
         <div class="lp-ref" id="lp-ref-row" hidden>
           <label class="lp-sr" for="lp-ref">YouTube channel link</label>
           <input id="lp-ref" type="url" inputmode="url" placeholder="youtube.com/@channel you want to be like" autocomplete="off">
@@ -3393,22 +3395,47 @@ if (window.gsap) {
     documentary: ['Channel about the events that shaped the 20th century', 'Channel about the space race and the people behind it', 'Channel about the Great Depression and how people survived it', 'Channel about famous ships, wrecks and voyages', 'Channel about the wars that redrew the map'],
     storytelling: ['Channel about the rise and fall of famous companies', 'Channel retelling Greek myths as epic stories', 'Channel with dark fantasy tales told like epics', 'Channel about the lives of history\'s most ruthless rulers', 'Channel telling true survival stories']
   }
-  var auto = document.getElementById('lp-auto'), autoT = 0
+  var auto = document.getElementById('lp-auto'), autoT = 0, why = document.getElementById('lp-why')
+  // "Let agent choose": channel ideas ranked by how their niche does on YouTube (and, for documentaries, real footage),
+  // from /api/youtube/niches (shared, kept 3 days); best first, one per click. Without it, a ready-made idea.
+  var ranked = {}, rankNext = {}
+  var short = function(n){ return n >= 1e9 ? +(n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n) }
+  function rankedIdeas(cat){
+    if (ranked[cat]) return Promise.resolve(ranked[cat])
+    return Promise.race([
+      fetch('/api/youtube/niches?type=' + encodeURIComponent(cat)).then(function(r){ return r.ok ? r.json() : null }).catch(function(){ return null }),
+      new Promise(function(res){ setTimeout(function(){ res(null) }, 15000) })
+    ]).then(function(r){ var ok = r && r.ideas && r.ideas.some(function(x){ return x.top && x.top.length }); if (ok) ranked[cat] = r.ideas; return ok ? r.ideas : null })
+  }
+  about.addEventListener('input', function(){ if (why && !why.hidden && about.value !== autoFill) why.hidden = true })
   if (auto) auto.addEventListener('click', function(){
     if (auto.classList.contains('is-busy')) return
     var on = document.querySelector('.lp-cat.is-on'), cat = on ? on.getAttribute('data-cat') : 'history'
-    var list = IDEAS[cat] || IDEAS.history
-    var pickIdx = Math.floor(Math.random() * list.length)
-    if (list[pickIdx] === about.value && list.length > 1) pickIdx = (pickIdx + 1) % list.length
-    var text = list[pickIdx]
     auto.classList.add('is-busy'); auto.querySelector('span').textContent = 'Choosing'
+    if (why) why.hidden = true
     typing++ // stop any placeholder typing
     clearTimeout(autoT)
+    rankedIdeas(cat).then(function(list){
+    var text, line = ''
+    if (list) {
+      var k = rankNext[cat] || 0
+      if (list[k % list.length].idea === about.value) k++
+      var pick = list[k % list.length]; rankNext[cat] = k + 1
+      text = pick.idea
+      var views = (pick.top || []).map(short).join(' · ')
+      line = (views ? 'Top videos in this niche: ' + views + ' views' : '') + (pick.footage != null ? (views ? ' · ' : '') + pick.footage + ' real photos and films in the archives' : '')
+    } else {
+      var plain = IDEAS[cat] || IDEAS.history
+      var pickIdx = Math.floor(Math.random() * plain.length)
+      if (plain[pickIdx] === about.value && plain.length > 1) pickIdx = (pickIdx + 1) % plain.length
+      text = plain[pickIdx]
+    }
     autoT = setTimeout(function(){
       about.value = ''
       var i = 0
-      ;(function step(){ about.value = text.slice(0, ++i); if (i < text.length) setTimeout(step, 16); else { autoFill = text; sync(); auto.classList.remove('is-busy'); auto.querySelector('span').textContent = 'Let agent choose'; about.focus() } })()
-    }, 650)
+      ;(function step(){ about.value = text.slice(0, ++i); if (i < text.length) setTimeout(step, 16); else { autoFill = text; sync(); auto.classList.remove('is-busy'); auto.querySelector('span').textContent = 'Let agent choose'; if (why && line) { why.textContent = line; why.hidden = false } about.focus() } })()
+    }, 400)
+    })
   })
   // Tab in an empty box takes the example on screen.
   about.addEventListener('keydown', function(e){ if (e.key === 'Tab' && !e.shiftKey && !about.value && about.placeholder) { e.preventDefault(); about.value = about.placeholder; autoFill = about.value; sync() } })

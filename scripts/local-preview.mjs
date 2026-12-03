@@ -113,7 +113,7 @@ function withNoAuth(file, data) {
 // the free footage keys (Openverse, DVIDS, Pixabay) for documentary searches.
 try {
   const env = fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8')
-  for (const name of ['ANTHROPIC_API_KEY', 'OPENVERSE_CLIENT_ID', 'OPENVERSE_CLIENT_SECRET', 'DVIDS_API_KEY', 'PIXABAY_API_KEY']) {
+  for (const name of ['ANTHROPIC_API_KEY', 'OPENVERSE_CLIENT_ID', 'OPENVERSE_CLIENT_SECRET', 'DVIDS_API_KEY', 'PIXABAY_API_KEY', 'YOUTUBE_API_KEY']) {
     if (process.env[name]) continue
     const m = env.match(new RegExp('^' + name + '=(.*)$', 'm'))
     if (m) process.env[name] = m[1].trim().replace(/^"|"$/g, '')
@@ -261,6 +261,14 @@ async function localGenerate(req, res, sub) {
 }
 
 // Local only: the Research page's outliers, straight from the public feeds (no login).
+/** "Let agent choose" ranking (lib/topic-research.js), as the live route serves it. */
+async function localNiches(req, res) {
+  const { NICHE_TYPES, rankNiches } = await import('../lib/topic-research.js')
+  const type = String(new URL(req.url, 'http://localhost').searchParams.get('type') || '').toLowerCase()
+  res.writeHead(NICHE_TYPES.includes(type) ? 200 : 400, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+  res.end(JSON.stringify(NICHE_TYPES.includes(type) ? { type, ideas: await rankNiches(type).catch(() => []) } : { error: 'Unknown channel type' }))
+}
+
 async function localOutliers(req, res) {
   const { findOutliers } = await import('../lib/outliers.js')
   const url = new URL(req.url, 'http://localhost')
@@ -296,6 +304,7 @@ async function liveGate(req, res) {
 const server = http.createServer((req, res) => {
   if (cleanPath(req.url).startsWith('/api/gate/')) return liveGate(req, res)
   if (req.method === 'GET' && cleanPath(req.url) === '/api/youtube/outliers') return localOutliers(req, res)
+  if (req.method === 'GET' && cleanPath(req.url) === '/api/youtube/niches') return localNiches(req, res)
   const genRoute = req.method === 'POST' && (cleanPath(req.url).match(/^\/api\/generate\/(image|image-save)$/) || [])[1]
   if (genRoute) return localGenerate(req, res, genRoute)
   const agentRoute = req.method === 'POST' && (cleanPath(req.url).match(/^\/api\/youtube\/(manager|titles|publish|scenes|compose|channel|reference|thumbnail|ideas|retention|look|analyze|documentary)$/) || [])[1]

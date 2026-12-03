@@ -1,3 +1,4 @@
+import { NICHE_TYPES, rankNiches } from '../../lib/topic-research.js'
 import { evaluateFeature, evaluatePlan, toHttp } from '../../lib/enforce.js'
 import { cleanupStorage } from '../../lib/storage-cleanup.js'
 import { cors, readJson, requireUser, send, bearer } from '../_lib/http.js'
@@ -439,6 +440,13 @@ async function handleChannel(req, res, body) {
   }
 }
 
+async function handleNiches(req, res) {
+  const type = String(new URL(req.url, 'http://x').searchParams.get('type') || '').toLowerCase()
+  if (!NICHE_TYPES.includes(type)) return send(res, 400, { error: 'Unknown channel type' })
+  res.setHeader('Cache-Control', 'public, max-age=3600')
+  try { return send(res, 200, { type, ideas: await rankNiches(type) }) } catch (_) { return send(res, 200, { type, ideas: [] }) }
+}
+
 /** Reference agent: read a YouTube channel the user wants to be like (public page + RSS only). */
 async function handleReference(req, res, body) {
   const key = falKey()
@@ -735,6 +743,9 @@ export default async function handler(req, res) {
     return handleConnectStart(req, res)
   }
 
+  // "Let agent choose": channel ideas ranked by how their niche does on YouTube (lib/topic-research.js). Public: the
+  // landing page uses it before sign-up, and the ranking is shared and kept 3 days, so traffic can't spend the quota.
+  if (sub === 'niches' && req.method === 'GET') return handleNiches(req, res)
   if (sub === 'mcp') {
     // Archived. The upload and connect routes below are a separate feature and
     // stay live, so this guard is scoped to the MCP subpath only.
