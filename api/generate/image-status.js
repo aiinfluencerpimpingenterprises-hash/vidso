@@ -4,8 +4,10 @@ import { cors, readJson, requireUser, send } from '../_lib/http.js'
 import { claimFalRefund, readFalJobHandle, requestIdFromQueueUrl } from '../_lib/fal-job.js'
 import { addSceneAllowance, releaseStudioCredits } from '../../lib/usage-store.js'
 import { upscaleClip } from '../../lib/clip-upscale.js'
+import { checkShot } from '../../lib/shot-check.js'
+import { keepFalFiles } from '../../lib/railway-media.js'
 
-export const config = { maxDuration: 30 }
+export const config = { maxDuration: 60 }
 
 function falKey() {
   return String(process.env.FAL_KEY || process.env.FAL_API_KEY || '').replace(/^Key\s+/i, '').trim()
@@ -35,8 +37,9 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' })
 
   let user
+  let token
   try {
-    ;({ user } = await requireUser(req))
+    ;({ user, token } = await requireUser(req))
   } catch (e) {
     return send(res, e.status || 401, e.body || { error: e.message || 'Unauthorized' })
   }
@@ -127,6 +130,17 @@ export default async function handler(req, res) {
       else if (job.upc > 0 && await claimFalRefund(rid + ':up')) {
         try { await releaseStudioCredits(user, job.upc); refunded = job.upc } catch (_) {}
       }
+    }
+    // A film shot is checked for a broken body the same way, and drawn again (once) if it has one.
+    if (!videoUrls.length && job?.chk && rid && job.rid === rid && requestIdFromQueueUrl(responseUrl) === rid) {
+      const seen = await checkShot({ rid, url: urls[0], falKey: key })
+      if (seen.pending) return send(res, 200, { done: false, checking: true })
+      urls.splice(0, urls.length, seen.url)
+    }
+    // Anything made by a job of this user's that we started is kept in our own storage. Railway copies it there,
+    // once, so checking again gives the same link.
+    if (job && rid && job.rid === rid && requestIdFromQueueUrl(responseUrl) === rid) {
+      urls.splice(0, urls.length, ...await keepFalFiles(token, urls))
     }
     const dims = dimsFromFalResult(result)
     return send(res, 200, {

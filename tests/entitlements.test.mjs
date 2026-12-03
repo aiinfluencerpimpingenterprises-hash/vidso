@@ -44,7 +44,7 @@ function user(tier, extra = {}) {
 
 test('max video length marketing row matches the matrix and is included on every tier', () => {
   const row = FEATURE_ROWS.find((r) => r.label === 'Max video length')
-  assert.equal(FEATURE_ROWS.length, 18)
+  assert.equal(FEATURE_ROWS.length, 19)
   assert.equal(row.plus, '10 min') // still scenes at 6 to 8 seconds let Plus's 500 credits buy a 10-minute video
   assert.equal(row.pro, '10 min')
   assert.equal(row.studio, '10 min')
@@ -473,7 +473,9 @@ test('plan cards: animated minutes match what is charged, and only features peop
 
 test('the landing page shows every style we sell, and no others', async () => {
   const { readFileSync, existsSync } = await import('node:fs')
-  const { VISUAL_STYLES, NEXT_STYLES } = await import('../lib/visual-styles.js')
+  const { VISUAL_STYLES: ALL_SOLD, NEXT_STYLES } = await import('../lib/visual-styles.js')
+  // Documentary (real footage) joins the landing page once a real one has been made.
+  const VISUAL_STYLES = ALL_SOLD.filter((s) => !s.footage)
   const home = readFileSync(new URL('../home/index.html', import.meta.url), 'utf8')
   const reel = home.slice(home.indexOf('<section class="lf-reel"'), home.indexOf('<section class="tb"'))
   const sold = VISUAL_STYLES.map((s) => s.name).sort()

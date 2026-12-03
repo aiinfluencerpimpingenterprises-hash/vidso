@@ -42,9 +42,11 @@ import {
   wwwAuthenticate,
 } from '../../lib/mcp-oauth.js'
 import { MCP_OPEN_TOOLS } from '../../lib/vidso-mcp.js'
-import { resolveVidsoUser } from '../../lib/gate-run.js'
+import { resolveVidsoUser, runGatedApi } from '../../lib/gate-run.js'
+import { brokenLinks, resolveAlt, runDocumentaryFind } from '../../lib/documentary.js'
 import { runTitleAgent } from '../../lib/title-agent.js'
 import { runShortAgent } from '../../lib/short-agent.js'
+import { runFilmPlanner } from '../../lib/film-agent.js'
 import { runThumbnailDirector, runThumbnailJudge } from '../../lib/thumbnail-agent.js'
 import { runManagerAgent } from '../../lib/manager-agent.js'
 import { runPublishAgent } from '../../lib/publish-agent.js'
@@ -624,6 +626,57 @@ async function handleTitles(req, res, body) {
   }
 }
 
+/** One step of planning a film-look video (lib/film-agent.js). */
+async function handleFilm(req, res, body) {
+  const key = falKey()
+  if (!key) return send(res, 501, { error: 'The film planner is not configured on this deployment.' })
+  try {
+    return send(res, 200, await runFilmPlanner({ body, falKey: key }))
+  } catch (e) {
+    return send(res, e.status || 502, { error: e.status ? e.message : 'The film planner is busy. Try again in a moment.' })
+  }
+}
+
+/**
+ * Documentary footage for a batch of shots (lib/documentary.js). Pexels clips come through Railway with the
+ * user's own sign-in, like the stock search always did; only links pass through here, never the files.
+ */
+async function handleDocumentary(req, res, token, user, body) {
+  const key = falKey()
+  if (!key) return send(res, 501, { error: 'Documentaries are not configured on this deployment.' })
+  // A Commons picture is copied into our storage by Railway (fal can't fetch Wikimedia), with the user's sign-in.
+  const mirror = async (url) => {
+    const out = await runGatedApi({ token, user, method: 'POST', subpath: 'faceless/footage/mirror', body: { url } })
+    if (out?.status === 200 && out.body?.url) return String(out.body.url)
+    throw new Error('Could not copy that picture')
+  }
+  // A kept candidate being used: open its file (NASA videos, DVIDS assets, Commons pictures through Railway).
+  if (body?.resolve) {
+    try { return send(res, 200, { url: await resolveAlt(body.resolve, { mirror }) }) } catch (_) { return send(res, 200, { url: '' }) }
+  }
+  // Which of a video's footage links no longer download, so they can be replaced before joining.
+  if (Array.isArray(body?.check)) return send(res, 200, { bad: await brokenLinks(body.check).catch(() => []) })
+  const aspect = body?.aspect === '9:16' ? '9:16' : '16:9'
+  const pexels = async (query) => {
+    const out = await runGatedApi({ token, user, method: 'POST', subpath: 'faceless/broll/search', body: { query, aspect, per_page: 6 } })
+    return out?.status === 200 ? out.body?.clips || [] : []
+  }
+  try {
+    const shots = await runDocumentaryFind({
+      shots: Array.isArray(body?.shots) ? body.shots : [],
+      topic: String(body?.topic || '').slice(0, 300),
+      aspect,
+      used: (Array.isArray(body?.used) ? body.used : []).slice(-400).map((u) => String(u).slice(0, 600)),
+      falKey: key,
+      pexels,
+      mirror,
+    })
+    return send(res, 200, { shots })
+  } catch (e) {
+    return send(res, 502, { error: e.message || 'Could not find footage' })
+  }
+}
+
 /** A Short's narration, written to its length. */
 async function handleShort(req, res, body) {
   const key = falKey()
@@ -728,7 +781,9 @@ export default async function handler(req, res) {
   if (sub === 'settings' && req.method === 'POST') return handleSettings(req, res, token, await readJson(req))
   if (sub === 'upload' && req.method === 'POST') return handleUpload(req, res, token, await readJson(req))
   if (sub === 'titles' && req.method === 'POST') return handleTitles(req, res, await readJson(req))
+  if (sub === 'film' && req.method === 'POST') return handleFilm(req, res, await readJson(req))
   if (sub === 'short' && req.method === 'POST') return handleShort(req, res, await readJson(req))
+  if (sub === 'documentary' && req.method === 'POST') return handleDocumentary(req, res, token, user, await readJson(req))
   if (sub === 'thumbnail' && req.method === 'POST') return handleThumbnail(req, res, await readJson(req))
   if (sub === 'manager' && req.method === 'POST') return handleManager(req, res, await readJson(req))
   if (sub === 'publish' && req.method === 'POST') return handlePublish(req, res, await readJson(req))

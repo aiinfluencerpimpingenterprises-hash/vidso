@@ -199,12 +199,18 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-async function generateFalMedia(body, { timeoutMs, waitLabel } = {}) {
+async function generateFalMedia(body, { timeoutMs, waitLabel, onStart } = {}) {
   const startUrl = sameOriginApi('/api/generate/image')
   if (!startUrl) throw new Error((waitLabel || 'Generation') + ' is only available on the live app.')
   const start = await reqTo(startUrl, 'POST', body)
   if (Array.isArray(start.urls) && start.urls.length) return start
   if (!start.statusUrl || !start.responseUrl) throw new Error('Could not start the job.')
+  try { onStart?.({ statusUrl: start.statusUrl, responseUrl: start.responseUrl, handle: start.handle || '' }) } catch (_) {}
+  return waitForFal(start, body, { timeoutMs, waitLabel })
+}
+
+/** Wait for a job that has already started (and been paid for). Starts nothing. */
+async function waitForFal(start, body = {}, { timeoutMs, waitLabel } = {}) {
   const pollUrl = sameOriginApi('/api/generate/image-status')
   const deadline = Date.now() + (Number(timeoutMs) > 0 ? Number(timeoutMs) : 180000)
   const base = body.kind === 'video' ? 4000 : 1800
@@ -247,8 +253,9 @@ async function generateFalMedia(body, { timeoutMs, waitLabel } = {}) {
   throw new Error('Timed out waiting for the ' + (waitLabel || 'result') + '. Try again.')
 }
 
-function generateImageFal(body) {
-  return generateFalMedia(body, { timeoutMs: 180000, waitLabel: 'image' })
+function generateImageFal(body, { onStart } = {}) {
+  // A film shot is checked too, and may be drawn again (lib/shot-check.js).
+  return generateFalMedia(body, { timeoutMs: body?.check ? 540000 : 180000, waitLabel: 'image', onStart })
 }
 
 /**
@@ -507,7 +514,8 @@ export const api = {
     credits: () => gatedReq('GET', '/api/usage'),
   },
   upload: {
-    file: (formData) => req('POST', '/api/upload', formData, true),
+    // Straight to Railway: through /rapi the file would go through the website's host, which charges for it.
+    file: (formData) => reqTo(RAILWAY + '/api/upload', 'POST', formData, true),
     list: ()         => req('GET',  '/api/upload'),
     del:  (id)       => req('DELETE', `/api/upload/${id}`),
   },
@@ -519,7 +527,9 @@ export const api = {
     deleteVo: (id)    => req('DELETE', `/api/tts/library/${id}`),
   },
   generate: {
-    image: (body) => generateImageFal(body),
+    image: (body, opts) => generateImageFal(body, opts),
+    /** Collect a picture that was already started and paid for. Starts nothing. */
+    wait: (started) => waitForFal(started, {}, { timeoutMs: 180000, waitLabel: 'image' }),
     // Clips can sit in fal's queue for minutes before they start; 15 minutes covers a busy queue.
     video: (body) => generateFalMedia({ ...body, kind: 'video' }, { timeoutMs: 900000, waitLabel: 'video' }),
     imageSave: (body) => {
@@ -728,24 +738,17 @@ export const api = {
     /** Give back a failed narration job's credits (the server checks the job really failed). */
     refundMedia: (jobId) => gatedReq('POST', '/api/faceless/media/refund', { jobId }, { timeoutMs: 20000 }),
     concatVoiceovers: (urls) => gatedReq('POST', '/api/media/concat', { urls }),
-    /** Same-origin proxy for CDN voiceover parts (avoids browser CORS on join). */
-    voiceoverFetchUrl: (fileUrl) => {
-      const origin = (typeof location !== 'undefined' && /^https?:/.test(location.origin)) ? location.origin : ''
-      if (!origin) return String(fileUrl || '')
-      return origin + '/api/gate/media?p=fetch&url=' + encodeURIComponent(String(fileUrl || ''))
-    },
     // body: { query, aspect } → { clips }
     searchBroll: (body) => gatedReq('POST', '/api/faceless/broll/search', body),
     // body: { voiceover_url, duration, words, timeline, aspect, caption, music }
     startRender: (body) => gatedReq('POST', '/api/faceless/render', body),
     // A status check that hangs must not freeze the render poll (it skips ticks while one is in flight).
     pollRender: (jobId) => reqTo(BASE + `/api/faceless/render/${jobId}`, 'GET', null, false, { timeoutMs: 30000 }),
-    /** Server-side copy of a finished render into My Files; returns { url }. */
+    /** Railway puts a finished render in storage; returns { url }. */
     saveRender: (jobId, title) => reqTo(sameOriginApi('/api/youtube/runs?op=save-render'), 'POST', { jobId, title: title || '' }, false, { timeoutMs: 295000 }),
-    /** True when API calls go through the /rapi proxy, where big downloads are unreliable. */
-    proxied: () => !/up\.railway\.app$/.test(new URL(BASE, 'https://x').hostname),
+    /** The video itself, straight from Railway: only for when saving it failed. */
     downloadRender: async (jobId) => {
-      const res = await fetch(BASE + `/api/faceless/render/${jobId}/download`, {
+      const res = await fetch(RAILWAY + `/api/faceless/render/${jobId}/download`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       })
       if (!res.ok) {

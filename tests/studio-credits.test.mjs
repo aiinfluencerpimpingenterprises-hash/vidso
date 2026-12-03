@@ -64,6 +64,7 @@ test('a video costs 8 credits a minute, plus 4 for each scene picture, plus anim
   assert.equal(estimateVideoCredits({ seconds: 600 }).total, 80 + 86 * 4) // still scenes 6 to 8 seconds, 7 on average
   assert.equal(estimateVideoCredits({ seconds: 600, mode: 'balanced' }).total, 480 + 150 * 4)
   assert.equal(estimateVideoCredits({ seconds: 600, mode: 'cinematic', style: 'collage' }).total, 1280 + 150 * 4)
+  assert.equal(estimateVideoCredits({ seconds: 600, mode: 'cinematic' }).total, 1936, 'the film look (tests/film.test.mjs)')
   assert.equal(estimateVideoCredits({ seconds: 600, character: true }).total, 80 + 86 * 4, 'a character costs nothing more: same model, same price')
   assert.equal(sceneAllowance(600, 'normal'), 88)
   assert.equal(sceneAllowance(60, 'rapid'), 17, 'no Rapid pace any more')

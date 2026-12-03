@@ -5,6 +5,8 @@ import { creditCharge, usesSceneAllowance } from '../../lib/studio-credits.js'
 import { addSceneAllowance, hydrateUsage, releaseStudioCredits, reserveStudioCredits, takeSceneAllowance } from '../../lib/usage-store.js'
 import { cors, readJson, requireUser, send } from '../_lib/http.js'
 import { falJobHandle } from '../_lib/fal-job.js'
+import { FILM_IMAGE_MODEL } from '../../lib/film.js'
+import { rememberShot } from '../../lib/shot-check.js'
 
 export const config = { maxDuration: 30 }
 
@@ -89,6 +91,8 @@ export default async function handler(req, res) {
   const label = wantVideo ? 'Video' : 'Image'
   // A video's own scene clips are upscaled to 1080p when they are ready (api/generate/image-status.js).
   const upscale = wantVideo && body.scene === true
+  // One paid film shot, at its normal size, is checked for broken bodies when it is ready (lib/shot-check.js).
+  const film = !wantVideo && body.scene === true && model.id === FILM_IMAGE_MODEL
   const priceOf = (scene) => creditCharge({
     kind: wantVideo ? 'video' : 'image',
     model: model.id,
@@ -159,6 +163,8 @@ export default async function handler(req, res) {
       await refund()
       return send(res, 502, { error: 'The ' + label.toLowerCase() + ' service did not return a request handle' })
     }
+    const check = film && body.check === true && held > 0 && [SCENE_RESOLUTION, '1K'].includes(input.resolution) && Number(input.num_images) === 1
+      && await rememberShot(data.request_id, { endpoint, input }).catch(() => false)
     return send(res, 200, {
       kind: wantVideo ? 'video' : 'image',
       model: model.id,
@@ -173,7 +179,7 @@ export default async function handler(req, res) {
       creditsLimit: credits.limit,
       // Send back to /api/generate/image-status: it lets a failed job give its
       // credits (or free scene) back once, to this user only.
-      handle: falJobHandle({ user, requestId: data.request_id, charge: held, free, upscale, upscaleCharge: upscale ? Math.min(held, charge - priceOf(false)) : 0 }),
+      handle: falJobHandle({ user, requestId: data.request_id, charge: held, free, check, upscale, upscaleCharge: upscale ? Math.min(held, charge - priceOf(false)) : 0 }),
     })
   } catch (e) {
     await refund()

@@ -56,7 +56,7 @@ test('runs on fal with a fallback model and refuses a thin niche', async () => {
   }
   const out = await runIdeasAgent({ niche: 'health', videos: SOURCES, falKey: 'k', fetchImpl })
   assert.equal(out.ideas.length, 3)
-  assert.equal(out.model, 'google/gemini-2.5-flash')
+  assert.equal(out.model, 'google/gemini-2.5-flash-lite')
   await assert.rejects(runIdeasAgent({ videos: SOURCES.slice(0, 2), falKey: 'k', fetchImpl }), /Not enough breakout/)
   await assert.rejects(runIdeasAgent({ videos: SOURCES }), /not configured/)
 })

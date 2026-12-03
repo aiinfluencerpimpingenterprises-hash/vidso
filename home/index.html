@@ -598,6 +598,128 @@
   @media (prefers-reduced-motion:reduce){.ag-lines p,.ag-msg.ai{animation:none;opacity:1}.ag-card:hover{transform:none}}
   /* meet your agents */
   .lf-meet{position:relative;z-index:2;padding:8px 0 24px}
+  /* Two feature sections after vid.ai's recordings: a dark card, words on one side and a small moving picture on the other. */
+  .lf-show{position:relative;z-index:2;max-width:1120px;margin:0 auto;padding:12px 28px 28px}
+  .ls-card{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:44px;align-items:center;padding:44px 40px 44px 56px;border-radius:28px;background:#0b0b0c;border:1px solid rgba(255,255,255,.08)}
+  .lf-show.is-flip .ls-card{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);padding:44px 56px 44px 40px}
+  .ls-copy h2{margin:0;font-size:clamp(32px,3.2vw,44px);line-height:1.12}
+  .ls-copy h2 em{font-style:normal;color:#ff5a6e}
+  .ls-copy p{margin:16px 0 0;max-width:27em;color:rgba(245,245,244,.6);font-size:16px;line-height:1.55}
+  .ls-points{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:11px}
+  .ls-points li{display:flex;align-items:center;gap:11px;color:rgba(245,245,244,.78);font-size:14.5px}
+  .ls-points i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:rgba(255,45,72,.1);color:#ff5a6e}
+  .ls-points svg{width:15px;height:15px}
+  .ls-cta{display:flex;align-items:center;gap:18px;margin-top:26px}
+  .ls-btn{display:inline-flex;align-items:center;padding:11px 18px;border-radius:999px;background:#ff2d48;color:#fff;font-size:14.5px;font-weight:600;text-decoration:none}
+  .ls-btn:hover{background:#ff4560}
+  .ls-link{color:rgba(245,245,244,.62);font-size:14.5px;text-decoration:none}
+  .ls-link:hover{color:#fff}
+  .ls-note{margin:10px 0 0;text-align:center;color:rgba(245,245,244,.36);font-size:12px}
+  .ls-art{position:relative;padding:16px;border-radius:20px;background:radial-gradient(120% 90% at 70% 0%,rgba(255,45,72,.12),transparent 60%),#121214;border:1px solid rgba(255,255,255,.07)}
+  .ls-art img{display:block;object-fit:cover}
+  /* Post kit, after vid.ai's calendar: the AI writes each video's post, and the week fills with a video a day, each in another style. */
+  .ps-art{padding:14px}
+  .pw-post{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#1a1a1d;border:1px solid rgba(255,255,255,.07)}
+  .pw-post img{flex:none;width:40px;height:40px;border-radius:9px;transition:opacity .3s}
+  .pw-post>span{flex:1;min-width:0}
+  .pw-post small{display:block;color:#ff7a8a;font-size:11px;font-weight:600}
+  .pw-post small.is-done{color:#5ee07d}
+  .pw-post b{display:block;min-height:19px;overflow:hidden;color:#f5f2ec;font-size:14px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+  .pw-post b.is-typing::after{content:"";display:inline-block;width:2px;height:14px;margin-left:2px;vertical-align:-2px;background:#ff5a6e;animation:ps-blink .8s steps(1) infinite}
+  .pw-post i{display:block;min-height:15px;color:rgba(245,245,244,.4);font-size:11px;font-style:normal;opacity:0;transition:opacity .4s}
+  .pw-post i.is-on{opacity:1}
+  .pw-post em{flex:none;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);color:rgba(245,245,244,.8);font-size:11px;font-style:normal;font-weight:600}
+  .pw-post em.is-ready{background:rgba(52,199,89,.16);color:#5ee07d}
+  @keyframes ps-blink{50%{opacity:0}}
+  .pw-cal{margin-top:10px;padding:12px;border-radius:14px;background:#151517;border:1px solid rgba(255,255,255,.06)}
+  .pw-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .pw-yt{display:inline-flex;align-items:center;gap:7px;color:#f5f2ec;font-size:13px;font-weight:600}
+  .pw-yt svg{width:20px;height:14px}
+  .pw-head em{padding:2px 8px;border-radius:999px;background:rgba(52,199,89,.13);color:#5ee07d;font-size:10.5px;font-style:normal;font-weight:600}
+  .pw-head small{margin-left:auto;color:rgba(245,245,244,.45);font-size:11.5px}
+  .pw-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  .pw-day{display:grid;gap:5px;justify-items:center}
+  .pw-day>small{color:rgba(245,245,244,.4);font-size:9.5px;font-weight:600;letter-spacing:.06em}
+  .pw-day>b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:rgba(245,245,244,.8);font-size:11.5px;font-weight:600}
+  .pw-day.is-today>small{color:#ff7a8a}
+  .pw-day.is-today>b{background:#ff2d48;color:#fff}
+  .pw-slot{position:relative;width:100%;aspect-ratio:1/1;border-radius:9px;background:rgba(255,255,255,.035);border:1px dashed rgba(255,255,255,.08);overflow:hidden}
+  .pw-slot img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transform:scale(1.08);transition:opacity .5s,transform .6s}
+  .pw-slot.is-full{border:1px solid rgba(255,255,255,.12)}
+  .pw-slot.is-full img{opacity:1;transform:none}
+  .pw-slot.is-new{box-shadow:0 0 0 2px #ff2d48}
+  .pw-slot::after{content:"✓";position:absolute;right:4px;top:4px;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#34c759;color:#fff;font-size:9px;font-weight:800;opacity:0;transform:scale(.5);transition:opacity .3s .3s,transform .3s .3s}
+  .pw-slot.is-full::after{opacity:1;transform:none}
+  .pw-day>i{min-height:12px;color:rgba(245,245,244,.5);font-size:9.5px;font-style:normal;white-space:nowrap}
+  .pw-foot{display:flex;justify-content:space-between;gap:10px;margin-top:12px;color:rgba(245,245,244,.45);font-size:11px}
+  .pw-foot span:first-child{color:rgba(245,245,244,.75)}
+  /* Claude / ChatGPT: a chat where the assistant makes a Short with TubeOps; the tabs switch the assistant. */
+  .ai-art{padding:14px}
+  .ai-tabs{display:flex;gap:4px;margin-bottom:12px}
+  .ai-tabs button{display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 7px;border:0;border-radius:999px;background:transparent;color:rgba(245,245,244,.55);font:inherit;font-size:12.5px;cursor:pointer;transition:background .3s,color .3s}
+  .ai-tabs button:hover{color:#fff}
+  .ai-tabs button.is-on{background:rgba(255,255,255,.1);color:#fff}
+  .ai-tabs button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  /* The real marks: Claude's orange spark on its own, OpenAI's knot in black on a white circle. */
+  .ai-mark{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%}
+  .ai-mark svg{width:18px;height:18px}
+  .ai-mark.is-gpt{background:#fff}
+  .ai-mark.is-gpt svg{width:14px;height:14px}
+  .ai-win{display:flex;flex-direction:column;min-height:440px;border-radius:14px;background:#151517;border:1px solid rgba(255,255,255,.07);overflow:hidden}
+  .ai-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .ai-name{display:inline-flex;align-items:center;gap:8px;color:#f5f2ec;font-size:13px}
+  .ai-name b{font-weight:600}
+  .ai-top em{padding:3px 9px;border-radius:999px;background:rgba(52,199,89,.13);color:#5ee07d;font-size:10.5px;font-style:normal;font-weight:600}
+  .ai-chat{flex:1;display:flex;flex-direction:column;gap:10px;padding:14px}
+  .ai-chat [data-ai-step]{opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s}
+  .ai-chat [data-ai-step].is-in{opacity:1;transform:none}
+  .ai-msg{max-width:84%;margin:0;color:rgba(245,245,244,.85);font-size:13px;line-height:1.5}
+  .ai-msg.is-you{align-self:flex-end;padding:9px 13px;border-radius:14px 14px 4px 14px;background:rgba(255,255,255,.08);color:#f5f2ec}
+  .ai-tool{align-self:flex-start;margin:0;padding:4px 10px;border-radius:999px;background:rgba(255,45,72,.1);color:#ff8a98;font-size:11.5px;font-weight:500}
+  .ai-tool span,.ai-card small span{color:#5ee07d}
+  .ai-card{display:flex;gap:12px;align-items:center;padding:8px;border-radius:12px;background:#1d1d20;border:1px solid rgba(255,255,255,.08)}
+  .ai-card video{flex:none;width:78px;aspect-ratio:9/16;border-radius:8px;object-fit:cover;background:#111}
+  .ai-card>span{min-width:0}
+  .ai-card small{display:block;color:rgba(245,245,244,.55);font-size:11px}
+  .ai-card b{display:block;margin-top:4px;color:#f5f2ec;font-size:14px;font-weight:600;line-height:1.3}
+  .ai-card i{display:block;margin-top:2px;color:rgba(245,245,244,.5);font-size:11.5px;font-style:normal}
+  .ai-card a{display:inline-block;margin-top:8px;color:#ff7a8a;font-size:12px;font-weight:600}
+  .ai-input{display:flex;align-items:center;justify-content:space-between;margin:0 12px 12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);color:rgba(245,245,244,.4);font-size:12.5px}
+  .ai-input i{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:#ff2d48;color:#fff;font-style:normal;font-size:13px;font-weight:700}
+  @media (prefers-reduced-motion:reduce){.ai-chat [data-ai-step]{transition:none}}
+  /* Documentary: a frame that plays through a film's real shots, each with its line and source, over a strip of all twelve. */
+  .ds-art{padding:14px}
+  .ds-tabs{display:flex;align-items:center;gap:4px;margin-bottom:12px}
+  .ds-tabs button{padding:6px 12px;border:0;border-radius:999px;background:transparent;color:rgba(245,245,244,.55);font:inherit;font-size:12.5px;cursor:pointer;transition:background .3s,color .3s}
+  .ds-tabs button.is-on{background:rgba(255,255,255,.1);color:#fff}
+  .ds-score{margin-left:auto;padding:4px 10px;border-radius:999px;background:rgba(52,199,89,.13);color:#5ee07d;font-size:11.5px;font-weight:600}
+  .ds-stage{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:#1a1a1d}
+  .ds-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .ds-tabs button:hover{color:#fff}
+  .ds-tabs button:focus-visible,.ds-shot:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .ds-stage::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.82));pointer-events:none}
+  .ds-src{position:absolute;z-index:1;left:10px;top:10px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-size:11.5px;font-weight:600}
+  .ds-src.is-ai{background:rgba(255,45,72,.88)}
+  .ds-n{position:absolute;z-index:1;right:10px;top:10px;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.55);color:rgba(255,255,255,.85);font-size:11px;font-variant-numeric:tabular-nums}
+  .ds-line{position:absolute;z-index:1;left:14px;right:14px;bottom:16px;margin:0;color:#fff;font-size:14px;font-weight:500;line-height:1.35;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+  .ds-prog{position:absolute;z-index:1;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.15)}
+  .ds-prog i{display:block;height:100%;width:0;background:#ff2d48;transition:width .4s linear}
+  .ds-strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:8px}
+  .ds-shot{position:relative;display:block;padding:0;border:0;cursor:pointer;aspect-ratio:16/10;border-radius:5px;background-size:400% 300%;background-color:#1a1a1d;opacity:.5;outline:2px solid transparent;outline-offset:-2px;transition:opacity .3s,outline-color .3s}
+  .ds-shot::after{content:"";position:absolute;left:3px;bottom:3px;width:6px;height:6px;border-radius:50%;background:#34c759;box-shadow:0 0 0 1.5px rgba(0,0,0,.5)}
+  .ds-shot.is-ai::after{background:#ff2d48}
+  .ds-shot.is-on{opacity:1;outline-color:#fff}
+  .ds-foot{display:flex;align-items:center;gap:14px;margin-top:10px;color:rgba(245,245,244,.55);font-size:11.5px}
+  .ds-foot span:last-child{margin-left:auto}
+  .ds-foot i{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#34c759}
+  .ds-foot i.is-ai{background:#ff2d48}
+  @media(max-width:900px){
+    .ls-card,.lf-show.is-flip .ls-card{grid-template-columns:minmax(0,1fr);gap:26px;padding:32px 20px 20px}
+    .lf-show.is-flip .ls-art{order:2}
+    .lf-show{padding:8px 16px 24px}
+  }
+  @media(max-width:480px){.pw-days{gap:4px}.pw-day>i{display:none}.pw-head small,.pw-foot span:last-child{display:none}.ds-tabs button{padding:5px 10px;white-space:nowrap}.ds-score{display:none}.ds-strip{grid-template-columns:repeat(6,minmax(0,1fr))}.ds-shot:nth-child(n+7){display:none}.ds-foot span:last-child{display:none}.ds-line{font-size:12.5px}}
+  @media (prefers-reduced-motion:reduce){.pw-slot img,.pw-slot::after,.pw-post i,.ds-shot,.ds-prog i{transition:none}.pw-post b.is-typing::after{animation:none}}
   .mt-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center;padding:20px 20px 20px 56px;border-radius:28px;background:#0b0b0c;border:1px solid rgba(255,255,255,.08)}
   .mt-copy h2{margin:0;font-size:clamp(34px,3.4vw,46px)}
   .mt-copy p{margin-top:16px;max-width:26em;color:rgba(245,245,244,.6);font-size:16.5px;line-height:1.55}
@@ -671,7 +793,7 @@
   .hero::before{display:none}
   .hero > .wrap{position:relative;z-index:2}
   .hero > .hero-pin,.hero > .hero-alt{z-index:2}
-  .lp-cats{display:flex;align-items:flex-end;justify-content:center;gap:8px;width:min(720px,100%);margin:40px auto 0}
+  .lp-cats{display:flex;align-items:flex-end;justify-content:center;gap:8px;width:min(880px,100%);margin:40px auto 0} /* five types since Documentary */
   .lp-cat{position:relative;flex:1 1 0;min-width:0;height:58px;display:flex;align-items:flex-end;padding:0;overflow:hidden;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:#141416;cursor:pointer;transition:height .3s cubic-bezier(.2,.8,.2,1),flex-grow .3s cubic-bezier(.2,.8,.2,1),border-color .2s,box-shadow .2s}
   .lp-cat video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
   .lp-cat::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.45),transparent 60%);pointer-events:none}
@@ -788,32 +910,41 @@
     .ph-vid b{display:block;overflow:hidden;font-size:14.5px;font-weight:500;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
     .ph-vid small{display:block;margin-top:1px;overflow:hidden;color:rgba(245,242,236,.55);font-size:12.5px;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
   }
-  @media(min-width:641px) and (max-width:900px){.ph-vid:last-child{display:none}} /* twenty-one don't fill rows of two */
+  /* Two rows show (three across, two on tablets; four cards on phones), then "See more" opens the rest. h2 is child 1. */
+  .ph-more{grid-column:1/-1;justify-self:center;display:block;width:fit-content;margin:10px auto 0;padding:10px 22px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.06);color:#f5f2ec;font:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:background .2s,border-color .2s}
+  .ph-more:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.28)}
+  .ph-made.is-open .ph-more{display:none}
+  @media(min-width:901px){.ph-made:not(.is-open) .ph-vid:nth-child(n+8){display:none}}
+  @media(min-width:641px) and (max-width:900px){.ph-made:not(.is-open) .ph-vid:nth-child(n+6){display:none}}
   @media(min-width:901px){
     html body .ph-made{grid-template-columns:repeat(3,minmax(0,1fr))}
     .hero{min-height:max(620px,calc(100svh - 190px))} /* the first row shows before scrolling */
   }
-  @media(max-width:640px){.ph-vid.mv-more{display:none}}
+  @media(max-width:640px){.ph-made:not(.is-open) .ph-vid:nth-child(n+6){display:none}}
   .sv{position:relative;z-index:2;max-width:1390px;margin:0 auto;padding:8px 40px 96px}
   .sv h2{max-width:none;margin:0;font-weight:400;font-size:34px;line-height:1.2;letter-spacing:-.02em;color:#f6f3ee;text-align:left}
   .sv p{margin:6px 0 22px;color:rgba(245,242,236,.55);font-size:14.5px;line-height:1.4}
-  .sv-row{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
-  .sv-card{flex:0 0 calc((100% - 56px) / 5);position:relative;display:block;min-width:0;padding:0;overflow:hidden;aspect-ratio:9/16;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:#151517;color:#fff;font:inherit;text-align:left;cursor:pointer;transition:border-color .2s}
+  .sv-track{overflow:hidden;margin:0 -40px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+  .sv-row{display:flex;flex-wrap:nowrap;gap:14px;width:max-content;padding:6px 14px 8px 0;animation:sv-run 70s linear infinite} /* room above and below so the moving cards' edges are never clipped */
+  .sv-track:hover .sv-row,.sv-track:focus-within .sv-row{animation-play-state:paused}
+  @keyframes sv-run{to{transform:translateX(-50%)}}
+  .sv-card{flex:0 0 230px;transform:translateZ(0);position:relative;display:block;min-width:0;padding:0;overflow:hidden;aspect-ratio:9/16;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:#151517;color:#fff;font:inherit;text-align:left;cursor:pointer;transition:border-color .2s}
   .sv-card:hover{border-color:rgba(255,255,255,.28)}
   .sv-card:focus-visible{outline:2px solid #fff;outline-offset:2px}
   .sv-card video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
-  .sv-card::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.72) 55%,rgba(0,0,0,.88));pointer-events:none}
+  .sv-card::after{content:"";position:absolute;inset:40% -1px -1px;background:linear-gradient(transparent,rgba(0,0,0,.72) 50%,#000 92%);pointer-events:none}
   .sv-card>span{position:absolute;z-index:1;left:14px;right:14px;bottom:13px}
   .sv-card b{display:block;font-size:14.5px;font-weight:500;line-height:1.3}
   .sv-card small{display:block;margin-top:3px;color:rgba(255,255,255,.7);font-size:12.5px;line-height:1.3}
-  @media(max-width:900px){.sv-card{flex-basis:calc((100% - 28px) / 3)}}
+  @media(max-width:900px){.sv-card{flex-basis:190px}}
+  @media (prefers-reduced-motion:reduce){.sv-track{overflow-x:auto}.sv-row{animation:none}.sv-row .sv-card[aria-hidden]{display:none}}
   @media(max-width:640px){
     .sv{padding:0 0 48px}
     .sv h2{font-size:25px;text-align:center}
     .sv p{margin:6px 12px 16px;font-size:13.5px;text-align:center}
-    .sv-row{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:10px;padding:0 12px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 12px;scrollbar-width:none}
-    .sv-row::-webkit-scrollbar{display:none}
-    .sv-card{flex:0 0 44%;scroll-snap-align:start;-webkit-tap-highlight-color:transparent}
+    .sv-track{margin:0}
+    .sv-row{gap:10px;padding-right:10px;animation-duration:50s}
+    .sv-card{flex:0 0 150px;-webkit-tap-highlight-color:transparent}
   }
   .mv{width:min(900px,calc(100vw - 48px),calc((100dvh - 170px)*16/9));max-height:calc(100dvh - 32px);margin:auto;padding:8px;overflow:auto;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:#1a1a1c;color:#f5f2ec;box-shadow:0 40px 100px rgba(0,0,0,.6)}
   .mv::backdrop{background:rgba(0,0,0,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -1749,6 +1880,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
     <video muted playsinline loop preload="none" data-manual data-cat="education" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/bg-education.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/bg-education.mp4" data-src4k="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/bg-education-4k.mp4"></video>
     <video muted playsinline loop preload="none" data-manual data-cat="kids" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/bg-kids.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/bg-kids.mp4" data-src4k="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/bg-kids-4k.mp4"></video>
     <video muted playsinline loop preload="none" data-manual data-cat="storytelling" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/bg-storytelling.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/bg-storytelling.mp4" data-src4k="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/bg-storytelling-4k.mp4"></video>
+    <video muted playsinline loop preload="none" data-manual data-cat="documentary" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/img/bg-documentary.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/vid/bg-documentary.mp4" data-src4k="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/vid/bg-documentary.mp4"></video>
   </div>
   <span class="hero-pin pin-you" aria-hidden="true"><svg class="blob" viewBox="0 0 40 40" aria-hidden="true"><g class="body"><g transform="translate(-9.01 -4.47) scale(.58)"><rect x="48.4" y="16" width="3.2" height="14" rx="1.6"/><circle cx="50" cy="16" r="4.5"/><path d="M22 38c0-6 3-9 9-9.6 12-1 26-1 38 0 6 .6 9 3.6 9 9.6v24c0 6-3 9-9 9.6-12 1-26 1-38 0-6-.6-9-3.6-9-9.6z"/></g></g><g class="eyes" style="fill:#fff"><rect x="14.8" y="19.9" width="3.5" height="7.5" rx="1.75"/><rect x="21.7" y="19.9" width="3.5" height="7.5" rx="1.75"/></g></svg><b>Manager</b></span>
   <span class="hero-pin pin-script" aria-hidden="true"><svg class="blob" viewBox="0 0 40 40" aria-hidden="true"><g class="body"><rect x="7" y="7" width="26" height="26" rx="8" transform="rotate(-12 20 20)"/></g><g class="eyes"><rect x="15.4" y="16" width="3.6" height="7.2" rx="1.8"/><rect x="21.4" y="16" width="3.6" height="7.2" rx="1.8"/></g></svg><b>Script</b></span>
@@ -1768,13 +1900,14 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
       <span>Built for creators who want to <b>get paid</b> on YouTube</span>
     </div>
     <!-- Selected H1: Your faceless YouTube empire starts here -->
-    <div class="ph-cards" role="group" aria-label="Channel type"><button type="button" class="ph-card" data-ph-card="history" data-p="c" aria-pressed="true"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-history.jpg" data-ph-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/card-history.mp4" aria-hidden="true"></video><span>History</span></button><button type="button" class="ph-card" data-ph-card="education" data-p="r" aria-pressed="false"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-education.jpg" data-ph-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/card-education.mp4" aria-hidden="true"></video><span>Education</span></button><button type="button" class="ph-card" data-ph-card="kids" data-p="h" aria-pressed="false" tabindex="-1" aria-hidden="true"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-kids.jpg" data-ph-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/card-kids.mp4" aria-hidden="true"></video><span>Kids</span></button><button type="button" class="ph-card" data-ph-card="storytelling" data-p="l" aria-pressed="false"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-storytelling.jpg" data-ph-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/card-storytelling.mp4" aria-hidden="true"></video><span>Storytelling</span></button></div>
+    <div class="ph-cards" role="group" aria-label="Channel type"><button type="button" class="ph-card" data-ph-card="history" data-p="c" aria-pressed="true"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-history.jpg" data-ph-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/card-history.mp4" aria-hidden="true"></video><span>History</span></button><button type="button" class="ph-card" data-ph-card="education" data-p="r" aria-pressed="false"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-education.jpg" data-ph-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/card-education.mp4" aria-hidden="true"></video><span>Education</span></button><button type="button" class="ph-card" data-ph-card="kids" data-p="h" aria-pressed="false" tabindex="-1" aria-hidden="true"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-kids.jpg" data-ph-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/card-kids.mp4" aria-hidden="true"></video><span>Kids</span></button><button type="button" class="ph-card" data-ph-card="storytelling" data-p="h" aria-pressed="false" tabindex="-1" aria-hidden="true"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-storytelling.jpg" data-ph-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/vid/card-storytelling.mp4" aria-hidden="true"></video><span>Storytelling</span></button><button type="button" class="ph-card" data-ph-card="documentary" data-p="l" aria-pressed="false"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/img/card-documentary.jpg" data-ph-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/vid/card-documentary.mp4" aria-hidden="true"></video><span>Documentary</span></button></div>
     <h1 id="hero-h1">Let agents run your YouTube channel</h1>
     <div class="lp-cats" role="radiogroup" aria-label="Channel type">
       <button type="button" class="lp-cat is-on" role="radio" aria-checked="true" data-cat="history" data-idea="Channel about how ordinary people lived in ancient Rome"><video muted playsinline loop preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-history-tile.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-history-tile.mp4" aria-hidden="true"></video><span>History</span></button>
       <button type="button" class="lp-cat" role="radio" aria-checked="false" data-cat="education" data-idea="Channel that explains how everyday things really work"><video muted playsinline loop preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-education-tile.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-education-tile.mp4" aria-hidden="true"></video><span>Education</span></button>
       <button type="button" class="lp-cat" role="radio" aria-checked="false" data-cat="kids" data-idea="Channel about animals and how they live"><video muted playsinline loop preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-kids.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-kids.mp4" aria-hidden="true"></video><span>Kids</span></button>
       <button type="button" class="lp-cat" role="radio" aria-checked="false" data-cat="storytelling" data-idea="Channel with dark fantasy tales told like epics"><video muted playsinline loop preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/img/hero-storytelling-tile.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/vid/hero-storytelling-tile.mp4" aria-hidden="true"></video><span>Storytelling</span></button>
+      <button type="button" class="lp-cat" role="radio" aria-checked="false" data-cat="documentary" data-idea="Channel about the events that shaped the 20th century"><video muted playsinline loop preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/img/hero-documentary-tile.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/vid/hero-documentary-tile.mp4" aria-hidden="true"></video><span>Documentary</span></button>
     </div>
     <form class="lp-box" id="lp-form">
       <div class="lp-main">
@@ -1788,7 +1921,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
         <div class="lp-tools"><button type="button" class="ph-ico" data-ph-open="add" aria-label="Add to your channel" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="ph-ico ph-type" data-ph-open="type" aria-label="Choose a channel type" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button><button type="button" class="lp-chip" id="lp-ref-open"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></svg>Reference</button><button type="button" class="lp-chip lp-auto" id="lp-auto" title="The Manager picks a proven channel idea for this category"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg><span>Let agent choose</span></button></div>
       </div>
       <button type="submit" class="lp-next" id="lp-next" aria-label="Next" disabled><span class="lp-next-t">Next →</span><span class="ph-next-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></button>
-      <div class="ph-sheet" data-ph-sheet="type" role="dialog" aria-label="Channel type" hidden><h3>What kind of channel?</h3><div role="radiogroup" aria-label="Channel type"><button type="button" class="ph-row is-on" role="radio" aria-checked="true" data-ph-cat="history"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-history.jpg" alt="" loading="lazy" decoding="async"><span><b>History</b><small>Bring the past back to life</small></span></button><button type="button" class="ph-row" role="radio" aria-checked="false" data-ph-cat="education"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-education.jpg" alt="" loading="lazy" decoding="async"><span><b>Education</b><small>Make a hard idea easy to get</small></span></button><button type="button" class="ph-row" role="radio" aria-checked="false" data-ph-cat="kids"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-kids.jpg" alt="" loading="lazy" decoding="async"><span><b>Kids</b><small>Playful, gentle and easy to follow</small></span></button><button type="button" class="ph-row" role="radio" aria-checked="false" data-ph-cat="storytelling"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-storytelling.jpg" alt="" loading="lazy" decoding="async"><span><b>Storytelling</b><small>One gripping tale in each video</small></span></button></div></div><div class="ph-sheet" data-ph-sheet="add" role="dialog" aria-label="Add to your channel" hidden><h3>Add to your channel</h3><button type="button" class="ph-row" data-ph-do="reference"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></svg></i><span><b>A channel you like</b><small>Paste its YouTube link as a reference</small></span></button><button type="button" class="ph-row" data-ph-do="auto"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6 5.6 1.9-5.6 1.9L12 18l-1.9-5.6-5.6-1.9 5.6-1.9z"/></svg></i><span><b>Let agent choose</b><small>The Manager suggests an idea for this type</small></span></button></div>
+      <div class="ph-sheet" data-ph-sheet="type" role="dialog" aria-label="Channel type" hidden><h3>What kind of channel?</h3><div role="radiogroup" aria-label="Channel type"><button type="button" class="ph-row is-on" role="radio" aria-checked="true" data-ph-cat="history"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-history.jpg" alt="" loading="lazy" decoding="async"><span><b>History</b><small>Bring the past back to life</small></span></button><button type="button" class="ph-row" role="radio" aria-checked="false" data-ph-cat="education"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-education.jpg" alt="" loading="lazy" decoding="async"><span><b>Education</b><small>Make a hard idea easy to get</small></span></button><button type="button" class="ph-row" role="radio" aria-checked="false" data-ph-cat="kids"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-kids.jpg" alt="" loading="lazy" decoding="async"><span><b>Kids</b><small>Playful, gentle and easy to follow</small></span></button><button type="button" class="ph-row" role="radio" aria-checked="false" data-ph-cat="storytelling"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/img/card-storytelling.jpg" alt="" loading="lazy" decoding="async"><span><b>Storytelling</b><small>One gripping tale in each video</small></span></button><button type="button" class="ph-row" role="radio" aria-checked="false" data-ph-cat="documentary"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/img/card-documentary.jpg" alt="" loading="lazy" decoding="async"><span><b>Documentary</b><small>Real footage and photos</small></span></button></div></div><div class="ph-sheet" data-ph-sheet="add" role="dialog" aria-label="Add to your channel" hidden><h3>Add to your channel</h3><button type="button" class="ph-row" data-ph-do="reference"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></svg></i><span><b>A channel you like</b><small>Paste its YouTube link as a reference</small></span></button><button type="button" class="ph-row" data-ph-do="auto"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6 5.6 1.9-5.6 1.9L12 18l-1.9-5.6-5.6-1.9 5.6-1.9z"/></svg></i><span><b>Let agent choose</b><small>The Manager suggests an idea for this type</small></span></button></div>
     </form>
     <div class="hero-platforms">
       <div class="plabel">Supported platform</div>
@@ -1872,12 +2005,14 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
   </div>
 </section>
 
-<!-- Films made in our styles, under the hero: the cards play 10-second previews, and the popup plays the full minute. Phones: one column of ten (lib/phone-hero.css), old and new styles taking turns; a tap puts the idea in the box.
-     Bigger screens: a grid of twenty-one, one film for each style (twenty on tablets; .mv-more are the eleven phones leave out); a click opens the clip in #mv. -->
+<!-- Films made in our styles, under the hero: the cards play 10-second previews, and the popup plays the full minute. Twenty-four: one for each
+     style, plus three documentaries from real footage. Two rows show (four cards on phones), then "See more" opens the rest. Phones: one
+     column (lib/phone-hero.css), and a tap puts the idea in the box. Bigger screens: a click opens the clip in #mv. -->
 <section class="ph-made" aria-labelledby="ph-made-h">
   <h2 id="ph-made-h">See what you can make</h2>
   <button type="button" class="ph-vid" data-ph-cat-idea="storytelling" data-ph-idea="Channel with original fairy tales told like animated films"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/show-lighthouse.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-lighthouse.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-lighthouse-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/dark_fantasy.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>The Lighthouse That Sang</b><small>Storytelling · Fairy tale and myth</small></span></span></button>
   <button type="button" class="ph-vid" data-ph-cat-idea="history" data-ph-idea="Channel about the strangest events in history"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/show-plague.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-plague.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-plague-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/styles/round_cartoon.jpg" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>The Dancing Plague of 1518</b><small>History · History Cartoon</small></span></span></button>
+  <button type="button" class="ph-vid" data-ph-cat-idea="documentary" data-ph-idea="Channel about the space race and the people behind it"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/img/show-apollo.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/vid/show-apollo.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/vid/show-apollo-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://images-assets.nasa.gov/image/as11-40-5903/as11-40-5903~thumb.jpg" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>Apollo 11: Eight Days to the Moon</b><small>Documentary · Real footage</small></span></span></button>
   <button type="button" class="ph-vid" data-ph-cat-idea="education" data-ph-idea="Channel about the psychology behind everyday habits"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/show-habits.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-habits.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-habits-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/stickman_cartoon.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>Why Your Brain Loves Bad Habits</b><small>Education · Stickman cartoon</small></span></span></button>
   <button type="button" class="ph-vid" data-ph-cat-idea="education" data-ph-idea="Channel that explains how big and deep our world is"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/show-ocean.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-ocean.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-ocean-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/styles/glow_flat.jpg" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>How Deep Does the Ocean Go?</b><small>Education · Science Explainer</small></span></span></button>
   <button type="button" class="ph-vid" data-ph-cat-idea="kids" data-ph-idea="Channel about animals and how they live"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/show-bees.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-bees.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-bees-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/3d.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>How Do Bees Find Flowers?</b><small>Kids · Colorful 3D</small></span></span></button>
@@ -1885,41 +2020,22 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
   <button type="button" class="ph-vid" data-ph-cat-idea="education" data-ph-idea="Channel that answers surprising what-if science questions"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/show-moon.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-moon.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-moon-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/flat.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>What If the Moon Disappeared?</b><small>Education · Poster vector</small></span></span></button>
   <button type="button" class="ph-vid" data-ph-cat-idea="education" data-ph-idea="Channel that answers surprising what-if questions about the body"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/show-water.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-water.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-water-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/styles/real_3d.jpg" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>What If You Stopped Drinking Water?</b><small>Education · 3D What-If</small></span></span></button>
   <button type="button" class="ph-vid" data-ph-cat-idea="education" data-ph-idea="Channel that explains the funny things your body does"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/show-yawn.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-yawn.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-yawn-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/styles/paint_cartoon.jpg" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>Why Is Yawning Contagious?</b><small>Education · Funny Doodle</small></span></span></button>
+  <button type="button" class="ph-vid mv-more" data-ph-cat-idea="documentary" data-ph-idea="Channel about famous ships, wrecks and voyages"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/img/show-britannic.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/vid/show-britannic.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/vid/show-britannic-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://images-assets.nasa.gov/image/as11-40-5903/as11-40-5903~thumb.jpg" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>Britannic: Titanic's Forgotten Sister</b><small>Documentary · Real footage</small></span></span></button>
   <button type="button" class="ph-vid" data-ph-cat-idea="storytelling" data-ph-idea="Channel with short horror stories"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/show-motel.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-motel.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-motel-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/styles/creepy_cartoon.jpg" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>The Motel Night Shift</b><small>Storytelling · Horror Story</small></span></span></button>
   <button type="button" class="ph-vid mv-more" data-ph-cat-idea="history" data-ph-idea="Channel about how everyday things changed the world"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/show-coffee.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-coffee.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-coffee-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/collage.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>How Coffee Took Over the World</b><small>History · Editorial motion graphics</small></span></span></button>
   <button type="button" class="ph-vid mv-more" data-ph-cat-idea="history" data-ph-idea="Channel about surprising moments from the World Wars"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/show-truce.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-truce.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-truce-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/styles/bold_cartoon.jpg" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>The Christmas Truce of 1914</b><small>History · Documentary Cartoon</small></span></span></button>
   <button type="button" class="ph-vid mv-more" data-ph-cat-idea="history" data-ph-idea="Channel about history’s lost expeditions"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/show-arctic.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-arctic.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-arctic-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/paper_diorama.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>The Lost Arctic Expedition</b><small>History · Paper diorama</small></span></span></button>
   <button type="button" class="ph-vid mv-more" data-ph-cat-idea="education" data-ph-idea="Channel about Stoic ideas for everyday life"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/show-stoic.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-stoic.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-stoic-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/styles/marker_board.jpg" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>The Stoic Trick for Staying Calm</b><small>Education · Whiteboard Story</small></span></span></button>
   <button type="button" class="ph-vid mv-more" data-ph-cat-idea="storytelling" data-ph-idea="Channel with dark fantasy tales told like epics"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/show-winter.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-winter.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-winter-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/grim_fantasy.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>The Knight Who Guarded Winter</b><small>Storytelling · Dark fantasy</small></span></span></button>
+  <button type="button" class="ph-vid mv-more" data-ph-cat-idea="documentary" data-ph-idea="Channel about the Great Depression and how people survived it"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/img/show-dustbowl.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/vid/show-dustbowl.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/vid/show-dustbowl-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://images-assets.nasa.gov/image/as11-40-5903/as11-40-5903~thumb.jpg" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>The Dust Bowl</b><small>Documentary · Real footage</small></span></span></button>
   <button type="button" class="ph-vid mv-more" data-ph-cat-idea="history" data-ph-idea="Channel about the inventions that changed the world"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/show-flight.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-flight.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-flight-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/pencil.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>The First Twelve Seconds of Flight</b><small>History · Hand drawn</small></span></span></button>
   <button type="button" class="ph-vid mv-more" data-ph-cat-idea="kids" data-ph-idea="Channel with gentle bedtime stories"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/show-cloud.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-cloud.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-cloud-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/kids_book.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>The Little Cloud Who Couldn’t Rain</b><small>Kids · Pastel flat 2D</small></span></span></button>
   <button type="button" class="ph-vid mv-more" data-ph-cat-idea="history" data-ph-idea="Channel about how everyday things were invented"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/show-money.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-money.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-money-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/cutout.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>How Paper Money Was Invented</b><small>History · Paper collage</small></span></span></button>
   <button type="button" class="ph-vid mv-more" data-ph-cat-idea="history" data-ph-idea="Channel about how ordinary people lived in ancient cities"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/show-alexandria.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-alexandria.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/show-alexandria-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/watercolor.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>One Day in Ancient Alexandria</b><small>History · Watercolor chronicle</small></span></span></button>
   <button type="button" class="ph-vid mv-more" data-ph-cat-idea="education" data-ph-idea="Channel that explains the weird things your body does"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/show-goosebumps.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-goosebumps.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-goosebumps-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/clay.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>Why Do We Get Goosebumps?</b><small>Education · Studio 3D</small></span></span></button>
   <button type="button" class="ph-vid mv-more" data-ph-cat-idea="storytelling" data-ph-idea="Channel about unsolved mysteries and true crime"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/show-cooper.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-cooper.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/show-cooper-720.mp4" width="854" height="480" aria-hidden="true"></video><span><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/site/styles/mannequin.jpg?v=3" alt="" loading="lazy" decoding="async" width="36" height="36"><span><b>The Man Who Vanished Mid-Air</b><small>Storytelling · Mannequin</small></span></span></button>
+  <button type="button" class="ph-more" data-ph-more aria-expanded="false">See more</button>
 </section>
-<!-- Shorts: nine, five then four on desktop, three by three on tablets, and a row to swipe on phones. They open like the videos above. -->
-<section class="sv" aria-labelledby="sv-h">
-  <h2 id="sv-h">Make Shorts too</h2>
-  <p>Vertical videos from 15 to 90 seconds.</p>
-  <div class="sv-row">
-    <button type="button" class="sv-card" data-ph-cat-idea="storytelling" data-ph-idea="Shorts channel with quick adventure stories"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-diver.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-diver.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-diver-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>The Diver Who Found a Lost City</b><small>Storytelling · Comic book</small></span></button>
-    <button type="button" class="sv-card" data-ph-cat-idea="kids" data-ph-idea="Shorts channel that answers the questions kids always ask"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-cat.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-cat.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-cat-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>Why Do Cats Land on Their Feet?</b><small>Kids · Studio 3D</small></span></button>
-    <button type="button" class="sv-card" data-ph-cat-idea="history" data-ph-idea="Shorts channel about famous firsts in history"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-parachute.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-parachute.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-parachute-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>The First Parachute Jump From a Balloon</b><small>History · Hand drawn</small></span></button>
-    <button type="button" class="sv-card" data-ph-cat-idea="storytelling" data-ph-idea="Shorts channel with quick mystery stories"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-painting.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-painting.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-painting-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>The Painting That Vanished</b><small>Storytelling · Mannequin</small></span></button>
-    <button type="button" class="sv-card" data-ph-cat-idea="education" data-ph-idea="Shorts channel that explains how nature works"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-volcano.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-volcano.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-volcano-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>How Do Volcanoes Erupt?</b><small>Education · Paper collage</small></span></button>
-    <button type="button" class="sv-card" data-ph-cat-idea="education" data-ph-idea="Shorts channel that answers surprising what-if questions"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-sleep.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-sleep.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-sleep-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>What If You Never Slept?</b><small>Education · Stickman cartoon</small></span></button>
-    <button type="button" class="sv-card" data-ph-cat-idea="history" data-ph-idea="Shorts channel about the strangest wars in history"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/short-emus.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-emus.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-emus-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>The War Australia Lost to Emus</b><small>History · History Cartoon</small></span></button>
-    <button type="button" class="sv-card" data-ph-cat-idea="education" data-ph-idea="Shorts channel with mind-blowing space facts"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/short-neutron.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-neutron.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-neutron-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>A Teaspoon That Weighs a Mountain</b><small>Education · Science Explainer</small></span></button>
-    <button type="button" class="sv-card" data-ph-cat-idea="education" data-ph-idea="Shorts channel about what really happens in your body"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/short-knuckles.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-knuckles.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-knuckles-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>What Happens When You Crack Your Knuckles</b><small>Education · 3D What-If</small></span></button>
-  </div>
-</section>
-<dialog class="mv" id="mv" aria-labelledby="mv-t">
-  <div class="mv-top"><h3 id="mv-t"></h3><button type="button" class="mv-x" id="mv-x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <video id="mv-v" muted loop playsinline controls preload="none" controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture width="1280" height="720"></video>
-  <div class="mv-foot"><small id="mv-s"></small><button type="button" class="mv-go" id="mv-go">Use this idea</button></div>
-</dialog>
-
 <section class="lf-meet" id="features" aria-label="Meet your agents">
   <div class="vsec-wrap">
     <div class="mt-card">
@@ -1934,6 +2050,90 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
     </div>
   </div>
 </section>
+
+<!-- After the recording of vid.ai's "Make it, then post it everywhere", but only what TubeOps does today: the agents write
+     everything a YouTube upload needs. (Uploading for you is switched off in the app, so the page doesn't promise it.) -->
+<section class="lf-show" aria-labelledby="ps-h">
+  <div class="ls-card">
+    <div class="ls-copy">
+      <h2 id="ps-h">Make it, then<br><em>post it</em></h2>
+      <p>When the video is done, so is everything YouTube asks for: a title, a description with chapters, tags and a thumbnail. Download it all and upload in a minute.</p>
+      <ul class="ls-points">
+        <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg></i>Five title ideas, with the best one picked</li>
+        <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></i>A description with chapters and tags</li>
+        <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg></i>A thumbnail that matches the video's style</li>
+      </ul>
+      <div class="ls-cta"><a class="ls-btn" href="/signup">Make your first video →</a><a class="ls-link" href="#pricing">See plans</a></div>
+    </div>
+    <div class="ls-art ps-art" aria-hidden="true">
+      <div class="pw-post"><img src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/show-habits.jpg" alt="" data-pw-img><span><small data-pw-state>✦ AI is writing your post</small><b data-pw-title></b><i data-pw-tags></i></span><em data-pw-pill>Writing</em></div>
+      <div class="pw-cal">
+        <div class="pw-head"><span class="pw-yt"><svg viewBox="0 0 24 24"><path fill="#ff0033" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8z"/><path fill="#fff" d="M9.8 15.5v-7l6.2 3.5z"/></svg>Your channel</span><em>This week</em><small>December 2026</small></div>
+        <div class="pw-days" data-pw-days></div>
+        <div class="pw-foot"><span data-pw-count></span><span>Titles, tags and thumbnails by AI</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="ls-note">Illustration: a video for every day of the week, each with its title, tags and thumbnail written by AI.</p>
+</section>
+
+
+<!-- Shorts: nine cards in one row that moves on its own (written twice so it loops; it stops under the pointer or keyboard focus, and
+     stands still to scroll by hand when motion is reduced). They open like the videos above. The documentary section follows it. -->
+<section class="sv" aria-labelledby="sv-h">
+  <h2 id="sv-h">Make Shorts too</h2>
+  <p>Vertical videos from 15 to 90 seconds.</p>
+  <div class="sv-track"><div class="sv-row">
+    <button type="button" class="sv-card" data-ph-cat-idea="storytelling" data-ph-idea="Shorts channel with quick adventure stories"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-diver.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-diver.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-diver-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>The Diver Who Found a Lost City</b><small>Storytelling · Comic book</small></span></button>
+    <button type="button" class="sv-card" data-ph-cat-idea="kids" data-ph-idea="Shorts channel that answers the questions kids always ask"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-cat.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-cat.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-cat-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>Why Do Cats Land on Their Feet?</b><small>Kids · Studio 3D</small></span></button>
+    <button type="button" class="sv-card" data-ph-cat-idea="history" data-ph-idea="Shorts channel about famous firsts in history"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-parachute.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-parachute.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-parachute-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>The First Parachute Jump From a Balloon</b><small>History · Hand drawn</small></span></button>
+    <button type="button" class="sv-card" data-ph-cat-idea="storytelling" data-ph-idea="Shorts channel with quick mystery stories"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-painting.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-painting.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-painting-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>The Painting That Vanished</b><small>Storytelling · Mannequin</small></span></button>
+    <button type="button" class="sv-card" data-ph-cat-idea="education" data-ph-idea="Shorts channel that explains how nature works"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-volcano.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-volcano.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-volcano-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>How Do Volcanoes Erupt?</b><small>Education · Paper collage</small></span></button>
+    <button type="button" class="sv-card" data-ph-cat-idea="education" data-ph-idea="Shorts channel that answers surprising what-if questions"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-sleep.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-sleep.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-sleep-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>What If You Never Slept?</b><small>Education · Stickman cartoon</small></span></button>
+    <button type="button" class="sv-card" data-ph-cat-idea="history" data-ph-idea="Shorts channel about the strangest wars in history"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/short-emus.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-emus.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-emus-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>The War Australia Lost to Emus</b><small>History · History Cartoon</small></span></button>
+    <button type="button" class="sv-card" data-ph-cat-idea="education" data-ph-idea="Shorts channel with mind-blowing space facts"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/short-neutron.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-neutron.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-neutron-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>A Teaspoon That Weighs a Mountain</b><small>Education · Science Explainer</small></span></button>
+    <button type="button" class="sv-card" data-ph-cat-idea="education" data-ph-idea="Shorts channel about what really happens in your body"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/short-knuckles.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-knuckles.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-knuckles-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>What Happens When You Crack Your Knuckles</b><small>Education · 3D What-If</small></span></button>
+    <button type="button" class="sv-card" aria-hidden="true" tabindex="-1" data-ph-cat-idea="storytelling" data-ph-idea="Shorts channel with quick adventure stories"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-diver.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-diver.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-diver-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>The Diver Who Found a Lost City</b><small>Storytelling · Comic book</small></span></button>
+    <button type="button" class="sv-card" aria-hidden="true" tabindex="-1" data-ph-cat-idea="kids" data-ph-idea="Shorts channel that answers the questions kids always ask"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-cat.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-cat.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-cat-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>Why Do Cats Land on Their Feet?</b><small>Kids · Studio 3D</small></span></button>
+    <button type="button" class="sv-card" aria-hidden="true" tabindex="-1" data-ph-cat-idea="history" data-ph-idea="Shorts channel about famous firsts in history"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-parachute.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-parachute.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-parachute-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>The First Parachute Jump From a Balloon</b><small>History · Hand drawn</small></span></button>
+    <button type="button" class="sv-card" aria-hidden="true" tabindex="-1" data-ph-cat-idea="storytelling" data-ph-idea="Shorts channel with quick mystery stories"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-painting.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-painting.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-painting-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>The Painting That Vanished</b><small>Storytelling · Mannequin</small></span></button>
+    <button type="button" class="sv-card" aria-hidden="true" tabindex="-1" data-ph-cat-idea="education" data-ph-idea="Shorts channel that explains how nature works"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-volcano.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-volcano.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-volcano-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>How Do Volcanoes Erupt?</b><small>Education · Paper collage</small></span></button>
+    <button type="button" class="sv-card" aria-hidden="true" tabindex="-1" data-ph-cat-idea="education" data-ph-idea="Shorts channel that answers surprising what-if questions"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-sleep.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-sleep.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-sleep-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>What If You Never Slept?</b><small>Education · Stickman cartoon</small></span></button>
+    <button type="button" class="sv-card" aria-hidden="true" tabindex="-1" data-ph-cat-idea="history" data-ph-idea="Shorts channel about the strangest wars in history"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/short-emus.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-emus.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-emus-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>The War Australia Lost to Emus</b><small>History · History Cartoon</small></span></button>
+    <button type="button" class="sv-card" aria-hidden="true" tabindex="-1" data-ph-cat-idea="education" data-ph-idea="Shorts channel with mind-blowing space facts"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/short-neutron.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-neutron.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-neutron-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>A Teaspoon That Weighs a Mountain</b><small>Education · Science Explainer</small></span></button>
+    <button type="button" class="sv-card" aria-hidden="true" tabindex="-1" data-ph-cat-idea="education" data-ph-idea="Shorts channel about what really happens in your body"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/short-knuckles.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-knuckles.mp4" data-full="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/vid/short-knuckles-720.mp4" width="540" height="960" aria-hidden="true"></video><span><b>What Happens When You Crack Your Knuckles</b><small>Education · 3D What-If</small></span></button>
+  </div></div>
+</section>
+
+<!-- After the recording of vid.ai's "Make videos from Claude or ChatGPT": picture on the left with tabs, words on the right.
+     Ours is the Documentary type: the three films' real shots, each with where it came from. -->
+<section class="lf-show is-flip" aria-labelledby="ds-h">
+  <div class="ls-card">
+    <div class="ls-art ds-art">
+      <div class="ds-tabs" role="tablist" aria-label="Example documentaries"><button type="button" role="tab" class="is-on" aria-selected="true" data-ds="apollo">Apollo 11</button><button type="button" role="tab" aria-selected="false" data-ds="britannic">Britannic</button><button type="button" role="tab" aria-selected="false" data-ds="dustbowl">Dust Bowl</button><span class="ds-score" data-ds-count></span></div>
+      <div class="ds-stage"><video muted playsinline preload="none" data-ds-video data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/vid/show-apollo-720.mp4" aria-label="Example documentary: Apollo 11"></video><span class="ds-src" data-ds-src></span><span class="ds-n" data-ds-n></span><p class="ds-line" data-ds-line></p><div class="ds-prog"><i data-ds-prog></i></div></div>
+      <div class="ds-strip" data-ds-grid></div>
+      <div class="ds-foot"><span><i class="is-real"></i>Real footage</span><span><i class="is-ai"></i>AI shot</span><span>Sources go in your description</span></div>
+    </div>
+    <div class="ls-copy">
+      <h2 id="ds-h">Documentaries from<br><em>real footage</em></h2>
+      <p>Pick Documentary and the agents research every line: real photos and film from NASA, Wikimedia Commons and the Internet Archive, cut to your narration.</p>
+      <ul class="ls-points">
+        <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg></i>Public-domain archives, checked shot by shot</li>
+        <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6 5.6 1.9-5.6 1.9L12 18l-1.9-5.6-5.6-1.9 5.6-1.9z"/></svg></i>AI pictures only where no footage exists</li>
+        <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i>A price you see before it starts</li>
+      </ul>
+      <div class="ls-cta"><a class="ls-btn" href="/signup">Make a documentary →</a><a class="ls-link" href="#pricing">See plans</a></div>
+    </div>
+  </div>
+  <p class="ls-note">Real shots from three documentaries on this page.</p>
+</section>
+<dialog class="mv" id="mv" aria-labelledby="mv-t">
+  <div class="mv-top"><h3 id="mv-t"></h3><button type="button" class="mv-x" id="mv-x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <video id="mv-v" muted loop playsinline controls preload="none" controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture width="1280" height="720"></video>
+  <div class="mv-foot"><small id="mv-s"></small><button type="button" class="mv-go" id="mv-go">Use this idea</button></div>
+</dialog>
+
 <script>
 /* Hero cursors: You, Script, Voice and Agent scroll down into the agent card,
    land on a part of the mockup, and keep working there. */
@@ -2218,6 +2418,39 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
     <div class="vsec-cta"><a class="vcta" href="/" data-lp-focus>Create your channel</a></div>
     <div class="vopt">OPTIMIZED FOR <b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/></svg>YouTube</b></div>
   </div>
+</section>
+
+<!-- After the recording of vid.ai's "Make videos from Claude or ChatGPT": the chat on the left with tabs, words on the right.
+     Added 3 Dec 2026 at the user's word ("add it, we're gonna work on it and make it work"): MCP is still switched off
+     (MCP_ARCHIVED, /connect goes home), so it has to work before this goes live. -->
+<section class="lf-show is-flip ai-sec" aria-labelledby="ai-h" hidden> <!-- hidden until MCP works again -->
+  <div class="ls-card">
+    <div class="ls-art ai-art">
+      <div class="ai-tabs" role="tablist" aria-label="AI assistant"><button type="button" role="tab" class="is-on" aria-selected="true" data-ai="claude"><i class="ai-mark is-claude"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg></i>Claude</button><button type="button" role="tab" aria-selected="false" data-ai="chatgpt"><i class="ai-mark is-gpt"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg></i>ChatGPT</button></div>
+      <div class="ai-win" aria-hidden="true">
+        <div class="ai-top"><span class="ai-name"><i class="ai-mark is-claude" data-ai-mark><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg></i><b data-ai-name>Claude</b></span><em>● TubeOps connected</em></div>
+        <div class="ai-chat">
+          <p class="ai-msg is-you" data-ai-step="1">Make a 60-second Short about a diver who finds a lost city, comic book style.</p>
+          <p class="ai-tool" data-ai-step="2"><span>✓</span> TubeOps · Wrote the script and planned 10 scenes</p>
+          <p class="ai-msg" data-ai-step="3">Your Short is set up in TubeOps. Want to change the script or any scene before I make it?</p>
+          <p class="ai-msg is-you" data-ai-step="4">Looks great. Make it!</p>
+          <div class="ai-card" data-ai-step="5"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-diver.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-diver.mp4"></video><span><small><span>✓</span> TubeOps · Video ready</small><b>The Diver Who Found a Lost City</b><i>Short · 60 seconds · Comic book</i><a>Open in TubeOps ↗</a></span></div>
+        </div>
+        <div class="ai-input"><span data-ai-hint>Reply to Claude…</span><i>↑</i></div>
+      </div>
+    </div>
+    <div class="ls-copy">
+      <h2 id="ai-h">Make videos from<br><em>Claude or ChatGPT</em></h2>
+      <p>Connect TubeOps to the AI assistant you already use and make whole videos from a conversation, from the first line of the script to the finished video.</p>
+      <ul class="ls-points">
+        <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></svg></i>One-click sign-in from Claude or ChatGPT</li>
+        <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></i>Change the script and scenes before it's made</li>
+        <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6M12 19h8"/></svg></i>Or connect any AI agent over MCP</li>
+      </ul>
+      <div class="ls-cta"><a class="ls-btn" href="/connect">Connect your assistant →</a><a class="ls-link" href="#pricing">See plans</a></div>
+    </div>
+  </div>
+  <p class="ls-note">Illustration of a conversation with TubeOps connected. Videos use your TubeOps plan and credits.</p>
 </section>
 
 <section class="lf-reel" aria-labelledby="reel-h">
@@ -2799,6 +3032,13 @@ const mv = document.getElementById('mv')
 const mvVideo = document.getElementById('mv-v')
 const useIdea = (b) => window.lpPhone.idea(b.dataset.phCatIdea, b.dataset.phIdea)
 let mvCard = null
+// "See more" under the first two rows opens the rest of the films.
+document.querySelector('[data-ph-more]')?.addEventListener('click', (e) => {
+  const made = e.currentTarget.closest('.ph-made')
+  made.classList.add('is-open')
+  e.currentTarget.setAttribute('aria-expanded', 'true')
+  made.querySelectorAll('.ph-vid')[document.documentElement.clientWidth > 900 ? 6 : 4]?.focus({ preventScroll: true })
+})
 document.querySelectorAll('[data-ph-idea]').forEach((b) => b.addEventListener('click', () => {
   if (!mv.showModal || window.matchMedia('(max-width:640px)').matches) return useIdea(b)
   mvCard = b
@@ -2878,6 +3118,136 @@ if (window.gsap) {
     })
   }, { rootMargin: '200px 0px', threshold: 0.01 })
   vids.forEach(function (v) { io.observe(v) })
+})()
+</script>
+<script>
+/* Claude / ChatGPT section: the conversation plays out once it is on screen, then again with the other assistant. */
+(function () {
+  var art = document.querySelector('.ai-art')
+  if (!art) return
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  var MARK = { claude: art.querySelector('[data-ai="claude"] .ai-mark').outerHTML, chatgpt: art.querySelector('[data-ai="chatgpt"] .ai-mark').outerHTML }
+  var NAME = { claude: 'Claude', chatgpt: 'ChatGPT' }
+  var steps = art.querySelectorAll('[data-ai-step]'), video = art.querySelector('.ai-card video'), app = 'claude', t = 0, n = 0
+  function setApp(id) {
+    app = id
+    art.querySelectorAll('[data-ai]').forEach(function (b) { var on = b.getAttribute('data-ai') === id; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)) })
+    art.querySelector('[data-ai-mark]').outerHTML = MARK[id].replace('class="ai-mark', 'data-ai-mark class="ai-mark')
+    art.querySelector('[data-ai-name]').textContent = NAME[id]
+    art.querySelector('[data-ai-hint]').textContent = 'Reply to ' + NAME[id] + '…'
+  }
+  function show(k) {
+    steps.forEach(function (el) { el.classList.toggle('is-in', +el.getAttribute('data-ai-step') <= k) })
+    if (k >= 5) { if (!video.getAttribute('src')) video.src = video.getAttribute('data-src'); var p = video.play(); if (p && p.catch) p.catch(function () {}) }
+  }
+  function tick() {
+    n++
+    if (n > 5) { n = 0; setApp(app === 'claude' ? 'chatgpt' : 'claude') }
+    show(n)
+    t = setTimeout(tick, n === 0 ? 700 : n === 5 ? 4200 : 1300)
+  }
+  art.querySelector('.ai-tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ai]'); if (!b) return
+    clearTimeout(t); setApp(b.getAttribute('data-ai')); n = 0; show(0); if (!reduce) t = setTimeout(tick, 500); else show(5)
+  })
+  if (reduce || !('IntersectionObserver' in window)) { show(5); return }
+  show(0)
+  new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { if (!t) t = setTimeout(tick, 400) } else { clearTimeout(t); t = 0; video.pause() } }) }, { threshold: 0.35 }).observe(art)
+})()
+</script>
+<script>
+/* The two feature sections, only while on screen. Post kit: the AI writes each video's title and tags, then it lands on its day as Ready.
+   Documentary: the film itself plays, with each shot's line and source; the tabs and the strip pick a film or a shot. */
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  var SHEETS = { apollo: 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/img/doc-shots-apollo.jpg', britannic: 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/img/doc-shots-britannic.jpg', dustbowl: 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/img/doc-shots-dustbowl.jpg' }
+  var FILMS = {"apollo": [{"src": "Wikimedia Commons", "line": "On the morning of 16 July 1969, a million people gathered along the Florida coast to watch."}, {"src": "Wikimedia Commons", "line": "On top of the Saturn V rocket sat three men: Neil Armstrong, Buzz Aldrin and Michael Collins."}, {"src": "Internet Archive · film", "line": "At 9:32, the five huge first-stage engines lit, burning about thirteen tons of fuel every second."}, {"src": "NASA", "line": "Twelve minutes later, Apollo 11 was circling the Earth."}, {"src": "AI clip", "line": "After one and a half orbits, the third stage fired again and sent them toward the Moon."}, {"src": "NASA", "line": "For three days they coasted across almost four hundred thousand kilometres of space."}, {"src": "Wikimedia Commons", "line": "On 20 July, Armstrong and Aldrin climbed into the lunar module, Eagle, and left Collins in orbit."}, {"src": "AI clip", "line": "Alarms flashed on their computer, and fuel ran low as Armstrong searched for flat ground."}, {"src": "DVIDS", "line": "That afternoon, Eagle touched down in the Sea of Tranquility."}, {"src": "Flickr", "line": "Hours later, Armstrong stepped onto the surface: one small step for man."}, {"src": "NASA", "line": "They spent about two and a half hours outside, collecting rocks and planting a flag."}, {"src": "Wikimedia Commons", "line": "On 24 July, all three men splashed down safely in the Pacific Ocean."}], "britannic": [{"src": "Wikimedia Commons", "line": "In 1911, workers in Belfast began building the third and largest of the Olympic-class liners."}, {"src": "Wikimedia Commons", "line": "After the Titanic sank, her design was changed: a double hull, and giant lifeboat davits."}, {"src": "Openverse", "line": "She was launched in February 1914, but war broke out before she carried a single passenger."}, {"src": "Wikimedia Commons", "line": "In 1915 she was painted white, with a green stripe and red crosses."}, {"src": "Wikimedia Commons", "line": "As His Majesty's Hospital Ship Britannic, she carried thousands of wounded soldiers home."}, {"src": "AI map", "line": "Her route ran from Britain to the island of Lemnos in the Aegean Sea, and back."}, {"src": "AI map", "line": "On the morning of 21 November 1916, she steamed through the Kea Channel."}, {"src": "AI clip", "line": "At 8:12, an explosion tore into her bow. A German mine had found her."}, {"src": "AI clip", "line": "Open portholes let the sea pour in, and she began to list to starboard."}, {"src": "Wikimedia Commons", "line": "Captain Bartlett tried to run her aground on Kea, but she was sinking too fast."}, {"src": "AI clip", "line": "She sank in fifty-five minutes, the largest ship lost in the First World War."}, {"src": "AI clip", "line": "Of more than a thousand people on board, thirty died. Her wreck still lies off Kea."}], "dustbowl": [{"src": "Wikimedia Commons", "line": "In the 1930s, the southern Great Plains of the United States turned to dust."}, {"src": "Internet Archive · film", "line": "For years, farmers had ploughed up the native grass that held the soil in place."}, {"src": "Internet Archive · film", "line": "Then came the drought. The rain stopped, and the bare earth dried out."}, {"src": "Wikimedia Commons", "line": "Strong winds lifted the topsoil into huge black clouds that people called dusters."}, {"src": "Flickr", "line": "On 14 April 1935, Black Sunday, a wall of dust rolled across the plains."}, {"src": "Wikimedia Commons", "line": "Day turned to night. People caught outside could not see their own hands."}, {"src": "Wikimedia Commons", "line": "Dust buried fences, filled houses and smothered crops in the fields."}, {"src": "Flickr", "line": "Children wore masks to school, and many fell ill with dust pneumonia."}, {"src": "AI clip", "line": "Hundreds of thousands of people packed up and headed west to California."}, {"src": "Wikimedia Commons", "line": "Government photographers like Dorothea Lange recorded their journey."}, {"src": "Flickr", "line": "In 1935, Congress created the Soil Conservation Service to save the land."}, {"src": "Flickr", "line": "Farmers planted trees and grass again, and slowly the plains began to recover."}]}
+  var pos = function (k) { return (k % 4) * 100 / 3 + '% ' + Math.floor(k / 4) * 50 + '%' }
+  var ps = document.querySelector('.ps-art'), ds = document.querySelector('.ds-art')
+  // ── post kit: a week of videos (two done before today), the AI writes each one's post, then it lands on its day ──
+  var VIDS = [{"img": "https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/show-lighthouse.jpg", "title": "The Lighthouse That Sang", "tags": "#fairytale #story #animation"}, {"img": "https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/show-plague.jpg", "title": "The Dancing Plague of 1518", "tags": "#history #medieval #strange"}, {"img": "https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/show-habits.jpg", "title": "Why Your Brain Loves Bad Habits", "tags": "#psychology #habits #brain"}, {"img": "https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/show-bees.jpg", "title": "How Do Bees Find Flowers?", "tags": "#kids #nature #bees"}, {"img": "https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/show-witches.jpg", "title": "The Night Witches", "tags": "#history #ww2 #aviation"}, {"img": "https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/show-ocean.jpg", "title": "How Deep Does the Ocean Go?", "tags": "#science #ocean #explained"}, {"img": "https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/img/show-motel.jpg", "title": "The Motel at Mile 41", "tags": "#horror #story #scary"}]
+  var DAYS = ['TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN', 'MON'], TODAY = 2, START = 2 // like vid.ai's: today third, a video for every day of the week
+  var filled = START, psT = 0
+  function psDays() {
+    ps.querySelector('[data-pw-days]').innerHTML = DAYS.map(function (d, k) {
+      return '<div class="pw-day' + (k === TODAY ? ' is-today' : '') + '"><small>' + (k === TODAY ? 'TODAY' : d) + '</small><b>' + (k + 1) + '</b><span class="pw-slot"><img src="' + VIDS[k].img + '" alt=""></span><i></i></div>'
+    }).join('')
+  }
+  function psFill(n, fresh) {
+    ps.querySelectorAll('.pw-day').forEach(function (d, k) {
+      var slot = d.querySelector('.pw-slot')
+      slot.classList.toggle('is-full', k < n); slot.classList.toggle('is-new', !!fresh && k === n - 1)
+      d.querySelector('i').textContent = k < n ? 'Ready' : ''
+    })
+    ps.querySelector('[data-pw-count]').textContent = n + (n === 1 ? ' video' : ' videos') + ' ready this week'
+  }
+  function psPost(k, typed, done) {
+    var v = VIDS[k], b = ps.querySelector('[data-pw-title]'), st = ps.querySelector('[data-pw-state]'), pill = ps.querySelector('[data-pw-pill]')
+    ps.querySelector('[data-pw-img]').src = v.img
+    b.textContent = done ? v.title : v.title.slice(0, typed); b.classList.toggle('is-typing', !done)
+    ps.querySelector('[data-pw-tags]').textContent = v.tags; ps.querySelector('[data-pw-tags]').classList.toggle('is-on', !!done)
+    st.textContent = done ? '✓ Title, tags and thumbnail ready' : '✦ AI is writing your post'; st.classList.toggle('is-done', !!done)
+    pill.textContent = done ? DAYS[k].charAt(0) + DAYS[k].slice(1).toLowerCase() + ' · Ready' : 'Writing'; pill.classList.toggle('is-ready', !!done)
+  }
+  function psRun() {
+    if (filled >= VIDS.length) { filled = START; psFill(filled); psT = setTimeout(psRun, 900); return }
+    var k = filled, n = 0, title = VIDS[k].title
+    ;(function type() {
+      psPost(k, ++n, false)
+      if (n < title.length) { psT = setTimeout(type, 38); return }
+      psT = setTimeout(function () { psPost(k, 0, true); filled = k + 1; psFill(filled, true); psT = setTimeout(psRun, filled >= VIDS.length ? 3200 : 1700) }, 450)
+    })()
+  }
+  // ── documentary: the film plays in the frame; its source, shot number and line follow the video ──
+  var VIDEOS = { apollo: 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/vid/show-apollo-720.mp4', britannic: 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/vid/show-britannic-720.mp4', dustbowl: 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20documentary%20upload/tubeops-cloudflare-upload/site/vid/show-dustbowl-720.mp4' }
+  var STARTS = {"apollo": [0, 5.88, 11.46, 18.42, 22.59, 27.34, 32.34, 38.38, 43.38, 47.55, 52.43, 57.06], "britannic": [0, 7.96, 15.63, 22.76, 29.01, 35.59, 41.88, 48.13, 54.46, 60.0, 65.88, 72.01], "dustbowl": [0, 6.29, 12.0, 17.46, 24.17, 31.46, 37.04, 42.83, 48.62, 53.58, 58.62, 64.87]} // when each shot starts (seconds): each lasts as long as its narration line
+  var film = 'apollo', shot = -1
+  var video = ds && ds.querySelector('[data-ds-video]')
+  var startOf = function (id, k) { return STARTS[id][k] != null ? STARTS[id][k] : k * 5 }
+  function dsFilm(id, play) {
+    film = id; shot = -1
+    ds.querySelectorAll('[data-ds]').forEach(function (b) { var on = b.getAttribute('data-ds') === id; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)) })
+    var list = FILMS[id]
+    ds.querySelector('[data-ds-grid]').innerHTML = list.map(function (x, k) { return '<button type="button" class="ds-shot' + (/^AI/.test(x.src) ? ' is-ai' : '') + '" data-k="' + k + '" aria-label="Shot ' + (k + 1) + ': ' + x.src + '" style="background-image:url(' + SHEETS[id] + ');background-position:' + pos(k) + '"></button>' }).join('')
+    var real = list.filter(function (x) { return !/^AI/.test(x.src) }).length
+    ds.querySelector('[data-ds-count]').textContent = real + ' of 12 shots real'
+    video.setAttribute('aria-label', 'Example documentary: ' + ds.querySelector('[data-ds="' + id + '"]').textContent)
+    video.setAttribute('data-src', VIDEOS[id])
+    if (play) { video.src = VIDEOS[id]; var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}) } else video.removeAttribute('src')
+    dsShot(0)
+  }
+  function dsShot(k) {
+    if (k === shot) return
+    shot = k
+    var x = FILMS[film][k]
+    var src = ds.querySelector('[data-ds-src]'); src.textContent = x.src; src.classList.toggle('is-ai', /^AI/.test(x.src))
+    ds.querySelector('[data-ds-n]').textContent = 'Shot ' + (k + 1) + ' / 12'
+    ds.querySelector('[data-ds-line]').textContent = x.line
+    ds.querySelectorAll('.ds-shot').forEach(function (el, n) { el.classList.toggle('is-on', n === k) })
+  }
+  if (ds) {
+    video.addEventListener('timeupdate', function () {
+      var t = video.currentTime, k = 0
+      for (var n = 0; n < 12; n++) if (t >= startOf(film, n)) k = n
+      dsShot(k)
+      ds.querySelector('[data-ds-prog]').style.width = (video.duration ? t / video.duration * 100 : 0) + '%'
+    })
+    // At the end of a film, the next one.
+    video.addEventListener('ended', function () { var ids = Object.keys(FILMS); dsFilm(ids[(ids.indexOf(film) + 1) % ids.length], true) })
+    ds.querySelector('.ds-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-ds]'); if (b) dsFilm(b.getAttribute('data-ds'), true) })
+    ds.querySelector('[data-ds-grid]').addEventListener('click', function (e) {
+      var b = e.target.closest('.ds-shot'); if (!b) return
+      if (!video.getAttribute('src')) video.src = VIDEOS[film]
+      video.currentTime = startOf(film, +b.getAttribute('data-k')) + 0.05
+      var pr = video.play(); if (pr && pr.catch) pr.catch(function () {})
+    })
+  }
+  if (ps) { psDays(); psFill(reduce ? VIDS.length : START); psPost(reduce ? VIDS.length - 1 : START, 0, true) }
+  if (ds) dsFilm('apollo', false)
+  if (reduce || !('IntersectionObserver' in window)) return
+  function watch(el, start, stop) { new IntersectionObserver(function (es) { es.forEach(function (e) { e.isIntersecting ? start() : stop() }) }, { threshold: 0.35 }).observe(el) }
+  if (ps) watch(ps, function () { if (!psT) psRun() }, function () { clearTimeout(psT); psT = 0 })
+  if (ds) watch(ds, function () { if (!video.getAttribute('src')) video.src = VIDEOS[film]; var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}) }, function () { video.pause() })
 })()
 </script>
 <script>
@@ -3020,6 +3390,7 @@ if (window.gsap) {
     education: ['Channel that explains how everyday things really work', 'Channel about the psychology behind everyday habits', 'Channel explaining how money, banks and the economy actually work', 'Channel about the science of the human body', 'Channel about how giant engineering projects get built'],
     history: ['Channel about how ordinary people lived in ancient Rome', 'Channel about the strangest events in medieval history', 'Channel about the rise and fall of great empires', 'Channel about the battles that changed history', 'Channel about forgotten civilisations and what happened to them'],
     kids: ['Channel about animals and how they live', 'Channel that teaches numbers and letters with fun characters', 'Channel with gentle bedtime stories', 'Channel that answers the questions kids always ask', 'Channel about dinosaurs for curious kids'],
+    documentary: ['Channel about the events that shaped the 20th century', 'Channel about the space race and the people behind it', 'Channel about the Great Depression and how people survived it', 'Channel about famous ships, wrecks and voyages', 'Channel about the wars that redrew the map'],
     storytelling: ['Channel about the rise and fall of famous companies', 'Channel retelling Greek myths as epic stories', 'Channel with dark fantasy tales told like epics', 'Channel about the lives of history\'s most ruthless rulers', 'Channel telling true survival stories']
   }
   var auto = document.getElementById('lp-auto'), autoT = 0

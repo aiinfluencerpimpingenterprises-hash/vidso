@@ -109,11 +109,14 @@ function withNoAuth(file, data) {
 
 // Local only: answer the Manager and Title agent routes so localhost behaves like the
 // live app. The fal key comes from FAL_KEY or the git-ignored .env.local.
-// Our Anthropic key, if .env.local has one, so the Claude calls go to Anthropic as they do on the live site.
+// Keys .env.local may hold, so localhost works as the live site does: Anthropic for the Claude calls, and
+// the free footage keys (Openverse, DVIDS, Pixabay) for documentary searches.
 try {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    const m = fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8').match(/^ANTHROPIC_API_KEY=(.*)$/m)
-    if (m) process.env.ANTHROPIC_API_KEY = m[1].trim().replace(/^"|"$/g, '')
+  const env = fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8')
+  for (const name of ['ANTHROPIC_API_KEY', 'OPENVERSE_CLIENT_ID', 'OPENVERSE_CLIENT_SECRET', 'DVIDS_API_KEY', 'PIXABAY_API_KEY']) {
+    if (process.env[name]) continue
+    const m = env.match(new RegExp('^' + name + '=(.*)$', 'm'))
+    if (m) process.env[name] = m[1].trim().replace(/^"|"$/g, '')
   }
 } catch (_) {}
 function localFalKey() {
@@ -147,9 +150,33 @@ async function localAgentRoute(req, res, sub) {
       })
       return json(200, out)
     }
+    if (sub === 'documentary') {
+      // Pexels clips come from the live site's gate with the user's own sign-in, as they would live.
+      const { brokenLinks, resolveAlt, runDocumentaryFind } = await import('../lib/documentary.js')
+      if (body.resolve) return json(200, { url: await resolveAlt(body.resolve).catch(() => '') })
+      if (Array.isArray(body.check)) return json(200, { bad: await brokenLinks(body.check).catch(() => []) })
+      const aspect = body.aspect === '9:16' ? '9:16' : '16:9'
+      const pexels = async (query) => {
+        try {
+          const r = await fetch(LIVE + '/api/gate/faceless/broll/search', { method: 'POST', headers: { authorization: req.headers.authorization || '', 'content-type': 'application/json' }, body: JSON.stringify({ query, aspect, per_page: 6 }) })
+          return r.ok ? (await r.json()).clips || [] : []
+        } catch (_) { return [] }
+      }
+      return json(200, { shots: await runDocumentaryFind({ shots: body.shots, topic: body.topic, aspect, used: body.used, falKey, pexels }) })
+    }
     if (sub === 'scenes' || sub === 'compose') {
-      const { runCompose, runScenePlanner } = await import('../lib/scene-agent.js')
-      if (sub === 'compose') return json(200, await runCompose({ segments: body.segments, id: body.id, ms: body.ms, falKey }))
+      const { runCompose, runJoinTool, runScenePlanner } = await import('../lib/scene-agent.js')
+      // Joining clips (fit, trim, join, frames) goes to fal's tools, as on the live site.
+      if (sub === 'compose' && body.op && body.op !== 'stills') {
+        try { return json(200, await runJoinTool({ op: body.op, id: body.id, body, falKey })) } catch (e) { return json(e.terminal ? 422 : 502, { error: e.message || 'Join failed' }) }
+      }
+      if (sub === 'compose') {
+        // Like the live route: a join fal says failed is 422, so the app stops and says so instead of asking forever.
+        try { return json(200, await runCompose({ segments: body.segments, id: body.id, ms: body.ms, falKey })) } catch (e) {
+          console.error('[local] joining stills failed:', e?.message || e, (body.segments || []).map((x) => x?.url).filter(Boolean).slice(0, 60).join(' '))
+          return json(e.terminal ? 422 : 502, { error: e.message || 'Join failed' })
+        }
+      }
       return json(200, { scenes: await runScenePlanner({ scenes: body.scenes, topic: body.topic, styleName: body.style, character: body.character, stock: body.stock === true, falKey }) })
     }
     if (sub === 'thumbnail') {
@@ -271,7 +298,7 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && cleanPath(req.url) === '/api/youtube/outliers') return localOutliers(req, res)
   const genRoute = req.method === 'POST' && (cleanPath(req.url).match(/^\/api\/generate\/(image|image-save)$/) || [])[1]
   if (genRoute) return localGenerate(req, res, genRoute)
-  const agentRoute = req.method === 'POST' && (cleanPath(req.url).match(/^\/api\/youtube\/(manager|titles|publish|scenes|compose|channel|reference|thumbnail|ideas|retention|look|analyze)$/) || [])[1]
+  const agentRoute = req.method === 'POST' && (cleanPath(req.url).match(/^\/api\/youtube\/(manager|titles|publish|scenes|compose|channel|reference|thumbnail|ideas|retention|look|analyze|documentary)$/) || [])[1]
   if (agentRoute) return localAgentRoute(req, res, agentRoute)
   const rel = resolveRel(req.url)
   let file = safeFile(rel)

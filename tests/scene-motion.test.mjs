@@ -81,7 +81,9 @@ test('a background video animates with the movement and style, not the scene', a
 
 test('browser videos and scene edits animate the same way', () => {
   const html = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
-  assert.equal((html.match(/prompt: sceneMotionPrompt\(/g) || []).length, 2)
+  // The full video and an edited scene: each uses the film look's movement when the video has it.
+  assert.equal((html.match(/: sceneMotionPrompt\(\{/g) || []).length, 2)
+  assert.equal((html.match(/\? shotMotionPrompt\(\{/g) || []).length, 2)
   for (const f of ['../dashboard/index.html', '../lib/video-run.js']) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /\+ '[^']*keep the art style/i)
 })
 

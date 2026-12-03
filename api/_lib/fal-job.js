@@ -13,8 +13,9 @@ export function falOwnerKey(user) {
   return String(user?.id || user?.user_id || user?.email || '').trim().toLowerCase()
 }
 
-/** `upscale`: this clip gets one upscale to 1080p. `upscaleCharge`: the part of `charge` that pays for it. */
-export function falJobHandle({ user, requestId, charge = 0, free = false, upscale = false, upscaleCharge = 0 }, env = process.env) {
+/** `check`: this film shot gets one look for broken bodies, and one redraw (lib/shot-check.js).
+ * `upscale`: this clip gets one upscale to 1080p. `upscaleCharge`: the part of `charge` that pays for it. */
+export function falJobHandle({ user, requestId, charge = 0, free = false, upscale = false, upscaleCharge = 0, check = false }, env = process.env) {
   const rid = String(requestId || '').trim()
   const uid = falOwnerKey(user)
   if (!rid || !uid) return ''
@@ -26,6 +27,7 @@ export function falJobHandle({ user, requestId, charge = 0, free = false, upscal
       charge: Math.max(0, Math.floor(Number(charge) || 0)),
       free: free ? 1 : 0,
       ...(upscale ? { up: 1, upc: Math.max(0, Math.floor(Number(upscaleCharge) || 0)) } : {}),
+      ...(check ? { chk: 1 } : {}),
       exp: Date.now() + HANDLE_TTL_MS,
     }, env)
   } catch (_) {

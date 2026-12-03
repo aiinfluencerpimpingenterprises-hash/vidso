@@ -90,7 +90,7 @@ test('AI review: prompt, parsing and fallback', async () => {
   const fetchImpl = async () => (++n === 1 ? { ok: false, json: async () => ({}) } : { ok: true, json: async () => ({ output: '{"spots":[{"part":1,"quote":"q","why":"w","fix":"f"}]}' }) })
   const out = await runRetentionReview({ title: 'T', sections: GOOD, falKey: 'k', fetchImpl })
   assert.equal(out.spots.length, 1)
-  assert.equal(out.model, 'google/gemini-2.5-flash')
+  assert.equal(out.model, 'google/gemini-2.5-flash-lite')
   await assert.rejects(runRetentionReview({ sections: GOOD }), /not configured/)
   await assert.rejects(runRetentionReview({ sections: [], falKey: 'k', fetchImpl }), /no script/)
 })

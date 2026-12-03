@@ -1,11 +1,8 @@
 import { handleFacelessStudio } from '../../lib/faceless-studio-api.js'
 import { isStudioGatePath, studioRouteFromReq } from '../../lib/studio-gate.js'
 import { resolveVidsoUser, runGatedApi } from '../../lib/gate-run.js'
-import { railwayUpload } from '../../lib/railway-files.js'
-import { MB, safeFetch, safeFetchAllowed } from '../../lib/safe-fetch.js'
-
-const PART_MAX_BYTES = 25 * MB
-const JOINED_MAX_BYTES = 40 * MB
+import { evaluatePlan, toHttp } from '../../lib/enforce.js'
+import { joinNarrationOnRailway } from '../../lib/railway-media.js'
 
 export const config = { maxDuration: 300 }
 
@@ -43,72 +40,19 @@ function rememberMe(token, user) {
   meCache.set(token, { at: Date.now(), user })
 }
 
-async function concatVoiceoverParts(res, token, body) {
+/** Railway joins the parts and saves them: the audio never comes through here. */
+async function concatVoiceoverParts(res, token, user, body) {
+  const plan = evaluatePlan(user)
+  if (!plan.ok) {
+    const http = toHttp(plan)
+    return send(res, http.status, http.body)
+  }
   const urls = Array.isArray(body?.urls) ? body.urls.map((u) => String(u || '').trim()).filter(Boolean) : []
   if (urls.length < 2) return send(res, 400, { error: 'Need at least two voiceover parts' })
   if (urls.length > 24) return send(res, 400, { error: 'Too many voiceover parts' })
-  // Only our storage and provider hosts: this server must not fetch whatever URL it is handed.
-  if (!urls.every(safeFetchAllowed)) return send(res, 400, { error: 'Voiceover host not allowed' })
-  const parts = []
-  let total = 0
-  for (const url of urls) {
-    // ~40MB joined upload tends to trip Railway; stop reading as soon as it would pass that.
-    const room = JOINED_MAX_BYTES - total
-    let got
-    try {
-      got = await safeFetch(url, { maxBytes: Math.min(PART_MAX_BYTES, room) })
-    } catch (e) {
-      if (e.code === 'too_large') return send(res, 413, { error: 'Joined voiceover is too large to upload. Try a shorter script.' })
-      if (e.code === 'host_not_allowed') return send(res, 400, { error: 'Voiceover host not allowed' })
-      return send(res, 502, { error: 'Could not read a voiceover part' })
-    }
-    if (!got.ok) return send(res, 502, { error: 'Could not read a voiceover part' })
-    total += got.buffer.length
-    parts.push(got.buffer)
-  }
-  try {
-    const rec = await railwayUpload(token, {
-      buffer: Buffer.concat(parts),
-      filename: 'vidso-voiceover.mp3',
-      mime: 'audio/mpeg',
-    })
-    return send(res, 200, rec)
-  } catch (e) {
-    const msg = e.message || 'Could not save the merged voiceover'
-    return send(res, e.status || 502, {
-      error: /upload failed/i.test(msg)
-        ? 'Upload failed while saving the joined voiceover'
-        : msg,
-      code: 'voiceover_upload_failed',
-      urls,
-    })
-  }
-}
-
-/** Same-origin proxy so the browser can byte-join CDN voiceovers without CORS. */
-async function proxyVoiceoverPart(res, rawUrl) {
-  const url = String(rawUrl || '').trim()
-  if (!/^https?:\/\//i.test(url)) return send(res, 400, { error: 'Invalid voiceover URL' })
-  // Only proxy our upstream / object-storage / provider hosts (anchored match, no IPs).
-  if (!safeFetchAllowed(url)) return send(res, 400, { error: 'Voiceover host not allowed' })
-  let got
-  try {
-    got = await safeFetch(url, { maxBytes: PART_MAX_BYTES })
-  } catch (e) {
-    if (e.code === 'too_large') return send(res, 413, { error: 'Voiceover part is too large' })
-    if (e.code === 'host_not_allowed') return send(res, 400, { error: 'Voiceover host not allowed' })
-    return send(res, 502, { error: 'Could not read voiceover part' })
-  }
-  if (!got.ok) return send(res, 502, { error: 'Could not read voiceover part' })
-  const buf = got.buffer
-  // Never pass through a type that the browser would run as a page on our origin.
-  const type = String(got.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
-  res.statusCode = 200
-  res.setHeader('Content-Type', /^(audio|video)\//.test(type) || type === 'application/octet-stream' ? type : 'audio/mpeg')
-  res.setHeader('X-Content-Type-Options', 'nosniff')
-  res.setHeader('Cache-Control', 'private, max-age=60')
-  res.setHeader('Access-Control-Allow-Origin', res.getHeader('Access-Control-Allow-Origin') || '*')
-  return res.end(buf)
+  // Nothing is fetched here. Railway only joins files in TubeOps' own storage.
+  if (!urls.every((u) => /^https:\/\//i.test(u))) return send(res, 400, { error: 'Voiceover host not allowed' })
+  return send(res, 200, await joinNarrationOnRailway(token, urls))
 }
 
 function send(res, status, body) {
@@ -164,11 +108,8 @@ export default async function handler(req, res) {
   try {
     const path = String(subpath).replace(/^\/+|\/+$/g, '')
     const body = req.method === 'GET' || req.method === 'HEAD' ? {} : await readJson(req)
-    if (req.method === 'GET' && path === 'media/fetch') {
-      return proxyVoiceoverPart(res, query.get('url') || '')
-    }
     if (req.method === 'POST' && path === 'media/concat') {
-      return concatVoiceoverParts(res, token, body)
+      return await concatVoiceoverParts(res, token, user, body)
     }
     const out = await runGatedApi({
       token,

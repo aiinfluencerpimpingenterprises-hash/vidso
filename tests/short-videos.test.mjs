@@ -40,7 +40,8 @@ test('a Short costs one minute credit and has its own scenes', () => {
   assert.deepEqual([15, 30, 45, 60, 90].map((seconds) => estimateVideoCredits({ seconds }).total), [1 + 4 * 4, 1 + 8 * 4, 1 + 11 * 4, 1 + 15 * 4, 1 + 23 * 4])
   const all = estimateVideoCredits({ seconds: 15, mode: 'cinematic' })
   assert.equal(all.scenes, 4)
-  assert.equal(all.total, 1 + 4 * 8 + 4 * 4, 'minutes, clips, then the pictures')
+  assert.equal(all.total, 1 + 4 * 8 + (4 + 5) * 4, 'minutes, clips, then the shots and references')
+  assert.equal(estimateVideoCredits({ seconds: 15, mode: 'cinematic', style: 'collage' }).total, 1 + 4 * 8 + 4 * 4)
   assert.equal(planScenes({ text: say(41), duration: 15 }).length, 4)
 })
 

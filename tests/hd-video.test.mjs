@@ -58,7 +58,7 @@ test('the server draws every scene at the size its price is for, whatever an old
 })
 
 test('every plan card still says how much animated video it really includes', () => {
-  assert.deepEqual(['plus', 'pro', 'studio', 'agency'].map(animatedMinutes), [2, 5, 20, 41]) // Plus 510, Pro 1,000, Studio 3,900, Agency 7,750 credits
+  assert.deepEqual(['plus', 'pro', 'studio', 'agency'].map(animatedMinutes), [2, 5, 20, 40]) // Plus 510, Pro 1,000, Studio 3,900, Agency 7,750 credits
   const page = readFileSync(new URL('../lib/pricing.js', import.meta.url), 'utf8')
   assert.match(page, /animatedFiveMinute\(t\)/)
   assert.deepEqual(['pro', 'studio', 'agency'].map(animatedFiveMinute), [1, 4, 8]) // 5-minute animated long-form videos
