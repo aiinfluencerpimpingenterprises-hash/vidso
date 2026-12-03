@@ -11542,7 +11542,7 @@ async function fvThumbAgent(opts = {}) {
       } else {
         // Never the style's example picture: the people in it would turn up in the thumbnail.
         // A documentary's thumbnail is built from its own real archive pictures (up to three of them).
-        const realPics = styleThumb(look)?.photo ? (fvState.sceneProject?.scenes || []).filter((x) => x.credit).map((x) => x.image || x.thumb).filter((u) => /^https?:/.test(String(u || ''))).slice(0, 3) : []
+        const realPics = !styleThumb(look)?.photo ? [] : (opts.realImages || []).length ? opts.realImages.filter((u) => /^https?:/.test(String(u || ''))).slice(0, 3) : (fvState.sceneProject?.scenes || []).filter((x) => x.credit).map((x) => x.image || x.thumb).filter((u) => /^https?:/.test(String(u || ''))).slice(0, 3)
         image_urls = [...refs, vis.characterUrl, ...(realPics.length ? realPics : [scene?.image])].filter((u) => /^https?:/.test(String(u || ''))).slice(0, 4)
         prompt = thumbnailImagePrompt({ concept, title, artStyle, hasRefs: image_urls.length > 0, look, aspect: thumbAspect }) +
           (note ? ' The creator asked for: ' + note : '')
@@ -11740,6 +11740,11 @@ function fvSaveEditProject() {
     media: { jobId: m.jobId, voiceover_url: m.voiceover_url, voiceover_urls: m.voiceover_urls || voiceoverPlaylist(m), duration: m.duration, words: (m.words || []).slice(0, 12000), clips: m.clips, timeline: m.timeline, aspect: m.aspect, voice_id: m.voice_id, broll_source: m.broll_source },
     project: p,
   }
+  if (fvStoreEditRecord(rec)) fvEditSavedSig = fvEditSig()
+}
+/** Keep one saved video project (newest first) in this browser. */
+function fvStoreEditRecord(rec) {
+  const id = rec.id
   // Saved videos share the browser's ~5 MB with channels, chats and job memory: keep at most
   // 1.5 MB of them (newest first), so they never crowd out the rest and make other saves fail.
   const BUDGET = 1.5 * 1024 * 1024
@@ -11752,7 +11757,7 @@ function fvSaveEditProject() {
     keep.push(x); size += n
   }
   for (let n = keep.length; n > 0; n--) {
-    try { localStorage.setItem(fvEditKey(), JSON.stringify(keep.slice(0, n))); fvEditSavedSig = fvEditSig(); return } catch (_) { /* full: keep fewer */ }
+    try { localStorage.setItem(fvEditKey(), JSON.stringify(keep.slice(0, n))); return true } catch (_) { /* full: keep fewer */ }
   }
 }
 /** What a saved video depends on: only when this changes is it worth writing it again. */
@@ -11774,11 +11779,36 @@ function fvQueueSaveEditProject() {
 window.fvEditNote = (endsAt) => editNote(endsAt)
 window.fvEditProjects = () => fvEditProjects().map((x) => ({ editUntil: narrationEndsAt(x.media), id: x.id, title: x.title, thumb: x.thumb, savedAt: x.savedAt, scenes: x.project?.scenes?.length || 0, duration: Number(x.media?.duration) || 0, rendered: !!x.renderUrl, renderUrl: /^https?:/.test(String(x.renderUrl || '')) ? x.renderUrl : '', current: x.id === fvState.editProjectId && !!fvState.sceneProject }))
 /** Load a saved video back into the pipeline so the Editor (and a re-render) can use it. */
+/**
+ * A video made on the server has no project in this browser: fetch its scenes and narration once
+ * (lib/video-run.js editRecord) and keep them here, so the editor can open it. '' when ready.
+ */
+window.fvLoadRunEdit = async (editId) => {
+  const id = String(editId || '')
+  if (!/^run-/.test(id)) return ''
+  if (fvEditProjects().some((x) => x.id === id)) return ''
+  const runId = id.slice(4)
+  let out
+  try { out = await api.runs.edit(runId) } catch (e) { return e?.message || 'This video could not be opened in the editor.' }
+  const rec = out?.edit
+  if (!rec?.project?.scenes?.length) return 'This video could not be opened in the editor.'
+  const music = FV_MUSIC.find((m) => m.url && m.url === rec.preview?.musicUrl)
+  rec.preview = { musicId: music?.id || 'none', musicVol: rec.preview?.musicVol ?? 0.25 }
+  // The thumbnail this tab made for the run goes with it.
+  const meta = fvRunMetaAll()[runId] || {}
+  if (meta.thumb?.url) { rec.thumbnail = { ...meta.thumb }; rec.thumb = meta.thumb.url }
+  return fvStoreEditRecord(rec) ? '' : 'This browser has no room left to keep the video for editing.'
+}
 window.fvOpenEditProject = (id) => {
   const rec = fvEditProjects().find((x) => x.id === id)
   if (!rec) return 'That video is no longer saved in this browser.'
   if (fvState.scriptBusy || (fvState.crew && fvState.crew.stage !== 'done' && Object.values(fvLocalAgentsState().crew).some((c) => c.state === 'working'))) return 'Wait for the video being made to finish first.'
   try { fvInit() } catch (_) {}
+  // A finished server video on screen is replaced by the project being opened.
+  if (fvState.serverRun && !fvServerRunActive()) {
+    fvState.serverRun = null
+    if (fvServerPoll) { clearInterval(fvServerPoll); fvServerPoll = 0 }
+  }
   try { if (fvState.script && fvState.editProjectId !== id) window.fvClearScript({ silent: true }) } catch (_) {}
   try { window.fvSetAspect?.(rec.aspect) } catch (_) {}
   if (rec.voiceId) { try { window.pickFvVoice?.(rec.voiceId) } catch (_) {} }
@@ -11851,6 +11881,8 @@ window.fvAgentsState = () => {
     log: Array.isArray(r.log) ? r.log : [],
     running: r.status === 'running',
     serverSide: true,
+    // A finished server video can be opened in the editor (window.fvLoadRunEdit fetches it).
+    editId: r.status === 'done' && r.id ? 'run-' + r.id : local.editId,
     runStatus: r.status,
     runError: r.error || '',
     busyScript: r.status === 'running' && ['script', 'expand', 'hook'].includes(r.stage),
@@ -11980,7 +12012,7 @@ function fvServerRunExtras(run) {
   const ask = { script: run.script, topic: run.topic || run.script.topic || '' }
   if (!fvState.thumb) {
     const sceneImage = (run.scenes?.images || []).find((u) => /^https?:/.test(String(u || ''))) || ''
-    Promise.resolve(fvThumbAgent({ ...ask, sceneImage })).then(() => {
+    Promise.resolve(fvThumbAgent({ ...ask, sceneImage, realImages: run.scenes?.real || [] })).then(() => {
       if (fvState.extrasFor === run.id && fvState.thumb?.url) fvSaveRunMeta(run.id, { thumb: { url: fvState.thumb.url, style: fvState.thumb.style || '', styleId: fvState.thumb.styleId || '', title: fvState.thumb.title || '' } })
     }).catch(() => {})
   }

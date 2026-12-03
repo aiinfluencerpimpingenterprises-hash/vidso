@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newRun, advanceRun, publicRun } from '../lib/video-run.js'
+import { newRun, advanceRun, publicRun, editRecord } from '../lib/video-run.js'
 
 /** Fake services: every call answers instantly; jobs finish on the second poll. */
 function fakeIo({ failRender = false, narration = [180] } = {}) {
@@ -150,4 +150,28 @@ test('a Still video never asks for a moving scene, and an Animated one moves eve
     assert.equal(seen.has('scenes_animate'), share === 1)
     assert.equal(run.scenes.filter((s) => s.clip).length, moving)
   }
+})
+
+test('a finished server video opens in the editor: its scenes, narration and script, without server-only fields', () => {
+  const run = newRun({ id: 'abc', owner: 'u', settings: { topic: 'Apollo 1', aspect: '16:9', voiceId: 'v1', visual: { style: 'doc_footage' }, music: { url: 'https://x/m.mp3', volume: 0.2 } } })
+  assert.equal(editRecord(run), null) // not finished
+  Object.assign(run, {
+    status: 'done', videoUrl: 'https://x/v.mp4',
+    script: { title: 'Why the hatch opened inward', sections: [{ heading: 'A', text: 'One.' }] },
+    media: { voiceover_url: 'https://x/a.mp3', duration: 30, words: [{ w: 'One', s: 0, e: 0.4 }], timeline: [{ i: 0 }] },
+    scenes: [{ i: 0, start: 0, end: 6, text: 'One.', image: 'https://x/1.jpg', clip: '', credit: 'NASA', job: { id: 'j' }, tries: 2, footageKey: 'k' }],
+  })
+  const r = editRecord(run)
+  assert.equal(r.id, 'run-abc')
+  assert.equal(r.renderUrl, 'https://x/v.mp4')
+  assert.equal(r.media.voiceover_url, 'https://x/a.mp3')
+  assert.equal(r.media.words.length, 1)
+  assert.equal(r.project.style, 'doc_footage')
+  assert.equal(r.project.scenes[0].credit, 'NASA')
+  assert.equal(r.project.scenes[0].job, undefined)
+  assert.equal(r.project.scenes[0].tries, undefined)
+  assert.equal(r.preview.musicUrl, 'https://x/m.mp3')
+  assert.equal(r.script.sections[0].id, 's0')
+  // The browser hears which pictures are real archive pictures (for the documentary thumbnail).
+  assert.deepEqual(publicRun(run).scenes.real, ['https://x/1.jpg'])
 })

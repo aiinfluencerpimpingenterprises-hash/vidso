@@ -718,6 +718,7 @@ export const api = {
     get: (id) => reqTo(sameOriginApi('/api/youtube/runs?id=' + encodeURIComponent(id)), 'GET', undefined, false, { timeoutMs: 20000 }),
     latest: () => reqTo(sameOriginApi('/api/youtube/runs?op=latest'), 'GET', undefined, false, { timeoutMs: 20000 }),
     cancel: (id) => reqTo(sameOriginApi('/api/youtube/runs?op=cancel&id=' + encodeURIComponent(id)), 'POST', {}),
+    edit: (id) => reqTo(sameOriginApi('/api/youtube/runs?op=edit&id=' + encodeURIComponent(id)), 'GET', undefined, false, { timeoutMs: 30000 }),
   },
   faceless: {
     presets: () => req('GET', '/api/faceless/presets'),
