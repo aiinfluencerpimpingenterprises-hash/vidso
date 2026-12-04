@@ -44,7 +44,7 @@ import {
 } from '../../lib/mcp-oauth.js'
 import { MCP_OPEN_TOOLS } from '../../lib/vidso-mcp.js'
 import { loadStoredChannels, mergeFromApp, saveStoredChannels } from '../../lib/channel-store.js'
-import { TUBEOPS_MCP_INSTRUCTIONS, TUBEOPS_OPEN_TOOLS, runTubeopsMcpTool, tubeopsMcpTools } from '../../lib/tubeops-mcp.js'
+import { TUBEOPS_MCP_INSTRUCTIONS, TUBEOPS_OPEN_TOOLS, TUBEOPS_PLAN_NEEDED, runTubeopsMcpTool, tubeopsMcpTools } from '../../lib/tubeops-mcp.js'
 import { resolveVidsoUser, runGatedApi } from '../../lib/gate-run.js'
 import { brokenLinks, resolveAlt, runDocumentaryFind } from '../../lib/documentary.js'
 import { runTitleAgent } from '../../lib/title-agent.js'
@@ -325,7 +325,7 @@ async function handleMcpMessage(req, res, token, user, body) {
   const open = LEGACY_MCP_TOOLS ? MCP_OPEN_TOOLS : TUBEOPS_OPEN_TOOLS
   if (!open.has(name)) {
     const plan = evaluatePlan(user)
-    if (!plan.ok) return rpc(req, res, id, { ...mcpText(plan.message), isError: true })
+    if (!plan.ok) return rpc(req, res, id, { ...mcpText(LEGACY_MCP_TOOLS ? plan.message : TUBEOPS_PLAN_NEEDED), isError: true })
   }
   try {
     const result = LEGACY_MCP_TOOLS

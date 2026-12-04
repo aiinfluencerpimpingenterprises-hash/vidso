@@ -26,6 +26,7 @@ const REWRITES = new Map([
   ['/video-generation', '/dashboard/index.html'],
   ['/image-generation', '/dashboard/index.html'],
   ['/files', '/dashboard/index.html'],
+  ['/connectors', '/dashboard/index.html'],
   ['/clipping', '/dashboard/index.html'],
   ['/ranking', '/dashboard/index.html'],
   ['/captions', '/dashboard/index.html'],

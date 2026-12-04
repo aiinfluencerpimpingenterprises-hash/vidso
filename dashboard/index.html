@@ -331,6 +331,17 @@ html body .cf-ws h2.cf-sec{font-size:26px!important;margin:10px 0 8px}
 /* The sidebar holds the logo, so the top bar shows it here; plans and credits wait until Otto is done. */
 html.setup-run .app-topnav .topnav-logo{display:flex!important}
 html.setup-run #credits-pill,html.setup-run #nav-upgrade{display:none!important}
+/* Narrow screens hide the top bar's links, so MCP is in the account menu there. */
+.menu-mcp{display:none}
+@media (max-width:1000px){.topnav-menu .menu-mcp{display:block}}
+#panel-mcp .mcp-card{display:flex;flex-direction:column;gap:16px;max-width:720px}
+#panel-mcp .mcp-link,#panel-mcp .mcp-code{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.03)}
+#panel-mcp .mcp-code{margin-top:8px}
+#panel-mcp .mcp-link code,#panel-mcp .mcp-code code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;font:13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+#panel-mcp .mcp-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px;color:var(--muted);font-size:14px;line-height:1.55}
+#panel-mcp .mcp-steps[hidden]{display:none}
+#panel-mcp .mcp-steps b{color:var(--ink);font-weight:500}
+#panel-mcp .mcp-try{margin:0;color:var(--muted);font-size:13px}
 .nav-upgrade{height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.13);background:none;color:var(--ink);font:500 12.5px var(--app-font,Inter,system-ui,sans-serif);cursor:pointer;white-space:nowrap}
 .nav-upgrade:hover{background:rgba(255,255,255,.06)}
 .nav-upgrade:focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -4419,6 +4430,8 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
     </div>
     <button type="button" class="topnav-item" id="nav-files" data-archived hidden data-panel="files" onclick="switchPanel('files',this)">My Files</button>
     <button type="button" class="topnav-item" id="nav-youtube" data-archived hidden data-panel="youtube" onclick="switchPanel('youtube',this)">My YouTube Channel</button>
+    <!-- Use TubeOps from Claude or ChatGPT. Paid plans only: switchPanel sends everyone else to the paywall. -->
+    <button type="button" class="topnav-item" id="nav-mcp" data-panel="mcp" onclick="switchPanel('mcp',this)">MCP</button>
   </nav>
   <div class="topnav-right">
     <div class="topnav-drop" id="nav-search-wrap" data-archived hidden>
@@ -4447,6 +4460,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
           <div class="user-email" id="user-email">...</div>
         </div>
         <button type="button" role="menuitem" onclick="switchPanel('files', null)">My files</button>
+        <button type="button" role="menuitem" class="menu-mcp" onclick="switchPanel('mcp', null)">MCP</button>
         <button type="button" role="menuitem" onclick="openPaywall({force:true})">Plans &amp; credits</button>
         <button type="button" role="menuitem" id="user-getting-started-btn" data-archived hidden>Getting started</button>
         <button type="button" role="menuitem" id="nav-yt-mcp-btn" hidden style="display:none">My YouTube Channel</button>
@@ -4470,6 +4484,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
   <span class="nav-drawer-label">Workspace</span>
   <button type="button" class="topnav-item" data-panel="create" onclick="closeMobileNav();fvOpenCreate()">Create</button>
   <button type="button" class="topnav-item" data-panel="brand" onclick="switchPanel('brand',this)">Channels</button>
+  <button type="button" class="topnav-item" data-panel="mcp" onclick="closeMobileNav();switchPanel('mcp',this)">MCP</button>
   <button type="button" class="topnav-item" data-archived hidden data-panel="dashboard" onclick="switchPanel('dashboard',this)">Dashboard</button>
   <span class="nav-drawer-label" data-archived hidden>Generate</span>
   <button type="button" class="topnav-item" data-archived hidden data-panel="imagegen" onclick="switchPanel('imagegen',this)">Thumbnail Generator</button>
@@ -6192,6 +6207,42 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
           <input type="file" id="files-input" accept="video/*,audio/*,image/*" style="display:none" onchange="uploadFile(this)"/>
         </div>
         <div class="files-grid" id="files-list" aria-live="polite"><div class="files-empty"><div class="files-empty-title">Loading library…</div></div></div>
+      </div>
+    </div>
+    <!-- MCP: TubeOps inside Claude, ChatGPT and other AI apps (lib/tubeops-mcp.js). Paid plans only (switchPanel). -->
+    <div class="panel content-glow" id="panel-mcp">
+      <div class="page-crumb"><button type="button" onclick="fvOpenHome()">‹ Home</button><span>/</span><b>MCP</b></div>
+      <div class="page-header">
+        <h2>Make videos from Claude or ChatGPT</h2>
+        <p>Add this link to your AI app and sign in with your TubeOps account. It uses your plan’s credits and your channels.</p>
+      </div>
+      <div class="tool-card mcp-card">
+        <div class="mcp-link">
+          <code id="mcp-url">https://www.tubeops.pro/mcp</code>
+          <button type="button" class="btn btn-primary btn-sm" data-mcp-copy="#mcp-url">Copy link</button>
+        </div>
+        <div class="fv-chip-row mcp-tabs" role="tablist" aria-label="AI app">
+          <button type="button" class="fv-chip active" role="tab" aria-selected="true" data-mcp-tab="claude">Claude</button>
+          <button type="button" class="fv-chip" role="tab" aria-selected="false" data-mcp-tab="chatgpt">ChatGPT</button>
+          <button type="button" class="fv-chip" role="tab" aria-selected="false" data-mcp-tab="code">Claude Code</button>
+        </div>
+        <ol class="mcp-steps" data-mcp-steps="claude">
+          <li>In Claude (web or desktop), open <b>Settings → Connectors</b> and click <b>Add custom connector</b>.</li>
+          <li>Name it <b>TubeOps</b> and paste the link above.</li>
+          <li>Click <b>Connect</b> and sign in to TubeOps. Then ask Claude to make a video.</li>
+        </ol>
+        <ol class="mcp-steps" data-mcp-steps="chatgpt" hidden>
+          <li>In ChatGPT, open <b>Settings → Apps &amp; Connectors</b>. Under <b>Advanced settings</b>, turn on <b>Developer mode</b>, then click <b>Create</b>.</li>
+          <li>Name it <b>TubeOps</b>, choose <b>OAuth</b> and paste the link above.</li>
+          <li>Sign in to TubeOps when ChatGPT asks, then ask for a video.</li>
+        </ol>
+        <ol class="mcp-steps" data-mcp-steps="code" hidden>
+          <li>Run this in your terminal:
+            <div class="mcp-code"><code id="mcp-cli">claude mcp add --transport http tubeops https://www.tubeops.pro/mcp</code><button type="button" class="btn btn-ghost btn-sm" data-mcp-copy="#mcp-cli">Copy</button></div></li>
+          <li>Start <b>claude</b>, type <b>/mcp</b>, pick <b>tubeops</b> and sign in to TubeOps.</li>
+          <li>Ask for a video in plain words.</li>
+        </ol>
+        <p class="mcp-try">Try: “Make a 60-second Short about a diver who finds a lost city, comic book style.”</p>
       </div>
     </div>
     <div class="panel content-glow" id="panel-youtube">
@@ -9658,7 +9709,7 @@ function pathForPanel(id) { return PANEL_PATHS[id] || DEFAULT_PATH }
 function resolvePanel(id) {
   if (id === 'home') return DEFAULT_PANEL
   if (id === 'ytvideogen') return DEFAULT_PANEL
-  if (id === 'mcp' || id === 'connectors') return DEFAULT_PANEL
+  if (id === 'connectors') id = 'mcp'
   if (panelArchived(id)) return 'agents'
   if (id && titles[id] && document.getElementById('panel-' + id)) return id
   return DEFAULT_PANEL
@@ -21643,6 +21694,21 @@ if (typeof _origSwitchPanel === 'function') {
     if (id === 'commentary') cmLoadHelpers()
   }
 }
+
+// MCP page: copy the link, and switch between the AI apps' steps.
+document.getElementById('panel-mcp')?.addEventListener('click', (ev) => {
+  const copy = ev.target.closest('[data-mcp-copy]')
+  if (copy) {
+    const text = document.querySelector(copy.dataset.mcpCopy)?.textContent || ''
+    const done = () => { const was = copy.textContent; copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = was }, 1500) }
+    try { navigator.clipboard.writeText(text).then(done, () => {}) } catch (_) {}
+    return
+  }
+  const tab = ev.target.closest('[data-mcp-tab]')
+  if (!tab) return
+  document.querySelectorAll('#panel-mcp [data-mcp-tab]').forEach((b) => { const on = b === tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)) })
+  document.querySelectorAll('#panel-mcp [data-mcp-steps]').forEach((ol) => { ol.hidden = ol.dataset.mcpSteps !== tab.dataset.mcpTab })
+})
 
 // Any paid-feature 402 should open the hard paywall so users can't poke around unpaid.
 window.addEventListener('unhandledrejection', (ev) => {
