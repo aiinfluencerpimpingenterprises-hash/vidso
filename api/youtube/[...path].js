@@ -44,6 +44,7 @@ import {
 } from '../../lib/mcp-oauth.js'
 import { MCP_OPEN_TOOLS } from '../../lib/vidso-mcp.js'
 import { loadStoredChannels, mergeFromApp, saveStoredChannels } from '../../lib/channel-store.js'
+import { readVideoCard, videoCardResources } from '../../lib/tubeops-mcp-widget.js'
 import { TUBEOPS_MCP_INSTRUCTIONS, TUBEOPS_OPEN_TOOLS, TUBEOPS_PLAN_NEEDED, runTubeopsMcpTool, tubeopsMcpTools } from '../../lib/tubeops-mcp.js'
 import { resolveVidsoUser, runGatedApi } from '../../lib/gate-run.js'
 import { brokenLinks, resolveAlt, runDocumentaryFind } from '../../lib/documentary.js'
@@ -304,7 +305,8 @@ async function handleMcpMessage(req, res, token, user, body) {
   const method = String(body?.method || '')
   if (method === 'initialize') {
     const init = mcpInitializeResult(body?.params?.protocolVersion)
-    return rpc(req, res, id, LEGACY_MCP_TOOLS ? init : { ...init, serverInfo: { name: 'tubeops', title: 'TubeOps', version: '3.0.0' }, instructions: TUBEOPS_MCP_INSTRUCTIONS })
+    // Resources: the in-chat video card (lib/tubeops-mcp-widget.js) the video tools point at.
+    return rpc(req, res, id, LEGACY_MCP_TOOLS ? init : { ...init, capabilities: { ...init.capabilities, resources: { listChanged: false } }, serverInfo: { name: 'tubeops', title: 'TubeOps', version: '3.1.0' }, instructions: TUBEOPS_MCP_INSTRUCTIONS })
   }
   if (
     method === 'notifications/initialized' ||
@@ -316,7 +318,12 @@ async function handleMcpMessage(req, res, token, user, body) {
   }
   if (method === 'ping') return rpc(req, res, id, {})
   if (method === 'tools/list') return rpc(req, res, id, { tools: LEGACY_MCP_TOOLS ? mcpTools() : tubeopsMcpTools() })
-  if (method === 'resources/list') return rpc(req, res, id, { resources: [] })
+  if (method === 'resources/list') return rpc(req, res, id, { resources: LEGACY_MCP_TOOLS ? [] : videoCardResources() })
+  if (method === 'resources/templates/list') return rpc(req, res, id, { resourceTemplates: [] })
+  if (method === 'resources/read') {
+    const page = LEGACY_MCP_TOOLS ? null : readVideoCard(String(body?.params?.uri || ''))
+    return page ? rpc(req, res, id, page) : rpcErr(req, res, id, -32002, 'Resource not found')
+  }
   if (method === 'prompts/list') return rpc(req, res, id, { prompts: [] })
   if (method !== 'tools/call') return rpcErr(req, res, id, -32601, 'Unknown method')
 

@@ -128,3 +128,52 @@ test('a video asked to pause waits before narration and before drawing, and carr
   continueHeld(run)
   assert.equal(holdFor(run), '')
 })
+
+test('a Short comes out 9:16 even on a channel set to landscape, unless the video asks otherwise', async () => {
+  const { aspectFrom } = await import('../lib/tubeops-mcp.js')
+  const wideShorts = normalizeChannel({ name: 'Boom Bust Tales', aspect: '16:9', length: '30s' })
+  assert.equal(wideShorts.aspect, '16:9')
+  assert.equal(runSettings(wideShorts, { topic: 'x' }).aspect, '9:16')
+  assert.equal(runSettings(wideShorts, { topic: 'x', aspect: '16:9' }).aspect, '16:9')
+  assert.equal(runSettings(normalizeChannel({ name: 'x', length: '10 min' }), { topic: 'x' }).aspect, '16:9')
+  assert.equal(aspectFrom('vertical'), '9:16')
+  assert.equal(aspectFrom('landscape'), '16:9')
+  assert.equal(aspectFrom(''), '')
+  assert.throws(() => aspectFrom('square'))
+  const start = tubeopsMcpTools().find((t) => t.name === 'start_video')
+  assert.deepEqual(start.inputSchema.properties.aspect.enum, ['9:16', '16:9'])
+  assert.match(start.description, /9:16/)
+})
+
+test('video tools show the in-chat card: a player when finished, with the thumbnail', async () => {
+  const { videoCard } = await import('../lib/tubeops-mcp.js')
+  const { VIDEO_CARD_URI, OPENAI_VIDEO_CARD_URI, readVideoCard, videoCardResources, VIDEO_CARD_HTML } = await import('../lib/tubeops-mcp-widget.js')
+  for (const n of ['start_video', 'video_status', 'continue_video', 'make_thumbnail']) {
+    const t = tubeopsMcpTools().find((x) => x.name === n)
+    assert.equal(t._meta.ui.resourceUri, VIDEO_CARD_URI, n)
+    assert.equal(t._meta['openai/outputTemplate'], OPENAI_VIDEO_CARD_URI, n)
+    assert.equal(t.outputSchema.type, 'object', n)
+  }
+  assert.deepEqual(videoCardResources().map((r) => r.uri).sort(), [OPENAI_VIDEO_CARD_URI, VIDEO_CARD_URI].sort())
+  const page = readVideoCard(VIDEO_CARD_URI).contents[0]
+  assert.equal(page.mimeType, 'text/html;profile=mcp-app')
+  assert.ok(page._meta.ui.csp.resourceDomains.includes('https://*.r2.dev'))
+  assert.match(VIDEO_CARD_HTML, /ui\/initialize/)
+  assert.match(VIDEO_CARD_HTML, /<video/)
+  assert.equal(readVideoCard('ui://other/x.html'), null)
+  const done = videoCard({ id: 'r1', status: 'done', stage: 'done', aspect: '9:16', durationId: 'shorts_30', script: { title: 'T' }, videoUrl: 'https://x/v.mp4', log: [] }, { thumb: { url: 'https://x/t.jpg' } })
+  assert.equal(done.videoUrl, 'https://x/v.mp4')
+  assert.equal(done.thumbnailUrl, 'https://x/t.jpg')
+  assert.equal(done.aspect, '9:16')
+  assert.equal(done.progress, 100)
+  const drawing = videoCard({ id: 'r2', status: 'running', stage: 'scenes_draw', aspect: '16:9', scenes: { total: 10, drawn: 5 }, log: [] })
+  assert.equal(drawing.progress, 53)
+  assert.equal(drawing.detail, '5 of 10 scenes drawn')
+  assert.ok(!drawing.videoUrl)
+})
+
+test('the /mcp handler serves the card page', () => {
+  const src = fs.readFileSync(new URL('../api/youtube/[...path].js', import.meta.url), 'utf8')
+  assert.match(src, /method === 'resources\/read'/)
+  assert.match(src, /resources: \{ listChanged: false \}/)
+})
