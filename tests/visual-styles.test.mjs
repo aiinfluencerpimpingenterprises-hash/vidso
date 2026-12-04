@@ -10,7 +10,7 @@ import { mediaUrl, readState } from '../scripts/media-origin.mjs'
 const words = (n) => Array.from({ length: n }, (_, i) => 'w' + i).join(' ')
 
 test('a short list of proven faceless styles, unique ids, every group used, a real default', () => {
-  assert.equal(VISUAL_STYLES.length, 22) // 14, the seven offered since 2 Dec 2026, and Documentary (real footage, 3 Dec 2026)
+  assert.equal(VISUAL_STYLES.length, 25) // 14, the seven offered since 2 Dec 2026, Documentary (real footage, 3 Dec 2026) and three stickman looks (4 Dec 2026)
   assert.equal(new Set(VISUAL_STYLES.map((s) => s.id)).size, VISUAL_STYLES.length)
   for (const g of STYLE_GROUPS) assert.ok(VISUAL_STYLES.some((s) => s.group === g), g)
   assert.ok(visualStyleById(DEFAULT_STYLE))

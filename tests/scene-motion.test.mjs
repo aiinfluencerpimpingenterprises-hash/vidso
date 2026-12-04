@@ -90,3 +90,12 @@ test('browser videos and scene edits animate the same way', () => {
 test('camera directions only say how the camera moves', () => {
   for (const key of Object.keys(VOICE_GROUPS)) assert.doesNotMatch(cameraMoveFor(key), /\b(paint(ing)?|chart|number|light|focus|characters?|subject|object|documentary|cinematic)\b/i, key)
 })
+
+test('stickman clips get cartoon acting, other styles keep the gentle rule', () => {
+  const p = sceneMotionPrompt({ scene: SCENE, motion: 'The man slumps back', style: 'stickman_cartoon' })
+  assert.match(p, /Animated like a 2D TV cartoon/)
+  assert.doesNotMatch(sceneMotionPrompt({ scene: SCENE, motion: 'The man slumps back', style: 'pencil' }), /2D TV cartoon/)
+  assert.doesNotMatch(sceneMotionPrompt({ scene: SCENE, motion: 'x', still: true, style: 'stickman_cartoon' }), /2D TV cartoon/)
+  assert.match(scenePrompt({ scenes: [{ i: 0, text: 'x' }], styleName: 'Stickman cartoon' }), /whole-body cartoon action/)
+  assert.match(scenePrompt({ scenes: [{ i: 0, text: 'x' }], styleName: 'Pencil sketch' }), /one small, gentle movement/)
+})

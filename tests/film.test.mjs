@@ -80,7 +80,7 @@ test('only fully animated videos, in the styles it improved, get the film look',
   assert.equal(usesFilm({ style: 'comic', mode: 'cinematic', look: null }), true)
   const without = VISUAL_STYLES.map((s) => s.id).filter((id) => !usesFilm({ style: id, mode: 'cinematic' }))
   // The seven from 2 Dec 2026 keep the look they were tested with (one animated picture a scene).
-  assert.deepEqual(without.sort(), ['bold_cartoon', 'collage', 'creepy_cartoon', 'doc_footage', 'glow_flat', 'marker_board', 'paint_cartoon', 'real_3d', 'round_cartoon', 'stickman_cartoon'])
+  assert.deepEqual(without.sort(), ['bold_cartoon', 'bold_stick', 'collage', 'creepy_cartoon', 'doc_footage', 'glow_flat', 'marker_board', 'paint_cartoon', 'paint_stick', 'real_3d', 'round_cartoon', 'stickman_cartoon', 'story_stick'])
   assert.ok(Object.keys(FILM_STYLES).every((id) => VISUAL_STYLES.some((s) => s.id === id)))
 })
 

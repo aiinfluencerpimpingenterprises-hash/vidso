@@ -485,10 +485,10 @@ test('the landing page shows every style we sell, and no others', async () => {
   const shown = [...sold, ...NEXT_STYLES.map((s) => s.name)].sort()
   assert.deepEqual(names(/height="40">([^<]+)/g), shown)
   // The seven from 2 Dec 2026 show the first ten seconds of their long-form film (uploaded by the user).
-  const FILM = { round_cartoon: 'plague', glow_flat: 'ocean', real_3d: 'water', paint_cartoon: 'yawn', creepy_cartoon: 'motel', bold_cartoon: 'truce', marker_board: 'stoic' }
+  const FILM = { round_cartoon: 'plague', glow_flat: 'ocean', real_3d: 'water', paint_cartoon: 'yawn', creepy_cartoon: 'motel', bold_cartoon: 'truce', marker_board: 'stoic', bold_stick: 'tickle', paint_stick: 'blackhole', story_stick: 'helmets' }
   for (const s of VISUAL_STYLES) {
     if (FILM[s.id]) {
-      for (const f of [`vid/show-${FILM[s.id]}.mp4`, `img/show-${FILM[s.id]}.jpg`]) assert.ok(reel.includes('https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/' + f), f)
+      for (const f of [`vid/show-${FILM[s.id]}.mp4`, `img/show-${FILM[s.id]}.jpg`]) assert.ok(reel.includes('https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/' + (s.id.endsWith('_stick') ? 'TubeOps%20stickman%20styles%20upload/' : '') + 'TubeOps%20new%20styles%20upload/tubeops-cloudflare-upload/site/' + f), f) // the stickman films (4 Dec 2026) sit one folder deeper
       continue
     }
     for (const f of [`vid/look-${s.id}.mp4`, `img/look-${s.id}.jpg`]) {
