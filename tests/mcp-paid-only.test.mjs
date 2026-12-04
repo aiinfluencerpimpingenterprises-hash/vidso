@@ -46,8 +46,10 @@ test('the app has an MCP item in the nav bar and an MCP page behind the paywall'
   const html = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
   const nav = html.match(/<nav class="topnav-primary"[\s\S]*?<\/nav>/)[0]
   assert.match(nav, /<button type="button" class="topnav-item" id="nav-mcp" data-panel="mcp" onclick="switchPanel\('mcp',this\)">MCP<\/button>/)
+  // "Agent", left of MCP, goes back to making videos (the main page).
+  assert.match(nav, /id="nav-agent" data-panel="create" onclick="fvOpenHome\(\)">Agent<\/button>[\s\S]*id="nav-mcp"/)
   assert.match(html, /<aside class="nav-drawer"[\s\S]*data-panel="mcp"[\s\S]*<\/aside>/)
-  assert.match(html, /id="nav-avatar-menu"[\s\S]*?class="menu-mcp" onclick="switchPanel\('mcp', null\)">MCP</) // phones
+  assert.match(html, /id="nav-avatar-menu"[\s\S]*?class="menu-mcp" onclick="fvOpenHome\(\)">Agent<\/button>\s*<button[^>]*class="menu-mcp" onclick="switchPanel\('mcp', null\)">MCP</) // phones
   assert.match(html, /id="panel-mcp"[\s\S]*https:\/\/www\.tubeops\.pro\/mcp/)
   // Every page but the start page sends an account without a plan to the paywall; MCP is not an exception.
   assert.match(html, /if \(paywallOn\(\) && currentUser && !hasActivePlan\(\) && !introPending\(\) && !tourOpen && !obOpen && !opts\.allowLocked && id !== 'create'\) \{\n\s*openPaywall\(\{ force: true \}\)/)
