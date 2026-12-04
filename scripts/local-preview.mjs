@@ -282,6 +282,36 @@ async function localOutliers(req, res) {
   }
 }
 
+// Local only: the MCP connector (/mcp, its OAuth sign-in and metadata) and server-made videos run the real
+// Vercel handlers here, so Claude Code (or MCP Inspector) can be pointed at http://localhost:<port>/mcp.
+// MCP and server runs are switched on for this process only; the live site keeps its own settings.
+// Runs are saved in the same Supabase store as live (SUPABASE_SERVICE_ROLE_KEY from .env.local), and paid
+// steps go through the live gate, so a video made here uses the signed-in account's real credits.
+try {
+  const env = fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8')
+  for (const name of ['SUPABASE_SERVICE_ROLE_KEY', 'FAL_KEY']) {
+    if (process.env[name]) continue
+    const m = env.match(new RegExp('^' + name + '=(.*)$', 'm'))
+    if (m) process.env[name] = m[1].trim().replace(/^"|"$/g, '')
+  }
+} catch (_) {}
+if (process.env.VIDSO_MCP_ARCHIVED == null) process.env.VIDSO_MCP_ARCHIVED = '0'
+if (process.env.TUBEOPS_SERVER_RUNS == null && process.env.SUPABASE_SERVICE_ROLE_KEY) process.env.TUBEOPS_SERVER_RUNS = '1'
+const MCP_ROUTE = /^\/(mcp|api\/youtube\/(mcp|runs|channels)|oauth\/|api\/oauth\/|\.well-known\/(oauth-protected-resource|oauth-authorization-server))/
+async function localApi(req, res) {
+  // The handlers build links from these, and default to https on Vercel.
+  if (!req.headers['x-forwarded-proto']) req.headers['x-forwarded-proto'] = 'http'
+  const p = cleanPath(req.url)
+  const mod = /^\/(api\/)?oauth\/|^\/\.well-known\//.test(p) ? '../api/oauth/[...path].js' : '../api/youtube/[...path].js'
+  try {
+    const { default: handler } = await import(mod)
+    await handler(req, res)
+  } catch (e) {
+    if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ error: e.message || 'Local API failed' }))
+  }
+}
+
 // Local only: paid steps (script, narration, render) go through the live site's gate, which adds the server secret
 // Railway asks for. Without it Railway refuses them ("Please use TubeOps to do this") and a video stops at the script.
 // The request carries the user's own sign-in, so it is charged to their account exactly as on the live site.
@@ -302,6 +332,9 @@ async function liveGate(req, res) {
 }
 
 const server = http.createServer((req, res) => {
+  // Saving a finished video needs the gate secret, which only the live site has.
+  if (req.method === 'POST' && cleanPath(req.url) === '/api/youtube/runs' && /[?&]op=save-render(&|$)/.test(req.url)) return liveGate(req, res)
+  if (MCP_ROUTE.test(cleanPath(req.url) + '/')) return localApi(req, res)
   if (cleanPath(req.url).startsWith('/api/gate/')) return liveGate(req, res)
   if (req.method === 'GET' && cleanPath(req.url) === '/api/youtube/outliers') return localOutliers(req, res)
   if (req.method === 'GET' && cleanPath(req.url) === '/api/youtube/niches') return localNiches(req, res)

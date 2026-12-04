@@ -140,7 +140,7 @@ test('token form bodies parse urlencoded and JSON', () => {
   assert.equal(parseForm('{"grant_type":"refresh_token"}').grant_type, 'refresh_token')
 })
 
-// --- MCP is off: the app only makes AI videos for YouTube.
+// --- MCP is on again (4 Dec 2026), with the AI-video tools only.
 
 import { MCP_ARCHIVED, mcpArchived, mcpPreviewOn } from '../lib/mcp-oauth.js'
 
@@ -148,17 +148,18 @@ function req(url = '/mcp', headers = {}) {
   return { url, headers, method: 'GET' }
 }
 
-test('the MCP server, its sign-in and its metadata are off', () => {
+test('the MCP server, its sign-in and its metadata are on, and /connect is reachable', () => {
   const saved = process.env.VIDSO_MCP_ARCHIVED
   delete process.env.VIDSO_MCP_ARCHIVED
   try {
-    assert.equal(MCP_ARCHIVED, true)
-    for (const u of ['/mcp', '/api/youtube/mcp', '/oauth/authorize?client_id=x', '/.well-known/oauth-authorization-server']) assert.equal(mcpArchived(req(u)), true, u)
+    assert.equal(MCP_ARCHIVED, false)
+    for (const u of ['/mcp', '/api/youtube/mcp', '/oauth/authorize?client_id=x', '/.well-known/oauth-authorization-server']) assert.equal(mcpArchived(req(u)), false, u)
   } finally {
     if (saved !== undefined) process.env.VIDSO_MCP_ARCHIVED = saved
   }
   const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
-  assert.deepEqual(vercel.redirects.find((r) => r.source === '/connect'), { source: '/connect', destination: '/', permanent: false })
+  assert.equal(vercel.redirects.find((r) => r.source === '/connect'), undefined)
+  assert.ok(vercel.rewrites.some((r) => r.source === '/connect' && r.destination === '/connect/index.html'))
 })
 
 test('studio still hides YouTube MCP until Studio is public', () => {

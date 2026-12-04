@@ -43,6 +43,8 @@ import {
   wwwAuthenticate,
 } from '../../lib/mcp-oauth.js'
 import { MCP_OPEN_TOOLS } from '../../lib/vidso-mcp.js'
+import { loadStoredChannels, mergeFromApp, saveStoredChannels } from '../../lib/channel-store.js'
+import { TUBEOPS_MCP_INSTRUCTIONS, TUBEOPS_OPEN_TOOLS, runTubeopsMcpTool, tubeopsMcpTools } from '../../lib/tubeops-mcp.js'
 import { resolveVidsoUser, runGatedApi } from '../../lib/gate-run.js'
 import { brokenLinks, resolveAlt, runDocumentaryFind } from '../../lib/documentary.js'
 import { runTitleAgent } from '../../lib/title-agent.js'
@@ -290,10 +292,20 @@ async function handleUpload(req, res, token, body) {
   }
 }
 
+/**
+ * The connector offers the AI-video tools only (lib/tubeops-mcp.js). The older tools (stock-footage videos,
+ * clips, thumbnails, YouTube upload…) are kept in lib/vidso-mcp.js and lib/youtube.js, hidden: set
+ * LEGACY_MCP_TOOLS to true to offer them again.
+ */
+const LEGACY_MCP_TOOLS = false
+
 async function handleMcpMessage(req, res, token, user, body) {
   const id = body?.id ?? null
   const method = String(body?.method || '')
-  if (method === 'initialize') return rpc(req, res, id, mcpInitializeResult(body?.params?.protocolVersion))
+  if (method === 'initialize') {
+    const init = mcpInitializeResult(body?.params?.protocolVersion)
+    return rpc(req, res, id, LEGACY_MCP_TOOLS ? init : { ...init, serverInfo: { name: 'tubeops', title: 'TubeOps', version: '3.0.0' }, instructions: TUBEOPS_MCP_INSTRUCTIONS })
+  }
   if (
     method === 'notifications/initialized' ||
     method === 'initialized' ||
@@ -303,19 +315,22 @@ async function handleMcpMessage(req, res, token, user, body) {
     return res.end()
   }
   if (method === 'ping') return rpc(req, res, id, {})
-  if (method === 'tools/list') return rpc(req, res, id, { tools: mcpTools() })
+  if (method === 'tools/list') return rpc(req, res, id, { tools: LEGACY_MCP_TOOLS ? mcpTools() : tubeopsMcpTools() })
   if (method === 'resources/list') return rpc(req, res, id, { resources: [] })
   if (method === 'prompts/list') return rpc(req, res, id, { prompts: [] })
   if (method !== 'tools/call') return rpcErr(req, res, id, -32601, 'Unknown method')
 
   const name = String(body.params?.name || '')
   const args = parseMcpToolArgs(body.params)
-  if (!MCP_OPEN_TOOLS.has(name)) {
+  const open = LEGACY_MCP_TOOLS ? MCP_OPEN_TOOLS : TUBEOPS_OPEN_TOOLS
+  if (!open.has(name)) {
     const plan = evaluatePlan(user)
     if (!plan.ok) return rpc(req, res, id, { ...mcpText(plan.message), isError: true })
   }
   try {
-    const result = await runMcpTool(name, args, { token, req, user })
+    const result = LEGACY_MCP_TOOLS
+      ? await runMcpTool(name, args, { token, req, user })
+      : await runTubeopsMcpTool(name, args, { token, user, req, origin: requestOrigin(req), falKey: falKey(), ideas: ideasFor })
     return rpc(req, res, id, result)
   } catch (e) {
     if (e.code === -32601) return rpcErr(req, res, id, -32601, e.message || 'Unknown tool')
@@ -484,24 +499,45 @@ async function handleOutliers(req, res) {
 
 /** Daily ideas for one channel from its niche's outliers (lib/ideas-agent.js), made once a day per channel. */
 async function handleIdeas(req, res, body) {
+  const out = await ideasFor(body)
+  return send(res, out.status, out.body)
+}
+
+/** GET: the account's saved channels. POST { list, removed }: the app's channels after a change. */
+async function handleChannels(req, res, user) {
+  const owner = String(user?.id || user?.user_id || user?.email || '').trim()
+  if (!owner) return send(res, 400, { error: 'Your account has no id.' })
+  try {
+    if (req.method === 'GET') return send(res, 200, { list: await loadStoredChannels(owner) })
+    if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' })
+    const body = await readJson(req)
+    const merged = mergeFromApp(await loadStoredChannels(owner), { list: body?.list, removed: body?.removed })
+    return send(res, 200, { list: await saveStoredChannels(owner, merged) })
+  } catch (e) {
+    return send(res, e.status || 500, { error: e.message || 'Could not sync the channels.' })
+  }
+}
+
+/** The ideas for one channel as { status, body }; also used by the MCP connector's topic_ideas. */
+async function ideasFor(body) {
   const key = falKey()
-  if (!key) return send(res, 501, { error: 'Ideas are not configured on this deployment.' })
+  if (!key) return { status: 501, body: { error: 'Ideas are not configured on this deployment.' } }
   const { niche } = normalizeQuery({ niche: String(body?.niche || '') })
-  if (niche === 'all') return send(res, 400, { error: 'Pick a niche first.' })
+  if (niche === 'all') return { status: 400, body: { error: 'Pick a niche first.' } }
   const about = String(body?.about || '').slice(0, 300)
   const channel = String(body?.channel || '').slice(0, 80)
   const avoid = (Array.isArray(body?.avoid) ? body.avoid : []).slice(0, 20).map((t) => String(t).slice(0, 120))
   const cacheKey = `ideas:v1:${ideasDay()}:${niche}:${aboutKey(about + '|' + channel)}`
   try {
     const hit = await kvGetJson(cacheKey)
-    if (hit && Array.isArray(hit.ideas) && hit.ideas.length) return send(res, 200, hit)
+    if (hit && Array.isArray(hit.ideas) && hit.ideas.length) return { status: 200, body: hit }
   } catch (_) {}
   try {
     const out = await dailyIdeas({ niche, about, channel, avoid, falKey: key, loadOutliers: cachedOutliers })
     try { await kvSetJsonTtl(cacheKey, out, 26 * 3600) } catch (_) {}
-    return send(res, 200, out)
+    return { status: 200, body: out }
   } catch (e) {
-    return send(res, 502, { error: e.message || 'Could not make ideas right now.' })
+    return { status: 502, body: { error: e.message || 'Could not make ideas right now.' } }
   }
 }
 
@@ -774,6 +810,9 @@ export default async function handler(req, res) {
   } catch (e) {
     return send(res, e.status || 401, e.body || { error: e.message || 'Unauthorized' })
   }
+
+  // The account's channels, shared by the app and the MCP connector (lib/channel-store.js). Any signed-in account.
+  if (sub === 'channels') return handleChannels(req, res, user)
 
   const plan = evaluatePlan(user)
   if (!plan.ok && sub !== 'status') {
