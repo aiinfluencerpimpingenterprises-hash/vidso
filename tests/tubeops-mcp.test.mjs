@@ -148,13 +148,18 @@ test('a Short comes out 9:16 even on a channel set to landscape, unless the vide
 test('video tools show the in-chat card: a player when finished, with the thumbnail', async () => {
   const { videoCard } = await import('../lib/tubeops-mcp.js')
   const { VIDEO_CARD_URI, OPENAI_VIDEO_CARD_URI, readVideoCard, videoCardResources, VIDEO_CARD_HTML } = await import('../lib/tubeops-mcp-widget.js')
-  for (const n of ['start_video', 'video_status', 'continue_video', 'make_thumbnail']) {
+  // One card per video: start_video's card follows it and plays it; checks and carrying on add none.
+  for (const n of ['start_video', 'make_thumbnail']) {
     const t = tubeopsMcpTools().find((x) => x.name === n)
     assert.equal(t._meta.ui.resourceUri, VIDEO_CARD_URI, n)
     assert.equal(t._meta['openai/outputTemplate'], OPENAI_VIDEO_CARD_URI, n)
     assert.equal(t.outputSchema.type, 'object', n)
   }
-  assert.deepEqual(videoCardResources().map((r) => r.uri).sort(), [OPENAI_VIDEO_CARD_URI, VIDEO_CARD_URI].sort())
+  for (const n of ['video_status', 'continue_video', 'list_videos']) assert.ok(!tubeopsMcpTools().find((x) => x.name === n)._meta, n)
+  assert.ok(videoCardResources().some((r) => r.uri === VIDEO_CARD_URI))
+  assert.ok(videoCardResources().some((r) => r.uri === OPENAI_VIDEO_CARD_URI))
+  // A frame whose color-scheme differs from the chat's gets a white box behind it.
+  assert.match(VIDEO_CARD_HTML, /color-scheme: light dark/)
   const page = readVideoCard(VIDEO_CARD_URI).contents[0]
   assert.equal(page.mimeType, 'text/html;profile=mcp-app')
   assert.ok(page._meta.ui.csp.resourceDomains.includes('https://*.r2.dev'))
