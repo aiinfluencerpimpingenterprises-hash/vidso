@@ -15,7 +15,7 @@ test('the landing page offers one thing: AI videos, with Shorts only in their ow
   const { readFileSync } = await import('node:fs')
   const home = readFileSync(new URL('../home/index.html', import.meta.url), 'utf8')
   // The Claude / ChatGPT section (MCP) was added back on 3 Dec 2026 at the user's word, and redone as the MCP section on 5 Dec; it is checked on its own below.
-  const shown = home.replace(/<!--[\s\S]*?-->/g, '').replace(/<section[^>]*\shidden[\s>][\s\S]*?<\/section>/g, '').replace(/<section class="lf-show is-flip ai-sec"[\s\S]*?<\/section>/, '').replace(/<section class="mcp-land"[\s\S]*?<\/section>\n<\/section>/, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/g, '')
+  const shown = home.replace(/<!--[\s\S]*?-->/g, '').replace(/<section[^>]*\shidden[\s>][\s\S]*?<\/section>/g, '').replace(/<section class="lf-show is-flip ai-sec"[\s\S]*?<\/section>/, '').replace(/<section class="mcp-land"[\s\S]*?<\/section>\n<\/section>/, '').replace(/<a href="#mcp-connect" class="nav-mcp" data-nav-mcp[\s\S]*?<\/a>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/g, '')
   assert.doesNotMatch(shown, /MCP|\/connect|B-roll|[Ss]tock (clips|footage)|AI intro/)
   // Shorts are a length of the same AI videos (15 to 90 seconds), shown in one section.
   const shorts = shown.match(/<section class="sv"[\s\S]*?<\/section>/g) || []
@@ -180,4 +180,6 @@ test('the MCP section (5 Dec 2026) sits under the niches one, with the same step
   assert.match(home, /data-mp-tab="claude"[\s\S]*data-mp-tab="chatgpt"[\s\S]*data-mp-tab="code"/)
   assert.match(home, /connectorName=TubeOps&amp;connectorUrl=https%3A%2F%2Fwww\.tubeops\.pro%2Fmcp/)
   assert.match(home, /Works with any paid TubeOps plan\. <a href="#pricing">See plans<\/a>/)
+  // The top bar (and the phone menu) links to it.
+  assert.equal((home.match(/<a href="#mcp-connect" class="nav-mcp" data-nav-mcp/g) || []).length, 2)
 })
