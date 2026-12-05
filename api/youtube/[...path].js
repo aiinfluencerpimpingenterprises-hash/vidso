@@ -2,7 +2,8 @@ import { NICHE_TYPES, rankNiches } from '../../lib/topic-research.js'
 import { evaluateFeature, evaluatePlan, toHttp } from '../../lib/enforce.js'
 import { cleanupStorage } from '../../lib/storage-cleanup.js'
 import { cors, readJson, requireUser, send, bearer } from '../_lib/http.js'
-import { handleRuns, sweepRuns } from '../../lib/runs-api.js'
+import { handleRuns, ownedRun, ownerOf, sweepRuns } from '../../lib/runs-api.js'
+import { forgetAccount, jobsFor, listAccounts, loadAutoSettings, processUpload, queueManualUpload, rememberAccount, retryJob, saveAutoSettings, DEFAULT_TIME, DEFAULT_TZ } from '../../lib/youtube-auto.js'
 import {
   bridgeCookieHeader,
   clearYoutubeReconnect,
@@ -189,6 +190,7 @@ async function handleConnect(req, res, token, body) {
 async function handleImport(req, res, token, body) {
   try {
     const rec = await saveYoutubeFromGoogleTokens(token, body)
+    await keepAccountOnServer(token, rec)
     return send(res, 200, publicYoutubeStatus(rec, req, { configured: true }))
   } catch (e) {
     return send(res, e.status || 400, { error: e.message || 'Could not connect YouTube', code: e.code })
@@ -231,6 +233,7 @@ async function handleCallback(req, res) {
     if (rec.auto_upload == null) rec.auto_upload = false
     rec.privacy = normalizePrivacy(rec.privacy)
     await saveYoutubeRecord(bridge.token, rec)
+    await keepAccountOnServer(bridge.token, rec)
     res.setHeader('Set-Cookie', bridgeCookieHeader('', { clear: true }))
     return redirect(res, appReturn(req, ret, { youtube: 'connected' }))
   } catch (e) {
@@ -241,6 +244,8 @@ async function handleCallback(req, res) {
 async function handleDisconnect(req, res, token) {
   const rec = await loadYoutubeRecord(token).catch(() => null)
   await deleteYoutubeRecord(token, rec)
+  // Disconnecting stops automatic uploads to that channel too.
+  try { const { user } = await requireUser(req, token); if (rec?.channel_id) await forgetAccount(ownerOf(user), rec.channel_id) } catch (_) {}
   return send(res, 200, publicYoutubeStatus(null, req, { configured: youtubeConfigured() }))
 }
 
@@ -739,6 +744,93 @@ async function handleShort(req, res, body) {
   }
 }
 
+/**
+ * A connected YouTube account is also kept on the server with its refresh token (lib/youtube-auto.js), so videos
+ * can upload while the creator is away. Only accounts Google gave a refresh token for can be kept.
+ */
+async function keepAccountOnServer(token, rec) {
+  try {
+    const { user } = await requireUser(null, token)
+    await rememberAccount(ownerOf(user), rec)
+  } catch (e) {
+    console.warn('[auto-upload] could not keep the account:', String(e?.message || '').slice(0, 120))
+  }
+}
+
+/**
+ * GET  /api/youtube/auto   the linked YouTube accounts and each channel's upload settings
+ * POST /api/youtube/auto   { channel, settings }  save one channel's settings
+ */
+async function handleAuto(req, res, user, token) {
+  const owner = ownerOf(user)
+  try {
+    let accounts = await listAccounts(owner)
+    // Connected before automatic uploads existed: copy that connection to the server now.
+    if (!accounts.length) {
+      const rec = await loadYoutubeRecord(token).catch(() => null)
+      if (rec?.refresh_token && !rec.needs_reconnect && await rememberAccount(owner, rec)) accounts = await listAccounts(owner)
+    }
+    if (req.method === 'POST') {
+      const body = await readJson(req)
+      const want = body?.settings || {}
+      if (want.on && !accounts.some((a) => a.id === want.account && !a.needsReconnect)) {
+        return send(res, 409, { error: 'Connect that YouTube channel first.', code: 'not_connected' })
+      }
+      const saved = await saveAutoSettings(owner, body?.channel, want)
+      return send(res, 200, { channel: String(body?.channel || ''), settings: saved, accounts })
+    }
+    return send(res, 200, {
+      configured: youtubeConfigured(),
+      accounts,
+      channels: await loadAutoSettings(owner),
+      defaults: { mode: 'schedule', time: DEFAULT_TIME, tz: DEFAULT_TZ, reviewPrivacy: 'private' },
+    })
+  } catch (e) {
+    return send(res, e.status || 500, { error: e.message || 'Could not load the upload settings' })
+  }
+}
+
+/** GET /api/youtube/auto-status?ids=a,b — the YouTube upload state of these server videos. */
+async function handleAutoStatus(req, res, user) {
+  const ids = String(new URLSearchParams(String(req.url || '').split('?')[1] || '').get('ids') || '').split(',').map((x) => x.trim()).filter(Boolean)
+  try { return send(res, 200, { uploads: await jobsFor(ownerOf(user), ids) }) } catch (e) { return send(res, 500, { error: e.message || 'Could not load the uploads' }) }
+}
+
+/** POST /api/youtube/auto-retry { runId } — try a failed upload again. */
+async function handleAutoRetry(req, res, user) {
+  const body = await readJson(req)
+  try { return send(res, 200, { upload: await retryJob(ownerOf(user), String(body?.runId || '')) }) } catch (e) { return send(res, e.status || 500, { error: e.message || 'Could not retry' }) }
+}
+
+/** POST /api/youtube/auto-upload { runId, account, mode, reviewPrivacy } — upload one finished server video now. */
+async function handleAutoUploadOne(req, res, user) {
+  const body = await readJson(req)
+  try {
+    const run = await ownedRun(user, String(body?.runId || ''))
+    const owner = ownerOf(user)
+    const accounts = await listAccounts(owner)
+    const chosen = (await loadAutoSettings(owner))[run.settings?.channel || '']
+    const account = String(body?.account || chosen?.account || accounts[0]?.id || '')
+    if (!accounts.some((a) => a.id === account && !a.needsReconnect)) return send(res, 409, { error: 'Connect a YouTube channel first.', code: 'not_connected' })
+    return send(res, 200, { upload: await queueManualUpload(owner, run, { account, mode: body?.mode || 'review', reviewPrivacy: body?.reviewPrivacy }) })
+  } catch (e) {
+    return send(res, e.status || 500, { error: e.message || 'Could not upload' })
+  }
+}
+
+/** POST /api/youtube/auto-work?id&k — the next step of one upload. Its own key, no user: it runs with nobody signed in. */
+async function handleAutoWork(req, res) {
+  const q = new URLSearchParams(String(req.url || '').split('?')[1] || '')
+  try {
+    // The channel's niche steers the description's keywords, as when the app writes it.
+    const nicheOf = async (job) => ((await loadStoredChannels(job.owner).catch(() => [])).find((c) => c.id === job.channel)?.niche || '')
+    const out = await processUpload(q.get('id') || '', q.get('k') || '', { nicheOf })
+    return send(res, out.status, out.body)
+  } catch (e) {
+    return send(res, 500, { error: e.message || 'Upload step failed' })
+  }
+}
+
 /** Vercel cron sends `Authorization: Bearer $CRON_SECRET`; nothing else may trigger deletes. */
 async function handleStorageCron(req, res) {
   const secret = String(process.env.CRON_SECRET || '').trim()
@@ -782,6 +874,8 @@ export default async function handler(req, res) {
   if (sub === 'callback' && req.method === 'GET') {
     return handleCallback(req, res)
   }
+  // Automatic YouTube uploads: each step is started by the step before or the minute job, with the job's own key.
+  if (sub === 'auto-work' && req.method === 'POST') return handleAutoWork(req, res)
   if (sub === 'connect-start' && req.method === 'GET') {
     return handleConnectStart(req, res)
   }
@@ -820,6 +914,8 @@ export default async function handler(req, res) {
 
   // The account's channels, shared by the app and the MCP connector (lib/channel-store.js). Any signed-in account.
   if (sub === 'channels') return handleChannels(req, res, user)
+  // Where a video's upload stands is shown even after a plan ends.
+  if (sub === 'auto-status' && req.method === 'GET') return handleAutoStatus(req, res, user)
 
   const plan = evaluatePlan(user)
   if (!plan.ok && sub !== 'status') {
@@ -837,6 +933,9 @@ export default async function handler(req, res) {
   if (sub === 'token' && req.method === 'POST') return handleToken(req, res, token)
   if (sub === 'settings' && req.method === 'POST') return handleSettings(req, res, token, await readJson(req))
   if (sub === 'upload' && req.method === 'POST') return handleUpload(req, res, token, await readJson(req))
+  if (sub === 'auto' && (req.method === 'GET' || req.method === 'POST')) return handleAuto(req, res, user, token)
+  if (sub === 'auto-retry' && req.method === 'POST') return handleAutoRetry(req, res, user)
+  if (sub === 'auto-upload' && req.method === 'POST') return handleAutoUploadOne(req, res, user)
   if (sub === 'titles' && req.method === 'POST') return handleTitles(req, res, await readJson(req))
   if (sub === 'film' && req.method === 'POST') return handleFilm(req, res, await readJson(req))
   if (sub === 'short' && req.method === 'POST') return handleShort(req, res, await readJson(req))

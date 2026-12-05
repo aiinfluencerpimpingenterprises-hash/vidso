@@ -12128,7 +12128,9 @@ function fvServerRunExtras(run) {
   if (fvState.extrasFor === run.id) return
   fvState.extrasFor = run.id
   const meta = fvRunMetaAll()[run.id] || {}
-  fvState.thumb = meta.thumb?.url ? meta.thumb : null
+  // A channel on automatic YouTube uploads had its thumbnail drawn on the server (lib/video-run.js thumb stage): use it, never draw a second.
+  fvState.thumb = meta.thumb?.url ? meta.thumb : /^https?:/.test(String(run.thumbUrl || '')) ? { url: run.thumbUrl } : null
+  if (!meta.thumb?.url && fvState.thumb?.url) fvSaveRunMeta(run.id, { thumb: { url: fvState.thumb.url } })
   fvState.publish = meta.publish?.description ? meta.publish : null
   const ask = { script: run.script, topic: run.topic || run.script.topic || '' }
   if (!fvState.thumb) {
