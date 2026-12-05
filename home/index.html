@@ -353,6 +353,7 @@
   .tb-top{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
   .tb h2{margin:0;font-family:'Lora',Georgia,'Times New Roman',serif;font-weight:400;font-size:clamp(40px,4.4vw,60px);line-height:1.04;letter-spacing:-.02em;color:#f6f3ee;text-align:left}
   .tb-copy p{margin:0 0 18px;font-size:clamp(16px,1.35vw,19px);line-height:1.6;color:rgba(245,245,244,.86);text-align:left}
+  .tb-copy a,.faq-inner p a{color:inherit;text-decoration:underline;text-underline-offset:3px}
   /* Six equal columns spanning the same width as the text above: the first blob lines up with the heading, the last with the copy. */
   .tb-row{list-style:none;margin:110px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,1.4vw,20px);align-items:start}
   .tb-m{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;transform:translateY(var(--y)) rotate(var(--r))}
@@ -2489,6 +2490,18 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
   </div>
 </section>
 
+<section class="tb yt-pub" id="youtube" aria-labelledby="yt-pub-h">
+  <div class="tb-wrap">
+    <div class="tb-top">
+      <h2 id="yt-pub-h">Publish to your<br>YouTube channel</h2>
+      <div class="tb-copy">
+        <p>Connect your YouTube channel with your Google account once. TubeOps then uploads the videos you make, with their title, description with chapters, tags and thumbnail: right away, on a daily schedule, or kept private for you to check first. You can turn it off or disconnect at any time.</p>
+        <p>TubeOps asks Google only for permission to upload and manage videos on the channel you choose, and uses it only for that. We never sell YouTube data or use it for ads. TubeOps’ use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements. Read our <a href="/privacy">Privacy policy</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ARCHIVED (30 Nov 2026): MCP is off (lib/mcp-oauth.js). Remove `hidden` to bring back. -->
 <section class="lf-agents" id="mcp" hidden aria-labelledby="ag-h">
   <div class="ag-wrap">
@@ -2581,6 +2594,10 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
       <details>
         <summary>What is TubeOps?<svg class="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></summary>
         <p>TubeOps is an AI studio for long-form YouTube. Enter a topic and it makes a full video with a script, voiceover, AI scenes and captions, ready to download and post. Built for creators who want to monetize with consistent long-form output.</p>
+      </details>
+      <details>
+        <summary>Can TubeOps upload to my YouTube channel?<svg class="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></summary>
+        <p>Yes, if you connect it. You sign in with Google and pick the channel, and TubeOps uploads your finished videos there with their title, description, tags and thumbnail, right away, on a schedule, or private for review. Google’s permission is used only to upload and manage those videos. You can disconnect in TubeOps or in your <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Google Account permissions</a> at any time. See our <a href="/privacy">Privacy policy</a>.</p>
       </details>
       <details>
         <summary>How does AI long-form generation work?<svg class="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></summary>
