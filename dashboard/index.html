@@ -334,66 +334,97 @@ html.setup-run #credits-pill,html.setup-run #nav-upgrade{display:none!important}
 /* Narrow screens hide the top bar's links, so MCP is in the account menu there. */
 .menu-mcp{display:none}
 @media (max-width:1000px){.topnav-menu .menu-mcp{display:block}}
-/* MCP page: the landing page's Claude / ChatGPT section (home/index.html .ai-sec). */
-#panel-mcp .mx{max-width:1120px;margin:8px auto 0}
-#panel-mcp .mx-card{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:44px;align-items:center;padding:40px 52px 40px 36px;border-radius:28px;background:#0b0b0c;border:1px solid rgba(255,255,255,.08)}
-#panel-mcp .mx-copy h2{margin:0;font-family:'Lora',Georgia,'Times New Roman',serif;font-weight:400;font-size:clamp(32px,3.2vw,44px);line-height:1.12;letter-spacing:-.01em;color:#f6f3ee}
-#panel-mcp .mx-copy h2 em{font-style:normal;color:#ff5a6e}
-#panel-mcp .mx-copy>p{margin:16px 0 0;max-width:27em;color:rgba(245,245,244,.6);font-size:16px;line-height:1.55}
-#panel-mcp .mx-points{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:11px}
-#panel-mcp .mx-points li{display:flex;align-items:center;gap:11px;color:rgba(245,245,244,.78);font-size:14.5px}
-#panel-mcp .mx-points i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:rgba(255,45,72,.1);color:#ff5a6e}
-#panel-mcp .mx-points svg{width:15px;height:15px}
-#panel-mcp .mx-link{display:flex;align-items:center;gap:10px;margin-top:26px;padding:6px 6px 6px 16px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
-#panel-mcp .mx-link code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:#f5f2ec}
-#panel-mcp .mx-btn{flex:none;padding:10px 18px;border:0;border-radius:999px;background:#ff2d48;color:#fff;font:600 14px var(--app-font,Inter,system-ui,sans-serif);cursor:pointer}
-#panel-mcp .mx-btn:hover{background:#ff4560}
-#panel-mcp .mx-apps{display:flex;gap:4px;margin-top:22px}
-#panel-mcp .mx-apps button,#panel-mcp .mx-tabs button{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:0;border-radius:999px;background:transparent;color:rgba(245,245,244,.55);font:inherit;font-size:12.5px;cursor:pointer;transition:background .3s,color .3s}
-#panel-mcp .mx-tabs button{padding-left:7px}
-#panel-mcp .mx-apps button:hover,#panel-mcp .mx-tabs button:hover{color:#fff}
-#panel-mcp .mx-apps button.is-on,#panel-mcp .mx-tabs button.is-on{background:rgba(255,255,255,.1);color:#fff}
-#panel-mcp .mcp-steps{margin:12px 0 0;padding-left:18px;display:grid;gap:7px;color:rgba(245,245,244,.55);font-size:13px;line-height:1.55}
-#panel-mcp .mcp-steps[hidden]{display:none}
-#panel-mcp .mcp-steps b{color:rgba(245,245,244,.85);font-weight:500}
-#panel-mcp .mx-cli{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 6px 6px 10px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
-#panel-mcp .mx-cli code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:#f5f2ec}
-#panel-mcp .mx-cli button{flex:none;padding:5px 10px;border:0;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font:500 12px var(--app-font,Inter,system-ui,sans-serif);cursor:pointer}
-#panel-mcp .mx-note{margin:10px 0 0;text-align:center;color:rgba(245,245,244,.36);font-size:12px}
-#panel-mcp .mx-art{position:relative;padding:14px;border-radius:20px;background:radial-gradient(120% 90% at 70% 0%,rgba(255,45,72,.12),transparent 60%),#121214;border:1px solid rgba(255,255,255,.07)}
-#panel-mcp .mx-tabs{display:flex;gap:4px;margin-bottom:12px}
-#panel-mcp .mx-mark{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%}
-#panel-mcp .mx-mark svg{width:18px;height:18px}
-#panel-mcp .mx-mark.is-gpt{background:#fff}
-#panel-mcp .mx-mark.is-gpt svg{width:14px;height:14px}
-#panel-mcp .mx-win{display:flex;flex-direction:column;min-height:440px;border-radius:14px;background:#151517;border:1px solid rgba(255,255,255,.07);overflow:hidden}
-#panel-mcp .mx-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
-#panel-mcp .mx-name{display:inline-flex;align-items:center;gap:8px;color:#f5f2ec;font-size:13px}
-#panel-mcp .mx-name>span{display:inline-flex}
-#panel-mcp .mx-name b{font-weight:600}
-#panel-mcp .mx-top em{padding:3px 9px;border-radius:999px;background:rgba(52,199,89,.13);color:#5ee07d;font-size:10.5px;font-style:normal;font-weight:600}
-#panel-mcp .mx-chat{flex:1;display:flex;flex-direction:column;gap:10px;padding:14px}
-#panel-mcp .mx-chat [data-mx-step]{opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s}
-#panel-mcp .mx-chat [data-mx-step].is-in{opacity:1;transform:none}
-#panel-mcp .mx-msg{max-width:84%;margin:0;color:rgba(245,245,244,.85);font-size:13px;line-height:1.5}
-#panel-mcp .mx-msg.is-you{align-self:flex-end;padding:9px 13px;border-radius:14px 14px 4px 14px;background:rgba(255,255,255,.08);color:#f5f2ec}
-#panel-mcp .mx-tool{align-self:flex-start;margin:0;padding:4px 10px;border-radius:999px;background:rgba(255,45,72,.1);color:#ff8a98;font-size:11.5px;font-weight:500}
-#panel-mcp .mx-tool span,#panel-mcp .mx-vcard small span{color:#5ee07d}
-#panel-mcp .mx-vcard{display:flex;gap:12px;align-items:center;padding:8px;border-radius:12px;background:#1d1d20;border:1px solid rgba(255,255,255,.08)}
-#panel-mcp .mx-vcard video{flex:none;width:78px;aspect-ratio:9/16;border-radius:8px;object-fit:cover;background:#111}
-#panel-mcp .mx-vcard>span{min-width:0}
-#panel-mcp .mx-vcard small{display:block;color:rgba(245,245,244,.55);font-size:11px}
-#panel-mcp .mx-vcard b{display:block;margin-top:4px;color:#f5f2ec;font-size:14px;font-weight:600;line-height:1.3}
-#panel-mcp .mx-vcard i{display:block;margin-top:2px;color:rgba(245,245,244,.5);font-size:11.5px;font-style:normal}
-#panel-mcp .mx-vcard a{display:inline-block;margin-top:8px;color:#ff7a8a;font-size:12px;font-weight:600}
-#panel-mcp .mx-input{display:flex;align-items:center;justify-content:space-between;margin:0 12px 12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);color:rgba(245,245,244,.4);font-size:12.5px}
-#panel-mcp .mx-input i{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:#ff2d48;color:#fff;font-style:normal;font-size:13px;font-weight:700}
-@media (max-width:900px){
-  #panel-mcp .mx-card{grid-template-columns:minmax(0,1fr);gap:26px;padding:28px 18px 18px}
-  #panel-mcp .mx-art{order:2}
-  #panel-mcp .mx-win{min-height:400px}
+/* MCP page, laid out like Hypemax's /mcp in TubeOps red: a hero card with the logo tiles, tabs per app, three steps, the link. */
+#panel-mcp .mp{max-width:1120px;margin:8px auto 0;display:grid;gap:18px}
+#panel-mcp .mp>*{min-width:0}
+#panel-mcp .mp-hero{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:30px;padding:64px 24px 56px;border-radius:32px;background:radial-gradient(120% 90% at 50% 0%,#ff4a5c 0%,#e5322d 45%,#b81d2b 100%);text-align:center}
+#panel-mcp .mp-tiles{display:flex;align-items:center;justify-content:center;height:150px}
+#panel-mcp .mp-tile{display:grid;place-items:center;width:116px;height:116px;border-radius:28px;background:#fff;box-shadow:0 18px 40px rgba(60,0,8,.28)}
+#panel-mcp .mp-tile.is-left{transform:rotate(-8deg) translateX(18px)}
+#panel-mcp .mp-tile.is-right{transform:rotate(8deg) translateX(-18px)}
+#panel-mcp .mp-tile.is-main{position:relative;z-index:1;width:150px;height:150px;border-radius:36px;background:#0d0d0c;box-shadow:0 22px 50px rgba(40,0,6,.45)}
+#panel-mcp .mp-tile.is-main img{width:84px;height:84px;object-fit:contain}
+#panel-mcp .mp-hero h2{margin:0;font-family:'Lora',Georgia,'Times New Roman',serif;font-weight:400;font-size:clamp(34px,5.4vw,72px);line-height:1.04;letter-spacing:-.02em;color:#fff}
+#panel-mcp .mp-tabs{display:inline-flex;gap:4px;padding:5px;border-radius:999px;background:rgba(255,255,255,.92)}
+#panel-mcp .mp-tabs button{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border:0;border-radius:999px;background:transparent;color:rgba(20,20,19,.55);font:500 15px var(--app-font,Inter,system-ui,sans-serif);cursor:pointer;transition:background .2s,color .2s}
+#panel-mcp .mp-tabs button:hover{color:#141413}
+#panel-mcp .mp-tabs button.is-on{background:#fff;color:#141413;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#panel-mcp .mp-how{padding:32px 36px 28px;border-radius:28px;background:#141413;border:1px solid rgba(255,255,255,.07)}
+#panel-mcp .mp-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin:0;padding:0;list-style:none}
+#panel-mcp .mp-steps[hidden]{display:none}
+#panel-mcp .mp-steps li{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:14px;align-content:start}
+#panel-mcp .mp-n{grid-row:span 3;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.07);color:rgba(245,245,244,.55);font-size:12.5px}
+#panel-mcp .mp-steps b{color:#f5f2ec;font-size:17px;font-weight:500;line-height:28px}
+#panel-mcp .mp-steps p{margin:4px 0 0;color:rgba(245,245,244,.5);font-size:14.5px;line-height:1.5}
+#panel-mcp .mp-steps p em{font-style:normal;color:rgba(245,245,244,.8)}
+#panel-mcp .mp-btn{justify-self:start;display:inline-flex;align-items:center;margin-top:18px;padding:12px 22px;border-radius:999px;border:1px solid transparent;background:#ff2d48;color:#fff;font:500 15px var(--app-font,Inter,system-ui,sans-serif);text-decoration:none;cursor:pointer}
+#panel-mcp .mp-btn:hover{background:#ff4560}
+#panel-mcp .mp-btn.is-line{background:transparent;border-color:rgba(255,255,255,.2);color:#f5f2ec}
+#panel-mcp .mp-btn.is-line:hover{background:rgba(255,255,255,.06)}
+#panel-mcp .mp-cmd{display:flex;align-items:center;gap:8px;margin-top:14px;padding:8px 8px 8px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+#panel-mcp .mp-cmd code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:#f5f2ec}
+#panel-mcp .mp-url{display:flex;align-items:center;gap:12px;margin-top:28px;padding:14px 14px 14px 22px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}
+#panel-mcp .mp-url>div{flex:1;min-width:0}
+#panel-mcp .mp-url small{display:block;color:rgba(245,245,244,.4);font-size:13px}
+#panel-mcp .mp-url code{display:block;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:16px ui-monospace,SFMono-Regular,Menlo,monospace;color:#f5f2ec}
+#panel-mcp .mp-copy{flex:none;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:rgba(245,245,244,.6);cursor:pointer}
+#panel-mcp .mp-copy:hover{background:rgba(255,255,255,.07);color:#fff}
+#panel-mcp .mp-copy.is-done{color:#5ee07d}
+#panel-mcp .mp-copy svg{width:17px;height:17px}
+@media (max-width:860px){
+  #panel-mcp .mp-hero{padding:44px 16px 36px;gap:22px;border-radius:24px}
+  #panel-mcp .mp-tiles{height:110px}
+  #panel-mcp .mp-tile{width:84px;height:84px;border-radius:22px}
+  #panel-mcp .mp-tile svg{width:40px;height:40px}
+  #panel-mcp .mp-tile.is-main{width:110px;height:110px;border-radius:28px}
+  #panel-mcp .mp-tile.is-main img{width:62px;height:62px}
+  #panel-mcp .mp-tabs button{padding:9px 12px;font-size:14px}
+  #panel-mcp .mp-how{padding:24px 18px 18px}
+  #panel-mcp .mp-steps{grid-template-columns:minmax(0,1fr);gap:22px}
 }
-@media (prefers-reduced-motion:reduce){#panel-mcp .mx-chat [data-mx-step]{transition:none}}
+@media (max-width:480px){
+  #panel-mcp .mp-tabs{gap:2px;padding:4px;max-width:100%}
+  #panel-mcp .mp-tabs button{gap:6px;padding:8px 10px;font-size:13px}
+  #panel-mcp .mp-tabs svg{width:14px;height:14px}
+}
+/* On a computer the whole page, link included, fits on one screen: sizes follow the window's height. */
+@media (min-width:861px){
+  #panel-mcp .page-crumb{margin-bottom:clamp(4px,1.2vh,18px);min-height:22px}
+  /* Fill the window: the red card takes any spare height, so nothing is left empty under the link. */
+  html:has(#panel-mcp.active) .content{padding-top:16px;padding-bottom:16px}
+  html:has(#panel-mcp.active) .content::before{bottom:0}
+  #panel-mcp.active{display:flex;flex-direction:column;min-height:100%}
+  #panel-mcp .mp{flex:1;gap:clamp(10px,1.6vh,18px);margin-top:0;grid-template-rows:minmax(0,1fr) auto}
+  #panel-mcp .mp-hero{justify-content:center}
+  #panel-mcp .mp-hero{gap:clamp(10px,2.2vh,30px);padding:clamp(16px,4vh,64px) 24px clamp(16px,3.6vh,56px);border-radius:clamp(20px,3vh,32px)}
+  #panel-mcp .mp-tiles{height:clamp(56px,12vh,150px)}
+  #panel-mcp .mp-tile{width:clamp(44px,9.2vh,116px);height:clamp(44px,9.2vh,116px);border-radius:clamp(12px,2.4vh,28px)}
+  #panel-mcp .mp-tile svg{width:48%;height:48%}
+  #panel-mcp .mp-tile.is-main{width:clamp(56px,12vh,150px);height:clamp(56px,12vh,150px);border-radius:clamp(16px,3.1vh,36px)}
+  #panel-mcp .mp-tile.is-main img{width:56%;height:56%}
+  #panel-mcp .mp-tile.is-left{transform:rotate(-8deg) translateX(clamp(8px,1.6vh,18px))}
+  #panel-mcp .mp-tile.is-right{transform:rotate(8deg) translateX(clamp(-18px,-1.6vh,-8px))}
+  #panel-mcp .mp-hero h2{font-size:min(clamp(30px,5.4vw,72px),6.6vh)}
+  #panel-mcp .mp-tabs button{padding:clamp(6px,1vh,10px) clamp(12px,1.6vh,18px);font-size:clamp(13px,1.5vh,15px)}
+  #panel-mcp .mp-how{padding:clamp(14px,2.8vh,32px) 32px clamp(14px,2.4vh,28px);border-radius:clamp(18px,2.6vh,28px)}
+  #panel-mcp .mp-steps b{font-size:clamp(14.5px,1.7vh,17px)}
+  #panel-mcp .mp-steps p{font-size:clamp(13px,1.5vh,14.5px);margin-top:2px}
+  #panel-mcp .mp-btn{margin-top:clamp(8px,1.6vh,18px);padding:clamp(8px,1.2vh,12px) 20px;font-size:clamp(13.5px,1.5vh,15px)}
+  #panel-mcp .mp-cmd{margin-top:clamp(8px,1.2vh,14px)}
+  #panel-mcp .mp-url{margin-top:clamp(10px,2.4vh,28px);padding:clamp(8px,1.4vh,14px) 12px clamp(8px,1.4vh,14px) 20px}
+  #panel-mcp .mp-url code{font-size:clamp(14px,1.6vh,16px);margin-top:2px}
+}
+/* The MCP item in the top bar: a pill with the ChatGPT and Claude marks and a small badge. */
+/* Home and MCP: only the page you are on gets the pill around it; the other is plain, with room between them. */
+.topnav-item.nav-mcp-pill,.topnav-item.nav-pill{height:34px;padding:0 10px 0 5px;gap:8px;border-radius:12px;background:transparent!important;border:1px solid transparent;color:var(--ink)}
+.topnav-item.nav-pill{padding:0 14px}
+.topnav-item.nav-pill+.topnav-item.nav-mcp-pill{margin-left:10px}
+.topnav-item.nav-mcp-pill:hover,.topnav-item.nav-pill:hover{background:rgba(255,255,255,.05)!important}
+.topnav-item.nav-mcp-pill.active,.topnav-item.nav-pill.active{background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.14)}
+.nav-mcp-marks{display:inline-flex}
+.nav-mcp-marks i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#262624;border:1px solid rgba(255,255,255,.14)}
+.nav-mcp-marks i+i{margin-left:-6px}
+.nav-mcp-badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;border:1px solid rgba(255,255,255,.18);color:rgba(245,245,244,.7);font-size:.7rem;font-weight:500;letter-spacing:0}
 .nav-upgrade{height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.13);background:none;color:var(--ink);font:500 12.5px var(--app-font,Inter,system-ui,sans-serif);cursor:pointer;white-space:nowrap}
 .nav-upgrade:hover{background:rgba(255,255,255,.06)}
 .nav-upgrade:focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -4484,8 +4515,8 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
     <button type="button" class="topnav-item" id="nav-youtube" data-archived hidden data-panel="youtube" onclick="switchPanel('youtube',this)">My YouTube Channel</button>
     <!-- Use TubeOps from Claude or ChatGPT. Paid plans only: switchPanel sends everyone else to the paywall. -->
     <!-- Back to making videos: the main page (start box and channels). -->
-    <button type="button" class="topnav-item" id="nav-agent" data-panel="create" onclick="fvOpenHome()">Agent</button>
-    <button type="button" class="topnav-item" id="nav-mcp" data-panel="mcp" onclick="switchPanel('mcp',this)">MCP</button>
+    <button type="button" class="topnav-item nav-pill" id="nav-agent" data-panel="create" onclick="fvOpenHome()">Home</button>
+    <button type="button" class="topnav-item nav-mcp-pill" id="nav-mcp" data-panel="mcp" onclick="switchPanel('mcp',this)" aria-label="MCP: use TubeOps in Claude or ChatGPT"><span class="nav-mcp-marks" aria-hidden="true"><i><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="#fff" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg></i><i><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg></i></span>MCP<span class="nav-mcp-badge">New</span></button>
   </nav>
   <div class="topnav-right">
     <div class="topnav-drop" id="nav-search-wrap" data-archived hidden>
@@ -4514,7 +4545,7 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
           <div class="user-email" id="user-email">...</div>
         </div>
         <button type="button" role="menuitem" onclick="switchPanel('files', null)">My files</button>
-        <button type="button" role="menuitem" class="menu-mcp" onclick="fvOpenHome()">Agent</button>
+        <button type="button" role="menuitem" class="menu-mcp" onclick="fvOpenHome()">Home</button>
         <button type="button" role="menuitem" class="menu-mcp" onclick="switchPanel('mcp', null)">MCP</button>
         <button type="button" role="menuitem" onclick="openPaywall({force:true})">Plans &amp; credits</button>
         <button type="button" role="menuitem" id="user-getting-started-btn" data-archived hidden>Getting started</button>
@@ -6268,51 +6299,38 @@ src="https://www.facebook.com/tr?id=4458410001098183&ev=PageView&noscript=1"
          Same look as the landing page's Claude / ChatGPT section (home/index.html .ai-sec), at the user's word. -->
     <div class="panel content-glow" id="panel-mcp">
       <div class="page-crumb"><button type="button" onclick="fvOpenHome()">‹ Home</button><span>/</span><b>MCP</b></div>
-      <section class="mx" aria-labelledby="mx-h">
-        <div class="mx-card">
-          <div class="mx-art">
-            <div class="mx-tabs" role="tablist" aria-label="AI assistant"><button type="button" role="tab" class="is-on" aria-selected="true" data-mx-ai="claude"><i class="mx-mark is-claude"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg></i>Claude</button><button type="button" role="tab" aria-selected="false" data-mx-ai="chatgpt"><i class="mx-mark is-gpt"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg></i>ChatGPT</button></div>
-            <div class="mx-win" aria-hidden="true">
-              <div class="mx-top"><span class="mx-name"><span data-mx-mark><i class="mx-mark is-claude"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg></i></span><b data-mx-name>Claude</b></span><em>● TubeOps connected</em></div>
-              <div class="mx-chat">
-                <p class="mx-msg is-you" data-mx-step="1">Make a 60-second Short about a diver who finds a lost city, comic book style.</p>
-                <p class="mx-tool" data-mx-step="2"><span>✓</span> TubeOps · 60s Short · Comic book · 61 credits</p>
-                <p class="mx-msg" data-mx-step="3">Your Short is ready to make in TubeOps. It will use 61 credits. Shall I start it?</p>
-                <p class="mx-msg is-you" data-mx-step="4">Looks great. Make it!</p>
-                <div class="mx-vcard" data-mx-step="5"><video muted loop playsinline preload="none" poster="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/img/short-diver.jpg" data-src="https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/tubeops-cloudflare-upload/site/vid/short-diver.mp4"></video><span><small><span>✓</span> TubeOps · Video ready</small><b>The Diver Who Found a Lost City</b><i>Short · 60 seconds · Comic book</i><a>Open in TubeOps ↗</a></span></div>
-              </div>
-              <div class="mx-input"><span data-mx-hint>Reply to Claude…</span><i>↑</i></div>
-            </div>
+      <section class="mp" aria-labelledby="mp-h">
+        <div class="mp-hero">
+          <div class="mp-tiles" aria-hidden="true">
+            <span class="mp-tile is-left"><svg viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg></span>
+            <span class="mp-tile is-main"><img data-vidso-logo alt="" decoding="async"></span>
+            <span class="mp-tile is-right"><svg viewBox="0 0 24 24" width="52" height="52" aria-hidden="true"><path fill="#000" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg></span>
           </div>
-          <div class="mx-copy">
-            <h2 id="mx-h" style="font-family:'Lora',Georgia,'Times New Roman',serif">Make videos from<br><em>Claude or ChatGPT</em></h2>
-            <p>Connect TubeOps to the AI assistant you already use and make whole videos from a conversation. It uses your plan’s credits and your channels.</p>
-            <ul class="mx-points">
-            <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></svg></i>One-click sign-in from Claude or ChatGPT</li>
-            <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></i>Change the script and scenes before it's made</li>
-            <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6M12 19h8"/></svg></i>Or connect any AI agent over MCP</li>
-            </ul>
-            <div class="mx-link"><code id="mcp-url">https://www.tubeops.pro/mcp</code><button type="button" class="mx-btn" data-mcp-copy="#mcp-url">Copy link</button></div>
-            <div class="mx-apps" role="tablist" aria-label="Set up in">
-              <button type="button" role="tab" class="is-on" aria-selected="true" data-mcp-tab="claude">Claude</button>
-              <button type="button" role="tab" aria-selected="false" data-mcp-tab="chatgpt">ChatGPT</button>
-              <button type="button" role="tab" aria-selected="false" data-mcp-tab="code">Claude Code</button>
-            </div>
-            <ol class="mcp-steps" data-mcp-steps="claude">
-              <li>In Claude, open <b>Settings → Connectors</b> and click <b>Add custom connector</b>.</li>
-              <li>Name it <b>TubeOps</b>, paste the link, click <b>Connect</b> and sign in.</li>
-            </ol>
-            <ol class="mcp-steps" data-mcp-steps="chatgpt" hidden>
-              <li>In ChatGPT, open <b>Settings → Apps &amp; Connectors</b>, turn on <b>Developer mode</b> and click <b>Create</b>.</li>
-              <li>Name it <b>TubeOps</b>, choose <b>OAuth</b>, paste the link and sign in.</li>
-            </ol>
-            <ol class="mcp-steps" data-mcp-steps="code" hidden>
-              <li>Run <span class="mx-cli"><code id="mcp-cli">claude mcp add --transport http tubeops https://www.tubeops.pro/mcp</code><button type="button" data-mcp-copy="#mcp-cli">Copy</button></span></li>
-              <li>In <b>claude</b>, type <b>/mcp</b>, pick <b>tubeops</b> and sign in.</li>
-            </ol>
+          <h2 id="mp-h" style="font-family:'Lora',Georgia,'Times New Roman',serif">TubeOps MCP for <span data-mp-name>Claude</span></h2>
+          <div class="mp-tabs" role="tablist" aria-label="Set up in">
+            <button type="button" role="tab" class="is-on" aria-selected="true" data-mp-tab="claude"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>Claude</button>
+            <button type="button" role="tab" aria-selected="false" data-mp-tab="chatgpt"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>ChatGPT</button>
+            <button type="button" role="tab" aria-selected="false" data-mp-tab="code"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg>Claude Code</button>
           </div>
         </div>
-        <p class="mx-note">Illustration of a conversation with TubeOps connected.</p>
+        <div class="mp-how">
+          <ol class="mp-steps" data-mp-steps="claude">
+            <li><span class="mp-n">1</span><b>Add the connector</b><p>Claude opens with TubeOps filled in. Click Add.</p><a class="mp-btn" href="https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=TubeOps&amp;connectorUrl=https%3A%2F%2Fwww.tubeops.pro%2Fmcp" target="_blank" rel="noopener">Add TubeOps to Claude</a></li>
+            <li><span class="mp-n">2</span><b>Connect and sign in</b><p>Click Connect, then sign in to TubeOps.</p></li>
+            <li><span class="mp-n">3</span><b>Ask for a video</b><p>A Short or a long video. It plays right in the chat.</p><a class="mp-btn is-line" href="https://claude.ai/new?q=Use%20TubeOps%20to%20make%20a%2030-second%20YouTube%20Short%20about%20the%20strangest%20job%20in%20ancient%20Rome." target="_blank" rel="noopener">Create in Claude</a></li>
+          </ol>
+          <ol class="mp-steps" data-mp-steps="chatgpt" hidden>
+            <li><span class="mp-n">1</span><b>Turn on Developer mode</b><p>In ChatGPT, open <em>Settings → Apps &amp; Connectors → Advanced</em> and turn on Developer mode.</p><a class="mp-btn" href="https://chatgpt.com/#settings/Connectors" target="_blank" rel="noopener">Open ChatGPT settings</a></li>
+            <li><span class="mp-n">2</span><b>Add TubeOps</b><p>Click <em>Create</em>, name it TubeOps, paste the URL below, choose OAuth and sign in.</p></li>
+            <li><span class="mp-n">3</span><b>Ask for a video</b><p>A Short or a long video. It plays right in the chat.</p><a class="mp-btn is-line" href="https://chatgpt.com/?q=Use%20TubeOps%20to%20make%20a%2030-second%20YouTube%20Short%20about%20the%20strangest%20job%20in%20ancient%20Rome." target="_blank" rel="noopener">Create in ChatGPT</a></li>
+          </ol>
+          <ol class="mp-steps" data-mp-steps="code" hidden>
+            <li><span class="mp-n">1</span><b>Add the connector</b><p>Run this in your terminal.</p><div class="mp-cmd"><code id="mcp-cli">claude mcp add --transport http tubeops https://www.tubeops.pro/mcp</code><button type="button" class="mp-copy" data-mcp-copy="#mcp-cli" aria-label="Copy command"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button></div></li>
+            <li><span class="mp-n">2</span><b>Connect and sign in</b><p>In Claude Code, type <em>/mcp</em>, pick tubeops and sign in to TubeOps.</p></li>
+            <li><span class="mp-n">3</span><b>Ask for a video</b><p>Ask Claude Code for a Short or a long video. It sends back the link.</p></li>
+          </ol>
+          <div class="mp-url"><div><small>Or add it by hand with this connector URL</small><code id="mcp-url">https://www.tubeops.pro/mcp</code></div><button type="button" class="mp-copy" data-mcp-copy="#mcp-url" aria-label="Copy connector URL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button></div>
+        </div>
       </section>
     </div>
     <div class="panel content-glow" id="panel-youtube">
@@ -21767,58 +21785,26 @@ if (typeof _origSwitchPanel === 'function') {
   }
 }
 
-// MCP page: copy the link, pick the AI app's steps, and play the example conversation (as on the landing page).
+// MCP page: tabs switch the headline and the steps; copy buttons copy the link or the command.
 ;(function () {
   const root = document.getElementById('panel-mcp')
   if (!root) return
-  const art = root.querySelector('.mx-art')
-  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  const MARK = { claude: art.querySelector('[data-mx-ai="claude"] .mx-mark').outerHTML, chatgpt: art.querySelector('[data-mx-ai="chatgpt"] .mx-mark').outerHTML }
-  const NAME = { claude: 'Claude', chatgpt: 'ChatGPT' }
-  const steps = art.querySelectorAll('[data-mx-step]')
-  const video = art.querySelector('video')
-  let app = 'claude', t = 0, n = 0
-  const setApp = (id) => {
-    app = id
-    art.querySelectorAll('[data-mx-ai]').forEach((b) => { const on = b.dataset.mxAi === id; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)) })
-    art.querySelector('[data-mx-mark]').innerHTML = MARK[id]
-    art.querySelector('[data-mx-name]').textContent = NAME[id]
-    art.querySelector('[data-mx-hint]').textContent = 'Reply to ' + NAME[id] + '…'
-  }
-  const show = (k) => {
-    steps.forEach((el) => el.classList.toggle('is-in', +el.dataset.mxStep <= k))
-    if (k >= 5 && video) { if (!video.getAttribute('src')) video.src = video.dataset.src; video.play()?.catch?.(() => {}) }
-  }
-  const tick = () => {
-    n++
-    if (n > 5) { n = 0; setApp(app === 'claude' ? 'chatgpt' : 'claude') }
-    show(n)
-    t = setTimeout(tick, n === 0 ? 700 : n === 5 ? 4200 : 1300)
-  }
-  const replay = (id) => { clearTimeout(t); setApp(id); n = 0; show(0); if (reduce) show(5); else t = setTimeout(tick, 500) }
-  const pickSteps = (id) => {
-    root.querySelectorAll('[data-mcp-tab]').forEach((b) => { const on = b.dataset.mcpTab === id; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)) })
-    root.querySelectorAll('[data-mcp-steps]').forEach((ol) => { ol.hidden = ol.dataset.mcpSteps !== id })
-  }
+  const NAME = { claude: 'Claude', chatgpt: 'ChatGPT', code: 'Claude Code' }
   root.addEventListener('click', (ev) => {
     const copy = ev.target.closest('[data-mcp-copy]')
     if (copy) {
       const text = root.querySelector(copy.dataset.mcpCopy)?.textContent || ''
-      const done = () => { const was = copy.textContent; copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = was }, 1500) }
+      const done = () => { copy.classList.add('is-done'); setTimeout(() => copy.classList.remove('is-done'), 1500) }
       try { navigator.clipboard.writeText(text).then(done, () => {}) } catch (_) {}
       return
     }
-    const ai = ev.target.closest('[data-mx-ai]')
-    if (ai) { replay(ai.dataset.mxAi); pickSteps(ai.dataset.mxAi); return }
-    const tab = ev.target.closest('[data-mcp-tab]')
-    if (tab) { pickSteps(tab.dataset.mcpTab); if (tab.dataset.mcpTab !== 'code' && tab.dataset.mcpTab !== app) replay(tab.dataset.mcpTab) }
+    const tab = ev.target.closest('[data-mp-tab]')
+    if (!tab) return
+    const id = tab.dataset.mpTab
+    root.querySelectorAll('[data-mp-tab]').forEach((b) => { const on = b === tab; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)) })
+    root.querySelectorAll('[data-mp-steps]').forEach((ol) => { ol.hidden = ol.dataset.mpSteps !== id })
+    root.querySelector('[data-mp-name]').textContent = NAME[id]
   })
-  if (reduce || !('IntersectionObserver' in window)) { show(5); return }
-  show(0)
-  // Plays only while the page is open (a hidden panel is never on screen).
-  new IntersectionObserver((es) => es.forEach((e) => {
-    if (e.isIntersecting) { if (!t) t = setTimeout(tick, 400) } else { clearTimeout(t); t = 0; video?.pause() }
-  }), { threshold: 0.35 }).observe(art)
 })()
 
 // Any paid-feature 402 should open the hard paywall so users can't poke around unpaid.
