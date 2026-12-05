@@ -46,6 +46,7 @@ import {
 import { MCP_OPEN_TOOLS } from '../../lib/vidso-mcp.js'
 import { loadStoredChannels, mergeFromApp, saveStoredChannels } from '../../lib/channel-store.js'
 import { readVideoCard, videoCardResources } from '../../lib/tubeops-mcp-widget.js'
+import { TUBEOPS_MCP_ICONS } from '../../lib/tubeops-mcp-icon.js'
 import { TUBEOPS_MCP_INSTRUCTIONS, TUBEOPS_OPEN_TOOLS, TUBEOPS_PLAN_NEEDED, runTubeopsMcpTool, tubeopsMcpTools } from '../../lib/tubeops-mcp.js'
 import { resolveVidsoUser, runGatedApi } from '../../lib/gate-run.js'
 import { brokenLinks, resolveAlt, runDocumentaryFind } from '../../lib/documentary.js'
@@ -311,7 +312,7 @@ async function handleMcpMessage(req, res, token, user, body) {
   if (method === 'initialize') {
     const init = mcpInitializeResult(body?.params?.protocolVersion)
     // Resources: the in-chat video card (lib/tubeops-mcp-widget.js) the video tools point at.
-    return rpc(req, res, id, LEGACY_MCP_TOOLS ? init : { ...init, capabilities: { ...init.capabilities, resources: { listChanged: false } }, serverInfo: { name: 'tubeops', title: 'TubeOps', version: '3.1.0' }, instructions: TUBEOPS_MCP_INSTRUCTIONS })
+    return rpc(req, res, id, LEGACY_MCP_TOOLS ? init : { ...init, capabilities: { ...init.capabilities, resources: { listChanged: false } }, serverInfo: { name: 'tubeops', title: 'TubeOps', version: '3.1.0', websiteUrl: 'https://www.tubeops.pro', icons: TUBEOPS_MCP_ICONS }, instructions: TUBEOPS_MCP_INSTRUCTIONS })
   }
   if (
     method === 'notifications/initialized' ||

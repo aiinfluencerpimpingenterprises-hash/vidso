@@ -182,3 +182,12 @@ test('the /mcp handler serves the card page', () => {
   assert.match(src, /method === 'resources\/read'/)
   assert.match(src, /resources: \{ listChanged: false \}/)
 })
+
+test('Claude and ChatGPT get the TubeOps logo: an inline PNG of 128 px under 10 KB', async () => {
+  const { TUBEOPS_MCP_ICONS } = await import('../lib/tubeops-mcp-icon.js')
+  const inline = TUBEOPS_MCP_ICONS[0]
+  assert.match(inline.src, /^data:image\/png;base64,/)
+  assert.ok(Buffer.from(inline.src.split(',')[1], 'base64').length < 10 * 1024)
+  const src = fs.readFileSync(new URL('../api/youtube/[...path].js', import.meta.url), 'utf8')
+  assert.match(src, /icons: TUBEOPS_MCP_ICONS/)
+})
