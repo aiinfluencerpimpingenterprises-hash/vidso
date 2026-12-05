@@ -14,8 +14,8 @@ test('landing proof only ships Claude', () => {
 test('the landing page offers one thing: AI videos, with Shorts only in their own section, and no MCP, stock footage or other tools on show', async () => {
   const { readFileSync } = await import('node:fs')
   const home = readFileSync(new URL('../home/index.html', import.meta.url), 'utf8')
-  // The Claude / ChatGPT section (MCP) was added back on 3 Dec 2026 at the user's word; it is checked on its own below.
-  const shown = home.replace(/<!--[\s\S]*?-->/g, '').replace(/<section[^>]*\shidden[\s>][\s\S]*?<\/section>/g, '').replace(/<section class="lf-show is-flip ai-sec"[\s\S]*?<\/section>/, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/g, '')
+  // The Claude / ChatGPT section (MCP) was added back on 3 Dec 2026 at the user's word, and redone as the MCP section on 5 Dec; it is checked on its own below.
+  const shown = home.replace(/<!--[\s\S]*?-->/g, '').replace(/<section[^>]*\shidden[\s>][\s\S]*?<\/section>/g, '').replace(/<section class="lf-show is-flip ai-sec"[\s\S]*?<\/section>/, '').replace(/<section class="mcp-land"[\s\S]*?<\/section>\n<\/section>/, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/g, '')
   assert.doesNotMatch(shown, /MCP|\/connect|B-roll|[Ss]tock (clips|footage)|AI intro/)
   // Shorts are a length of the same AI videos (15 to 90 seconds), shown in one section.
   const shorts = shown.match(/<section class="sv"[\s\S]*?<\/section>/g) || []
@@ -168,4 +168,16 @@ test('the Claude / ChatGPT section sits under the niches one, and says MCP must 
   assert.match(home, /<h2 id="ai-h">Make videos from<br><em>Claude or ChatGPT<\/em><\/h2>/)
   assert.match(home, /MCP is still switched off[\s\S]{0,120}it has to work before this goes live/)
   assert.match(home, /data-ai="claude"[\s\S]*data-ai="chatgpt"/)
+})
+
+test('the MCP section (5 Dec 2026) sits under the niches one, with the same steps as the app and the plan note', async () => {
+  const { readFileSync } = await import('node:fs')
+  const home = readFileSync(new URL('../home/index.html', import.meta.url), 'utf8')
+  const at = (x) => home.indexOf(x)
+  assert.ok(at('<section class="lf-niches"') < at('id="mcp-connect"') && at('id="mcp-connect"') < at('<section class="lf-reel"'))
+  assert.match(home, /<section class="lf-show is-flip ai-sec" aria-labelledby="ai-h" hidden>/)
+  assert.match(home, /TubeOps MCP for <span data-mp-name>Claude<\/span>/)
+  assert.match(home, /data-mp-tab="claude"[\s\S]*data-mp-tab="chatgpt"[\s\S]*data-mp-tab="code"/)
+  assert.match(home, /connectorName=TubeOps&amp;connectorUrl=https%3A%2F%2Fwww\.tubeops\.pro%2Fmcp/)
+  assert.match(home, /Works with any paid TubeOps plan\. <a href="#pricing">See plans<\/a>/)
 })
