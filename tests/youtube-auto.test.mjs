@@ -135,14 +135,15 @@ test('a finished video on a scheduled channel uploads by itself with its thumbna
   assert.doesNotMatch(store.get('yt-accounts:' + OWNER), /refresh-1/)
   assert.deepEqual((await auto.listAccounts(OWNER)).map((a) => a.id), ['UC123'])
 
+  // One pretend clock for the whole story, so the test passes on any real date.
+  const now = Date.parse('2026-12-05T12:00:00Z')
   const run = doneRun()
   store.set('vrun:run1', JSON.stringify(run))
-  const job = await auto.enqueueAutoUpload(run)
+  const job = await auto.enqueueAutoUpload(run, { now })
   assert.equal(job.status, 'waiting')
-  assert.equal((await auto.enqueueAutoUpload(run)).key, job.key) // filed once
+  assert.equal((await auto.enqueueAutoUpload(run, { now })).key, job.key) // filed once
 
   const w = fakeWorld()
-  const now = Date.parse('2026-12-05T12:00:00Z')
   const out = await runAll('run1', job.key, { files: w.files, fetchImpl: w.fetchImpl, now: () => now })
   assert.equal(out.body.status, 'scheduled')
   assert.equal(out.body.publishAt, '2026-12-05T20:00:00.000Z')
@@ -161,7 +162,7 @@ test('a finished video on a scheduled channel uploads by itself with its thumbna
   // The next video of this channel gets the next day.
   const run2 = doneRun({ id: 'run2' })
   store.set('vrun:run2', JSON.stringify(run2))
-  const job2 = await auto.enqueueAutoUpload(run2)
+  const job2 = await auto.enqueueAutoUpload(run2, { now })
   const out2 = await runAll('run2', job2.key, { files: w.files, fetchImpl: w.fetchImpl, now: () => now })
   assert.equal(out2.body.publishAt, '2026-12-06T20:00:00.000Z')
 
