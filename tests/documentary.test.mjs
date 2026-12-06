@@ -114,7 +114,7 @@ test('Documentary is offered after the seven new looks, cuts every 5 seconds, ne
   assert.equal(usesFootage('doc_footage'), true)
   assert.equal(usesFootage('documentary'), false, 'the old drawn "Documentary photo" look is not this')
   assert.equal(visualStyleById('documentary').id, 'collage', 'old saved channels keep what they had')
-  assert.match(styleSample('doc_footage'), /^https:\/\/images-assets\.nasa\.gov\//)
+  assert.equal(styleSample('doc_footage'), 'https://pub-491b074b69d84792b488d1a85c6e39eb.r2.dev/doc_footage.jpg')
   const scenes = planScenes({ text: Array(1650).fill('w').join(' '), duration: 600, mode: 'cinematic', style: 'doc_footage' })
   assert.equal(scenes.length, 120)
   assert.ok(scenes.every((s) => !s.animate && Math.abs(s.end - s.start - 5) < 0.01))
