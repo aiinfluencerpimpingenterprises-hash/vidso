@@ -925,9 +925,14 @@
   @media(min-width:641px) and (max-width:900px){.ph-made:not(.is-open) .ph-vid:nth-child(n+6){display:none}}
   @media(min-width:901px){
     html body .ph-made{grid-template-columns:repeat(3,minmax(0,1fr))}
-    .hero{min-height:max(620px,calc(100svh - 190px))} /* the first row shows before scrolling */
+    .hero{min-height:max(680px,calc(100svh + 24px))} /* the hero fills the first screen, so the clips start below it */
+    .hero-grid h1{font-size:clamp(52px,5.2vw,76px);line-height:1.08}
+    .hero .lp-cats{margin-top:60px}
+    .hero .lp-cats + .lp-box{margin-top:16px}
   }
   @media(max-width:640px){.ph-made:not(.is-open) .ph-vid:nth-child(n+6){display:none}}
+  /* Tablets: roomier spacing too (phones keep their own start screen). */
+  @media(min-width:641px) and (max-width:900px){.hero .lp-cats{margin-top:52px}.hero .lp-cats + .lp-box{margin-top:16px}}
   .sv{position:relative;z-index:2;max-width:1390px;margin:0 auto;padding:8px 40px 96px}
   .sv h2{max-width:none;margin:0;font-weight:400;font-size:34px;line-height:1.2;letter-spacing:-.02em;color:#f6f3ee;text-align:left}
   .sv p{margin:6px 0 22px;color:rgba(245,242,236,.55);font-size:14.5px;line-height:1.4}
