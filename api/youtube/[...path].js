@@ -3,6 +3,8 @@ import { evaluateFeature, evaluatePlan, toHttp } from '../../lib/enforce.js'
 import { cleanupStorage } from '../../lib/storage-cleanup.js'
 import { cors, readJson, requireUser, send, bearer } from '../_lib/http.js'
 import { handleRuns, ownedRun, ownerOf, sweepRuns } from '../../lib/runs-api.js'
+import { handleSeries, seriesAvailable, seriesDeps } from '../../lib/series-api.js'
+import { followUploadTime, sweepSeries } from '../../lib/series.js'
 import { forgetAccount, jobsFor, listAccounts, loadAutoSettings, processUpload, queueManualUpload, rememberAccount, retryJob, saveAutoSettings, DEFAULT_TIME, DEFAULT_TZ } from '../../lib/youtube-auto.js'
 import {
   bridgeCookieHeader,
@@ -778,6 +780,8 @@ async function handleAuto(req, res, user, token) {
         return send(res, 409, { error: 'Connect that YouTube channel first.', code: 'not_connected' })
       }
       const saved = await saveAutoSettings(owner, body?.channel, want)
+      // A daily series on this channel is made for the new upload time (lib/series.js).
+      try { await followUploadTime(owner, String(body?.channel || ''), saved) } catch (_) {}
       return send(res, 200, { channel: String(body?.channel || ''), settings: saved, accounts })
     }
     return send(res, 200, {
@@ -852,7 +856,13 @@ async function handleRunsCron(req, res) {
   if (!secret) return send(res, 503, { error: 'CRON_SECRET is not set' })
   if (String(req.headers.authorization || '') !== 'Bearer ' + secret) return send(res, 401, { error: 'Unauthorized' })
   try {
-    return send(res, 200, await sweepRuns())
+    const out = await sweepRuns()
+    // Daily series (lib/series.js): start the episodes whose time has come. A failure here never stops the rest.
+    let series = {}
+    if (seriesAvailable()) {
+      try { series = await sweepSeries(seriesDeps({ origin: requestOrigin(req), ideas: ideasFor })) } catch (e) { series = { seriesError: String(e?.message || '').slice(0, 120) } }
+    }
+    return send(res, 200, { ...out, ...series })
   } catch (e) {
     return send(res, 500, { ok: false, error: e.message || 'Sweep failed' })
   }
@@ -917,6 +927,8 @@ export default async function handler(req, res) {
   if (sub === 'channels') return handleChannels(req, res, user)
   // Where a video's upload stands is shown even after a plan ends.
   if (sub === 'auto-status' && req.method === 'GET') return handleAutoStatus(req, res, user)
+  // Daily series (lib/series-api.js): seen and turned off after a plan ends; turning one on checks the plan itself.
+  if (sub === 'series' && (req.method === 'GET' || req.method === 'POST')) return handleSeries(req, res, user)
 
   const plan = evaluatePlan(user)
   if (!plan.ok && sub !== 'status') {
