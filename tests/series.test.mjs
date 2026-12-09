@@ -404,7 +404,7 @@ test('signed out, narrator pickers show the narrators TubeOps adds itself, each 
   assert.equal(list.length, VOICE_SWITCH.length)
   assert.ok(list.every((v) => v.id && v.name && /^https:\/\/.+\.mp3$/.test(v.preview_url)))
   const page = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
-  assert.match(page, /voices = e\?\.status === 401 \? withNewVoices\(\[\]\) : \[\]/)
+  assert.match(page, /voices = withNewVoices\(\[\]\)\n/, 'and when the full list fails to load for any reason')
 })
 
 test('the Voice step uses Create channel\'s narrator cards: best fits first, play with a filling wave', () => {
@@ -500,10 +500,12 @@ test('the Video step has no script angle choice: the genre sets it', () => {
   assert.match(src, /draft\.angle = g\.angle/)
 })
 
-test('the Music step: music by niche, pick several, the channel type\'s own music picked to start with', () => {
+test('the Music step: music by niche, pick several, nothing picked to start with, and a volume choice', () => {
   const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
   const step = src.slice(src.indexOf("    if (tab === 'music') {"), src.indexOf("    if (tab === 'youtube') {"))
-  assert.match(step, /if \(!Array\.isArray\(sdraft\.music\)\) sdraft\.music = defaultMusicFor\(d\.genre\)/)
+  assert.match(step, /if \(!Array\.isArray\(sdraft\.music\)\) sdraft\.music = \[\]/)
+  assert.match(step, /srChips\('mvol', MUSIC_VOLUMES/, 'Quiet, Medium or Loud under the narrator')
+  assert.match(src, /musicVolume: sdraft\.musicVolume \|\| 0\.2 \}, p, make\)/)
   assert.match(step, /role="tablist" aria-label="Music by niche">\$\{MUSIC_NICHES\.map/)
   assert.match(step, /role="checkbox" aria-checked="\$\{on\}" data-bs-mpick=/)
   assert.match(step, /data-bs-vplay="\$\{esc\(musicUrl\(t\)\)\}"/)
@@ -597,4 +599,16 @@ test('at the plan’s channel limit, Create series explains it on the page inste
   assert.match(fn, /srCap = \{ message:/)
   assert.match(src, /<b>All your channels are in use<\/b>/)
   assert.match(src, /data-bs-supgrade/, 'upgrading is a button the creator can choose')
+})
+
+test('Make now opens the channel with the episode being made, and the Daily series box can make one now', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.match(src, /await window\.fvFollowRun\?\.\(runId, id\)/)
+  assert.match(src, /window\.brandStudio\?\.openChannel\?\.\(id, \{ live: true \}\)/)
+  assert.match(src, /await followEpisode\(p\.id, out\.episode\.runId\)/)
+  assert.match(src, /data-bs-snow/)
+  assert.match(src, /seriesMakeNow\(id, \{ post: sr\.post \|\| 'private' \}\)/)
+  const page = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
+  assert.match(page, /window\.fvFollowRun = async \(runId, channel\) => \{/)
+  assert.match(page, /if \(!runId \|\| !getToken\(\) \|\| fvServerRunActive\(\) \|\| fvState\.starting\) return false/, 'never takes over a video this tab is making')
 })

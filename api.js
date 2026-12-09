@@ -521,7 +521,7 @@ export const api = {
   },
   tts: {
     // Plus the ElevenLabs voices that replace the ones ending on 31 Dec 2026.
-    voices:   ()      => reqTo(BASE + '/api/tts/voices', 'GET', undefined, false, { timeoutMs: 12000 }).then((d) => withNewVoices(d)),
+    voices:   ()      => reqTo(BASE + '/api/tts/voices', 'GET', undefined, false, { timeoutMs: 25000 }).then((d) => withNewVoices(d)),
     generate: (body)  => gatedReq('POST', '/api/tts/generate', body),
     library:  ()      => req('GET',  '/api/tts/library'),
     deleteVo: (id)    => req('DELETE', `/api/tts/library/${id}`),

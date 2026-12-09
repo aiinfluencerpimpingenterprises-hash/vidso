@@ -10147,9 +10147,9 @@ async function loadVoices() {
       }
       fvPopulateVoices()
     } catch (e) {
-      // Signed out (the page without a login, or before signing in): show the narrators TubeOps adds itself
-      // (lib/voice-switch.js, each with a sample), so pickers aren't empty. Signing in loads the full list.
-      voices = e?.status === 401 ? withNewVoices([]) : []
+      // Signed out, or the list didn't load (slow, or the voice service is down): show the narrators TubeOps adds
+      // itself (lib/voice-switch.js, each with a sample), so pickers are never empty. Try again loads the full list.
+      voices = withNewVoices([])
       voicesLoadState = 'error'
       voicesLoadStatus = e && e.status != null ? e.status : null
       voicesLoadError = (e && e.message) ? String(e.message) : 'Failed to load voices'
@@ -12213,6 +12213,18 @@ function fvAttachServerRun(run) {
   }, 3000)
 }
 /** After a reload (or on another device): pick up the newest run, still going or just finished. */
+/**
+ * Follow a video started somewhere else on the server (a daily series' Make now): its channel's page then shows it
+ * being made, in the same pop-up as any video. Leaves alone a video this tab is already making.
+ */
+window.fvFollowRun = async (runId, channel) => {
+  if (!runId || !getToken() || fvServerRunActive() || fvState.starting) return false
+  const out = await api.runs.get(runId)
+  if (!out?.run) return false
+  try { if (channel) localStorage.setItem('vidso_video_channel', channel) } catch (_) {}
+  fvAttachServerRun(out.run)
+  return true
+}
 window.fvResumeServerRun = async () => {
   if (!getToken() || !api.runs.available()) return
   try {
