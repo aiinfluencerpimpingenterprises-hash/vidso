@@ -589,3 +589,12 @@ test('the Series page ends with a Make now step that creates the series and star
   const route = readFileSync(new URL('../api/youtube/[...path].js', import.meta.url), 'utf8')
   assert.match(route, /handleSeries\(req, res, user, \{ origin: requestOrigin\(req\), ideas: ideasFor \}\)/)
 })
+
+test('at the plan’s channel limit, Create series explains it on the page instead of popping up the paywall', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  const fn = src.slice(src.indexOf('function newSeries()'), src.indexOf('function restoreSeriesDraft()'))
+  assert.doesNotMatch(fn, /openPaywall/, 'a paid account out of channel room never gets the paywall by itself')
+  assert.match(fn, /srCap = \{ message:/)
+  assert.match(src, /<b>All your channels are in use<\/b>/)
+  assert.match(src, /data-bs-supgrade/, 'upgrading is a button the creator can choose')
+})
