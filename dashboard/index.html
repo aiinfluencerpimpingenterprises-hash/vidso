@@ -7052,6 +7052,10 @@ import { initFacelessStudio } from '/lib/faceless-studio.js'
 import { initAgentsChat } from '/lib/agents-chat.js'
 import { initStudioHub } from '/lib/studio-hub.js'
 import { initBrandStudio } from '/lib/brand-studio.js'
+import { alertDialog, confirmDialog } from '/lib/confirm-dialog.js'
+// TubeOps' own pop-ups for questions and messages, never the browser's confirm()/alert() boxes.
+window.tubeConfirm = confirmDialog
+window.tubeAlert = alertDialog
 import { initResearchPage } from '/lib/research-page.js'
 import { initChannelCreator } from '/lib/channel-creator.js'
 import { DEFAULT_IMAGE_MODEL, sceneImageModelFor } from '/lib/fal-image.js'
@@ -16266,7 +16270,7 @@ window.deleteVoiceItem = async (id) => {
       container.innerHTML = '<div style="color:var(--muted);font-size:.8rem;padding:8px">No voiceovers yet. Generate one above!</div>'
     }
   } catch (e) {
-    alert('Failed to delete voiceover')
+    alertDialog({ title: 'Couldn’t delete the voiceover', body: 'Try again in a moment.' })
   }
 }
 
@@ -16590,20 +16594,20 @@ window.uploadFile = async (input) => {
   try {
     await api.upload.file(fd)
     loadFiles()
-  } catch (e) { alert(e.message) }
+  } catch (e) { alertDialog({ title: 'Couldn’t upload the file', body: e.message || '' }) }
   input.value = ''
 }
 
 window.delFile = async (id, btn) => {
   // Deleting from My Files is permanent, and on touch screens the trash sits where you tap to open a file.
-  if (!window.confirm('Delete this file from My Files? This can\'t be undone.')) return
+  if (!(await confirmDialog({ title: 'Delete this file?', body: 'It’s removed from My Files. This can’t be undone.', confirm: 'Delete file', danger: true }))) return
   if (btn) btn.disabled = true
   try {
     await api.upload.del(id)
     closeFilesLightbox()
     loadFiles()
   } catch (e) {
-    alert(e.message)
+    alertDialog({ title: 'Couldn’t delete the file', body: e.message || '' })
     if (btn) btn.disabled = false
   }
 }
@@ -19947,16 +19951,16 @@ window.vrSyncFromHex = () => {
 window.vrGenerate = async () => {
   const countInput = document.getElementById('vr-count')
   if (countInput && (countInput.value === '' || countInput.value == null)) {
-    alert('Add at least 2 videos before generating.')
+    alertDialog({ title: 'Add at least 2 videos before generating.' })
     return
   }
   if (vrCards.length < 2) {
-    alert('Add at least 2 videos before generating.')
+    alertDialog({ title: 'Add at least 2 videos before generating.' })
     return
   }
   for (let i = 0; i < vrCards.length; i++) {
     if (!vrCards[i].streamUrl && !vrCards[i].link?.trim() && !vrCards[i].file) {
-      alert(`Video Rank ${i + 1} is empty. Add a link or upload a file first.`)
+      alertDialog({ title: `Video Rank ${i + 1} is empty`, body: 'Add a link or upload a file first.' })
       return
     }
   }
@@ -20062,7 +20066,7 @@ window.vrGenerate = async () => {
         a.href = objectUrl; a.download = 'ranking-video.mp4'; a.click()
         setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000)
       } catch (e) {
-        alert('Download failed: ' + e.message)
+        alertDialog({ title: 'The download failed', body: e.message || '' })
       } finally {
         dlBtn.innerHTML  = orig
         dlBtn.disabled   = false

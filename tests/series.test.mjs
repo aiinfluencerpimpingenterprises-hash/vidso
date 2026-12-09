@@ -622,3 +622,12 @@ test('deleting a channel asks in TubeOps’ own pop-up, never the browser’s co
   assert.match(dlg, /role="alertdialog" aria-modal="true"/)
   assert.match(dlg, /if \(e\.key === 'Escape'\)/)
 })
+
+test('nowhere in the app uses the browser’s confirm() or alert() boxes: questions and messages are TubeOps pop-ups', async () => {
+  const { readdirSync } = await import('node:fs')
+  const files = ['dashboard/index.html', 'api.js', ...readdirSync(new URL('../lib/', import.meta.url)).filter((f) => f.endsWith('.js') && f !== 'confirm-dialog.js').map((f) => 'lib/' + f)]
+  for (const f of files) {
+    const src = readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\/\/[^\n]*/g, '')
+    assert.doesNotMatch(src, /(^|[^a-zA-Z_.$])(window\.)?(confirm|alert)\(/, f)
+  }
+})
