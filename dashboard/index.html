@@ -16832,8 +16832,8 @@ try {
   if (document.getElementById('panel-edit')?.classList.contains('active')) window.videoEditor.open()
 } catch (e) { console.warn('[studio] init failed', e) }
 try {
-  window.brandStudio = initBrandStudio({ root: document.getElementById('brand-root') })
-  window.seriesStudio = initBrandStudio({ root: document.getElementById('series-root'), mode: 'series' })
+  window.brandStudio = initBrandStudio({ root: document.getElementById('brand-root'), getUser: () => currentUser })
+  window.seriesStudio = initBrandStudio({ root: document.getElementById('series-root'), mode: 'series', getUser: () => currentUser })
 } catch (e) { console.warn('[brand] init failed', e) }
 try {
   window.researchPage = initResearchPage({ root: document.getElementById('research-root') })

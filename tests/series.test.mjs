@@ -262,7 +262,7 @@ test('the app and the every-minute job are wired up', () => {
   assert.match(api, /if \(sub === 'series' && \(req\.method === 'GET' \|\| req\.method === 'POST'\)\) return handleSeries\(req, res, user, \{ origin: requestOrigin\(req\), ideas: seriesIdeasFor \}\)/)
   assert.match(api, /series = await sweepSeries\(seriesDeps\(\{ origin: requestOrigin\(req\), ideas: seriesIdeasFor \}\)\)/)
   const page = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
-  assert.match(page, /\$\{srData\?\.available \? `<button type="button" class="bs-btn" data-bs-series/, 'the button only shows where series can run')
+  assert.match(page, /\$\{srData\?\.available \|\| srData\?\.loadError \? `<button type="button" class="bs-btn" data-bs-series/, 'the button shows where series can run, and stays when loading them failed')
   assert.doesNotMatch(page.replace(/function chanEps[\s\S]*?\n  \}\n/, ''), /window\.agentsChat\?\.episodes\?\./, 'every episode list includes the series\' own episodes')
   const apiSide = readFileSync(new URL('../lib/series-api.js', import.meta.url), 'utf8')
   assert.match(apiSide, /mode: 'schedule', time: saved\.time, tz: saved\.tz/, 'episodes post at the series\' time')
@@ -339,7 +339,7 @@ test('Series is in the top bar and the phone menu, at /series, with its own page
   assert.match(page, /data-panel="series" onclick="closeMobileNav\(\);switchPanel\('series',this\)">Series</)
   assert.match(page, /<div class="panel content-glow" id="panel-series"><div id="series-root"><\/div><\/div>/)
   assert.match(page, /series:'\/series'/)
-  assert.match(page, /window\.seriesStudio = initBrandStudio\(\{ root: document\.getElementById\('series-root'\), mode: 'series' \}\)/)
+  assert.match(page, /window\.seriesStudio = initBrandStudio\(\{ root: document\.getElementById\('series-root'\), mode: 'series', getUser: \(\) => currentUser \}\)/)
   assert.match(page, /if \(id === 'series'\) \{ try \{ window\.seriesStudio\?\.show\(\) \} catch \(_\) \{\} \}/)
   const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
   assert.ok(vercel.rewrites.some((r) => r.source === '/series' && r.destination === '/dashboard/index.html'))
@@ -713,4 +713,32 @@ test('My files shows each video in its own shape, and the editor has a Thumbnail
   assert.match(chat, /window\.fvThumbSteer\?\.\(note\)/, 'change it with a note')
   assert.match(chat, /window\.fvThumbAgentAgain\?\.\(\)/, 'draw new ideas')
   assert.match(chat, /window\.fvUploadChatImage\?\.\(f\); if \(url\) window\.fvUseOwnThumb\?\.\(url\)/, 'use your own picture')
+})
+
+test('Series works the same on every account: load errors said, YouTube looked up again, drafts kept per account, plan prices', async () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  // A failed load says what went wrong, never that series are switched off, and isn't asked again on every redraw.
+  assert.match(src, /srData = \{ available: false, loadError: String\(e\?\.message/)
+  assert.match(src, /srAt = Date\.now\(\) - 45000/)
+  assert.match(src, /: srData\.loadError\n    \? `Couldn’t load your series[^\n]*\n    : 'Daily series aren’t switched on/)
+  // YouTube is fetched fresh each time the Series page opens, its errors are shown, and Create looks again.
+  assert.match(src, /Promise\.all\(\[loadSeries\(true\), loadYt\(\)\]\)\.then\(\(\) => render\(\{ keep: true \}\)\)/)
+  assert.match(src, /Couldn’t load your YouTube channels/)
+  assert.match(src, /data-bs-ytretry/)
+  assert.match(src, /YouTube may have been connected since the steps loaded it[^\n]*\n    if \(!\(ytData\?\.accounts \|\| \[\]\)\.some\(\(x\) => !x\.needsReconnect\)\) \{\n      await loadYt\(\)/)
+  // The unfinished wizard belongs to the account that started it; another account on the page starts clean.
+  assert.match(src, /JSON\.stringify\(\{ who: whoKey\(\), draft, sdraft \}\)/)
+  assert.match(src, /if \(!saved\.who \|\| saved\.who !== whoKey\(\)\) return false/)
+  assert.match(src, /function forgetOtherAccount\(\)/)
+  const page = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
+  assert.match(page, /window\.brandStudio = initBrandStudio\(\{ root: document\.getElementById\('brand-root'\), getUser: \(\) => currentUser \}\)/)
+  // The episode price on screen is the plan's, as the server charges it (lib/tubeops-mcp.js estimateFor).
+  assert.match(src, /style: p\.visualStyle \|\| DEFAULT_STYLE, tier: epTier\(\) \}\)\)/)
+  const { videoCost } = await import('../lib/setup-costs.js')
+  const { estimateFor } = await import('../lib/tubeops-mcp.js')
+  for (const tier of ['plus', 'pro', 'studio']) {
+    const ch = { mode: 'cheapest', style: 'stickman_cartoon', characterUrl: '' }
+    assert.equal(videoCost({ seconds: 600, mode: ch.mode, style: ch.style, tier }), estimateFor(ch, 'long_600', tier).credits, tier)
+  }
+  assert.ok(videoCost({ seconds: 600, tier: 'plus' }) < videoCost({ seconds: 600 }), 'pictures cost less on Plus')
 })
