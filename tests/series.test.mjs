@@ -666,3 +666,12 @@ test('Approve before posting in the app: the setting in three places, a review p
   // Behind the plan check, like the other upload actions.
   assert.ok(route.indexOf("sub === 'auto-approve'") > route.indexOf('const plan = evaluatePlan(user)'))
 })
+
+test('Edit on a daily series episode opens that episode in the editor, not whichever video the app has loaded', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.match(src, /const runEdit = one\?\.series && \/\^run-\/\.test\(String\(one\.editId \|\| ''\)\) \? one\.editId : ''/)
+  assert.match(src, /window\.agentsChat\?\.openForEdit\?\.\(chan, runEdit \? 'run' : playing, runEdit\)/)
+  const chat = readFileSync(new URL('../lib/agents-chat.js', import.meta.url), 'utf8')
+  assert.match(chat, /function openForEdit\(chId, id, editId = ''\)/)
+  assert.match(chat, /return window\.fvOpenEditProject\?\.\(editId\) \|\| ''/)
+})
