@@ -700,3 +700,17 @@ test('the editor’s Music tab has its own bot, a shape and colour no team membe
   const src = readFileSync(new URL('../lib/agents-chat.js', import.meta.url), 'utf8')
   assert.match(src, /\['music', 'music', 'Music'\]/)
 })
+
+test('My files shows each video in its own shape, and the editor has a Thumbnail tab to change it', () => {
+  const page = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
+  assert.match(page, /#panel-files \.files-tile-media\{border-radius:10px;aspect-ratio:16\/9\}/)
+  assert.match(page, /#panel-files \.files-tile\.is-tall\{grid-row:span 2;display:flex;flex-direction:column\}/)
+  assert.match(page, /filesTall\[id\] = h > w \* 1\.05/)
+  assert.match(page, /window\.fvUseOwnThumb = \(url\) => \{/)
+  const chat = readFileSync(new URL('../lib/agents-chat.js', import.meta.url), 'utf8')
+  assert.match(chat, /\['thumb', 'thumbnail', 'Thumbnail'\]/)
+  assert.match(chat, /data-ed-thpick=/, 'pick another of the ideas drawn')
+  assert.match(chat, /window\.fvThumbSteer\?\.\(note\)/, 'change it with a note')
+  assert.match(chat, /window\.fvThumbAgentAgain\?\.\(\)/, 'draw new ideas')
+  assert.match(chat, /window\.fvUploadChatImage\?\.\(f\); if \(url\) window\.fvUseOwnThumb\?\.\(url\)/, 'use your own picture')
+})
