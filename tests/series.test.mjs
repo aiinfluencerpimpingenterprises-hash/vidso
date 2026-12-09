@@ -675,3 +675,16 @@ test('Edit on a daily series episode opens that episode in the editor, not which
   assert.match(chat, /function openForEdit\(chId, id, editId = ''\)/)
   assert.match(chat, /return window\.fvOpenEditProject\?\.\(editId\) \|\| ''/)
 })
+
+test('the editor and the other caption pickers offer only the nine caption styles, drawn as rendered', async () => {
+  const tiles = await import('../lib/caption-tiles.js')
+  const { CAPTION_STYLES } = await import('../lib/video-options.js')
+  const html = tiles.captionTilesHtml({ current: 'majestic', attr: 'data-ed-cap' })
+  assert.deepEqual([...html.matchAll(/data-ed-cap="([^"]+)"/g)].map((m) => m[1]), CAPTION_STYLES)
+  assert.match(html, /class="ctl is-on" role="radio" aria-checked="true" data-ed-cap="majestic"/)
+  assert.match(tiles.captionTilesHtml({ current: 'bold' }), /uses .*an older caption style/, 'an older look is named, not silently changed')
+  assert.match(tiles.captionTileCss({ font: 'Cinzel', size: 48, color: '#fff' }), /font-weight:400/)
+  const chat = readFileSync(new URL('../lib/agents-chat.js', import.meta.url), 'utf8')
+  assert.match(chat, /return captionTilesHtml\(\{ current, attr, oldName:/)
+  assert.doesNotMatch(chat, /class="ag-capcard/)
+})
