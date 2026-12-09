@@ -259,8 +259,8 @@ test('a series episode is a normal server video, but never becomes the account\'
 
 test('the app and the every-minute job are wired up', () => {
   const api = readFileSync(new URL('../api/youtube/[...path].js', import.meta.url), 'utf8')
-  assert.match(api, /if \(sub === 'series' && \(req\.method === 'GET' \|\| req\.method === 'POST'\)\) return handleSeries\(req, res, user, \{ origin: requestOrigin\(req\), ideas: ideasFor \}\)/)
-  assert.match(api, /series = await sweepSeries\(seriesDeps\(\{ origin: requestOrigin\(req\), ideas: ideasFor \}\)\)/)
+  assert.match(api, /if \(sub === 'series' && \(req\.method === 'GET' \|\| req\.method === 'POST'\)\) return handleSeries\(req, res, user, \{ origin: requestOrigin\(req\), ideas: seriesIdeasFor \}\)/)
+  assert.match(api, /series = await sweepSeries\(seriesDeps\(\{ origin: requestOrigin\(req\), ideas: seriesIdeasFor \}\)\)/)
   const page = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
   assert.match(page, /\$\{srData\?\.available \? `<button type="button" class="bs-btn" data-bs-series/, 'the button only shows where series can run')
   assert.doesNotMatch(page.replace(/function chanEps[\s\S]*?\n  \}\n/, ''), /window\.agentsChat\?\.episodes\?\./, 'every episode list includes the series\' own episodes')
@@ -589,7 +589,7 @@ test('the Series page ends with a Make now step that creates the series and star
   const api = readFileSync(new URL('../lib/series-api.js', import.meta.url), 'utf8')
   assert.match(api, /makeEpisodeNow\(owner, channel, seriesDeps\(deps\), opts\)/)
   const route = readFileSync(new URL('../api/youtube/[...path].js', import.meta.url), 'utf8')
-  assert.match(route, /handleSeries\(req, res, user, \{ origin: requestOrigin\(req\), ideas: ideasFor \}\)/)
+  assert.match(route, /handleSeries\(req, res, user, \{ origin: requestOrigin\(req\), ideas: seriesIdeasFor \}\)/)
 })
 
 test('at the plan’s channel limit, Create series explains it on the page instead of popping up the paywall', () => {
@@ -630,4 +630,20 @@ test('nowhere in the app uses the browser’s confirm() or alert() boxes: questi
     const src = readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\/\/[^\n]*/g, '')
     assert.doesNotMatch(src, /(^|[^a-zA-Z_.$])(window\.)?(confirm|alert)\(/, f)
   }
+})
+
+test('a series on a niche TubeOps doesn’t follow still gets topics: the ideas come from its genre and description', async () => {
+  store.clear()
+  const stored = { ...channel, niche: 'Greek myths', genre: 'storytelling' }
+  await series.saveSeries(WHO, 'ch1', { on: true, topics: [] }, at('14:00'))
+  const { d, calls } = deps({ loadChannels: async () => [stored] })
+  await series.makeEpisodeNow(OWNER, 'ch1', d, {}, at('14:00'))
+  assert.equal(calls.ideas[0].niche, 'Greek myths')
+  assert.equal(calls.ideas[0].genre, 'storytelling', 'the genre goes along, for ideas without the niche’s videos')
+  const route = readFileSync(new URL('../api/youtube/[...path].js', import.meta.url), 'utf8')
+  assert.match(route, /async function seriesIdeasFor\(body\)/)
+  assert.match(route, /const known = normalizeQuery\(\{ niche: String\(body\?\.niche \|\| ''\) \}\)\.niche !== 'all'/)
+  assert.match(route, /const out = await runChannelAgent\(\{/)
+  assert.match(route, /sweepSeries\(seriesDeps\(\{ origin: requestOrigin\(req\), ideas: seriesIdeasFor \}\)\)/)
+  assert.match(route, /handleSeries\(req, res, user, \{ origin: requestOrigin\(req\), ideas: seriesIdeasFor \}\)/)
 })

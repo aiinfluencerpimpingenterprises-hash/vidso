@@ -534,6 +534,33 @@ async function handleChannels(req, res, user) {
 }
 
 /** The ideas for one channel as { status, body }; also used by the MCP connector's topic_ideas. */
+/**
+ * Topic ideas for a daily series episode: the niche's breakout videos when TubeOps follows that niche, else (or when
+ * those can't be made today) ideas from the channel's genre and description, as Create new episode makes them.
+ */
+async function seriesIdeasFor(body) {
+  const known = normalizeQuery({ niche: String(body?.niche || '') }).niche !== 'all'
+  if (known) {
+    const out = await ideasFor(body)
+    if (out.status < 400 && out.body?.ideas?.length) return out
+  }
+  const key = falKey()
+  if (!key) return { status: 501, body: { error: 'Ideas are not configured on this deployment.' } }
+  try {
+    const out = await runChannelAgent({
+      genre: String(body?.genre || '').slice(0, 40),
+      about: String(body?.about || body?.channel || '').slice(0, 300),
+      niche: String(body?.niche || '').slice(0, 80),
+      avoid: cleanAvoid(body?.avoid),
+      falKey: key,
+    })
+    const ideas = (out.topics || []).map((topic) => ({ topic }))
+    return ideas.length ? { status: 200, body: { ideas } } : { status: 502, body: { error: 'No ideas came back.' } }
+  } catch (e) {
+    return { status: 502, body: { error: e.message || 'Could not make ideas right now.' } }
+  }
+}
+
 async function ideasFor(body) {
   const key = falKey()
   if (!key) return { status: 501, body: { error: 'Ideas are not configured on this deployment.' } }
@@ -860,7 +887,7 @@ async function handleRunsCron(req, res) {
     // Daily series (lib/series.js): start the episodes whose time has come. A failure here never stops the rest.
     let series = {}
     if (seriesAvailable()) {
-      try { series = await sweepSeries(seriesDeps({ origin: requestOrigin(req), ideas: ideasFor })) } catch (e) { series = { seriesError: String(e?.message || '').slice(0, 120) } }
+      try { series = await sweepSeries(seriesDeps({ origin: requestOrigin(req), ideas: seriesIdeasFor })) } catch (e) { series = { seriesError: String(e?.message || '').slice(0, 120) } }
     }
     return send(res, 200, { ...out, ...series })
   } catch (e) {
@@ -928,7 +955,7 @@ export default async function handler(req, res) {
   // Where a video's upload stands is shown even after a plan ends.
   if (sub === 'auto-status' && req.method === 'GET') return handleAutoStatus(req, res, user)
   // Daily series (lib/series-api.js): seen and turned off after a plan ends; turning one on checks the plan itself.
-  if (sub === 'series' && (req.method === 'GET' || req.method === 'POST')) return handleSeries(req, res, user, { origin: requestOrigin(req), ideas: ideasFor })
+  if (sub === 'series' && (req.method === 'GET' || req.method === 'POST')) return handleSeries(req, res, user, { origin: requestOrigin(req), ideas: seriesIdeasFor })
 
   const plan = evaluatePlan(user)
   if (!plan.ok && sub !== 'status') {
