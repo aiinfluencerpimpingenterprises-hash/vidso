@@ -5,6 +5,8 @@ import { cors, readJson, requireUser, send, bearer } from '../_lib/http.js'
 import { handleRuns, ownedRun, ownerOf, sweepRuns } from '../../lib/runs-api.js'
 import { handleSeries, seriesAvailable, seriesDeps } from '../../lib/series-api.js'
 import { followUploadTime, sweepSeries } from '../../lib/series.js'
+import { approveJob, skipJob } from '../../lib/youtube-auto.js'
+import { redrawThumbnail } from '../../lib/upload-review.js'
 import { forgetAccount, jobsFor, listAccounts, loadAutoSettings, processUpload, queueManualUpload, rememberAccount, retryJob, saveAutoSettings, DEFAULT_TIME, DEFAULT_TZ } from '../../lib/youtube-auto.js'
 import {
   bridgeCookieHeader,
@@ -834,6 +836,23 @@ async function handleAutoRetry(req, res, user) {
   try { return send(res, 200, { upload: await retryJob(ownerOf(user), String(body?.runId || '')) }) } catch (e) { return send(res, e.status || 500, { error: e.message || 'Could not retry' }) }
 }
 
+/**
+ * Approve before posting: POST /api/youtube/auto-approve { runId, title?, thumbUrl? }, auto-skip { runId } and
+ * auto-thumb { runId, note? } (draw the thumbnail again; charged like any thumbnail).
+ */
+async function handleAutoReview(req, res, user, token, sub) {
+  const body = await readJson(req)
+  const owner = ownerOf(user)
+  const runId = String(body?.runId || '')
+  try {
+    if (sub === 'auto-approve') return send(res, 200, { upload: await approveJob(owner, runId, { title: String(body?.title || '').slice(0, 200), thumbUrl: String(body?.thumbUrl || '') }) })
+    if (sub === 'auto-skip') return send(res, 200, { upload: await skipJob(owner, runId) })
+    return send(res, 200, { upload: await redrawThumbnail({ owner, runId, note: String(body?.note || ''), token, origin: requestOrigin(req), falKey: falKey() }) })
+  } catch (e) {
+    return send(res, e.status || 500, { error: e.message || 'Could not do that', ...(e.upload ? { upload: e.upload } : {}) })
+  }
+}
+
 /** POST /api/youtube/auto-upload { runId, account, mode, reviewPrivacy } — upload one finished server video now. */
 async function handleAutoUploadOne(req, res, user) {
   const body = await readJson(req)
@@ -976,6 +995,7 @@ export default async function handler(req, res) {
   if (sub === 'auto' && (req.method === 'GET' || req.method === 'POST')) return handleAuto(req, res, user, token)
   if (sub === 'auto-retry' && req.method === 'POST') return handleAutoRetry(req, res, user)
   if (sub === 'auto-upload' && req.method === 'POST') return handleAutoUploadOne(req, res, user)
+  if ((sub === 'auto-approve' || sub === 'auto-skip' || sub === 'auto-thumb') && req.method === 'POST') return handleAutoReview(req, res, user, token, sub)
   if (sub === 'titles' && req.method === 'POST') return handleTitles(req, res, await readJson(req))
   if (sub === 'film' && req.method === 'POST') return handleFilm(req, res, await readJson(req))
   if (sub === 'short' && req.method === 'POST') return handleShort(req, res, await readJson(req))
