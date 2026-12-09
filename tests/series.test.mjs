@@ -688,3 +688,15 @@ test('the editor and the other caption pickers offer only the nine caption style
   assert.match(chat, /return captionTilesHtml\(\{ current, attr, oldName:/)
   assert.doesNotMatch(chat, /class="ag-capcard/)
 })
+
+test('the editor’s Music tab has its own bot, a shape and colour no team member uses', async () => {
+  const { AGENTS, HELPERS, agentSvg } = await import('../lib/agents-chat.js')
+  const music = HELPERS.find((a) => a.id === 'music')
+  assert.ok(music)
+  assert.ok(!AGENTS.some((a) => a.c.toLowerCase() === music.c.toLowerCase()), 'its own colour')
+  assert.ok(!AGENTS.some((a) => a.body === music.body), 'its own shape')
+  assert.ok(!AGENTS.some((a) => a.id === 'music'), 'not on the video team, so never in the crew lists')
+  assert.match(agentSvg('music'), new RegExp(`fill="${music.c}"`))
+  const src = readFileSync(new URL('../lib/agents-chat.js', import.meta.url), 'utf8')
+  assert.match(src, /\['music', 'music', 'Music'\]/)
+})
