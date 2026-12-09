@@ -148,6 +148,10 @@
       "destination": "/dashboard/index.html"
     },
     {
+      "source": "/series",
+      "destination": "/dashboard/index.html"
+    },
+    {
       "source": "/research",
       "destination": "/dashboard/index.html"
     },

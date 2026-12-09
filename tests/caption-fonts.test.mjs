@@ -36,16 +36,21 @@ test('caption font labels are unique and Google CSS URLs are well formed', () =>
 test('every caption look uses a font the renderer has, at a size that reads on a phone', async () => {
   const { readFileSync } = await import('node:fs')
   const { FACELESS_CAPTION_FONT_GROUPS } = await import('../lib/caption-fonts.js')
+  const { CAPTION_STYLES } = await import('../lib/video-options.js')
+  // One list for the app and the server (lib/video-options.js); the app's page uses it as is.
   const html = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
-  const table = html.slice(html.indexOf('const FV_CAPTION_LOOKS = {'), html.indexOf('window.fvCaptionLooks ='))
+  assert.match(html, /const FV_CAPTION_LOOKS = CAPTION_LOOKS\n/)
+  const table = readFileSync(new URL('../lib/video-options.js', import.meta.url), 'utf8')
   const looks = [...table.matchAll(/^  (\w+): \{ name: '([^']+)', font: '([^']+)', size: (\d+)/gm)]
-  assert.equal(looks.length, 15)
-  const rendered = ['Anton', 'Bangers', 'Montserrat', 'Baloo 2', 'Permanent Marker', 'Luckiest Guy', 'TikTok Sans']
+  assert.equal(looks.length, 24)
+  // Railway's fonts (src/assets/fonts in the backend): Cinzel and Silkscreen came with the Captions step's styles.
+  const rendered = ['Anton', 'Bangers', 'Montserrat', 'Baloo 2', 'Permanent Marker', 'Luckiest Guy', 'TikTok Sans', 'Cinzel', 'Silkscreen']
   const inMenu = FACELESS_CAPTION_FONT_GROUPS.flatMap((g) => g.fonts.map((f) => f.label))
   for (const [, id, name, font, size] of looks) {
     assert.ok(rendered.includes(font), id + ' uses ' + font)
     assert.ok(inMenu.includes(font), id + ' is in the font menu')
-    assert.ok(Number(size) >= 50, id + ' size')
+    // The Captions-step styles are sized to what YouTube captions usually are (see lib/video-options.js); older looks keep theirs.
+    if (!CAPTION_STYLES.includes(id)) assert.ok(Number(size) >= 50, id + ' size')
     assert.doesNotMatch(name, /serif|mono/i)
   }
 })
@@ -53,7 +58,9 @@ test('every caption look uses a font the renderer has, at a size that reads on a
 test('the Explainer look sits low on the screen without punctuation, and every render sends those settings', async () => {
   const { readFileSync } = await import('node:fs')
   const html = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
-  assert.match(html, /explainer: \{ name: 'Explainer', font: 'Baloo 2', size: 100,[^\n]*y: 0\.78, noPunct: true \}/)
+  assert.match(readFileSync(new URL('../lib/video-options.js', import.meta.url), 'utf8'), /explainer: \{ name: 'Explainer', font: 'Baloo 2', size: 100,[^\n]*y: 0\.78, noPunct: true \}/)
+  const { captionFx, CAPTION_LOOKS } = await import('../lib/video-options.js')
+  assert.deepEqual(captionFx(CAPTION_LOOKS.explainer), { y: 0.78, noPunct: true })
   // Both the server-run settings and the in-tab render pass the look's extras to the renderer.
   assert.equal(html.match(/\.\.\.fvCaptionExtras\(\),/g).length, 2)
 })

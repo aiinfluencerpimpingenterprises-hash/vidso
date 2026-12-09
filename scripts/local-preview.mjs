@@ -20,6 +20,7 @@ const REWRITES = new Map([
   ['/edit', '/dashboard/index.html'],
   ['/brand', '/dashboard/index.html'],
   ['/channels', '/dashboard/index.html'],
+  ['/series', '/dashboard/index.html'],
   ['/research', '/dashboard/index.html'],
   ['/connect', '/connect/index.html'],
   ['/create', '/dashboard/index.html'],

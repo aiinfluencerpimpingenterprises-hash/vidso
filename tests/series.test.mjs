@@ -259,7 +259,7 @@ test('a series episode is a normal server video, but never becomes the account\'
 
 test('the app and the every-minute job are wired up', () => {
   const api = readFileSync(new URL('../api/youtube/[...path].js', import.meta.url), 'utf8')
-  assert.match(api, /if \(sub === 'series' && \(req\.method === 'GET' \|\| req\.method === 'POST'\)\) return handleSeries\(req, res, user\)/)
+  assert.match(api, /if \(sub === 'series' && \(req\.method === 'GET' \|\| req\.method === 'POST'\)\) return handleSeries\(req, res, user, \{ origin: requestOrigin\(req\), ideas: ideasFor \}\)/)
   assert.match(api, /series = await sweepSeries\(seriesDeps\(\{ origin: requestOrigin\(req\), ideas: ideasFor \}\)\)/)
   const page = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
   assert.match(page, /\$\{srData\?\.available \? `<button type="button" class="bs-btn" data-bs-series/, 'the button only shows where series can run')
@@ -286,4 +286,306 @@ test('series runs call back to the public site in production', async () => {
   assert.equal(seriesOrigin('http://127.0.0.1:5173', {}), 'http://127.0.0.1:5173')
   assert.equal(seriesOrigin('x', { SERIES_ORIGIN: 'https://staging.tubeops.pro/' }), 'https://staging.tubeops.pro')
   assert.equal(seriesOrigin('x', { SERIES_ORIGIN: 'http://evil.test', VERCEL_ENV: 'production' }), 'https://www.tubeops.pro', 'never a plain-http address')
+})
+
+test('a series picks one of its tracks at random for each episode, never the same twice in a row', async () => {
+  store.clear()
+  const { musicUrl, trackById } = await import('../lib/music-library.js')
+  assert.deepEqual(series.normalizeSeries({ music: ['not-a-track', 'km-crusade', 'km-crusade'] }).music, ['km-crusade'])
+  assert.deepEqual(series.normalizeSeries({ music: 'chill' }).music, ['chill'], 'an older single pick still works')
+  await series.saveSeries(WHO, 'ch1', { on: true, topics: ['Rome one', 'Rome two', 'Rome three'], music: ['km-crusade', 'km-hero-down'], musicVolume: 0.3 }, at('14:00'))
+  const { d, calls } = deps({ random: () => 0 })
+  await series.makeEpisode(OWNER, 'ch1', at('17:00'), d)
+  await series.makeEpisode(OWNER, 'ch1', at('17:00', 10), d)
+  await series.makeEpisode(OWNER, 'ch1', at('17:00', 11), d)
+  const urls = calls.started.map((c) => c.settings.music.url)
+  assert.deepEqual(urls, [musicUrl(trackById('km-crusade')), musicUrl(trackById('km-hero-down')), musicUrl(trackById('km-crusade'))])
+  assert.equal(calls.started[0].settings.music.volume, 0.3)
+  assert.deepEqual(series.publicSeries((await series.loadAllSeries(OWNER)).ch1).music, ['km-crusade', 'km-hero-down'])
+})
+
+test('every upload that uses library music credits it in the YouTube description, as the licence asks', async () => {
+  const { youtubeText } = await import('../lib/youtube-auto.js')
+  const { musicUrl, trackById } = await import('../lib/music-library.js')
+  const run = { settings: { aspect: '16:9', music: { url: musicUrl(trackById('km-crusade')), volume: 0.2 } }, script: { title: 'Rome burns' } }
+  const long = 'x'.repeat(4900)
+  const { description } = youtubeText(run, { description: long })
+  assert.ok(description.endsWith('Music: "Crusade" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/'), 'the credit is never cut off')
+  assert.doesNotMatch(youtubeText({ ...run, settings: { aspect: '16:9', music: { url: 'https://example.com/other.mp3' } } }, { description: 'Hi' }).description, /Kevin MacLeod/)
+})
+
+test('the music library: 42 credited tracks across the five channel types and two moods', async () => {
+  const { MUSIC_LIBRARY, MUSIC_NICHES, tracksFor, defaultMusicFor } = await import('../lib/music-library.js')
+  assert.equal(MUSIC_LIBRARY.length, 42)
+  assert.deepEqual(MUSIC_NICHES.map((n) => n.id), ['history', 'documentary', 'education', 'kids', 'storytelling', 'mystery', 'calm'])
+  for (const n of MUSIC_NICHES) assert.equal(tracksFor(n.id).length, 6, n.id)
+  assert.ok(MUSIC_LIBRARY.every((t) => /^[a-z]+\/[a-z0-9-]+\.mp3$/.test(t.file)))
+  assert.deepEqual(defaultMusicFor('kids'), tracksFor('kids').map((t) => t.id))
+})
+
+test('caption looks and music are one list, shared by the server and the browser', async () => {
+  const shared = await import('../lib/video-options.js')
+  const mcp = await import('../lib/tubeops-mcp.js')
+  assert.equal(mcp.CAPTION_LOOKS, shared.CAPTION_LOOKS)
+  assert.equal(mcp.MUSIC, shared.MUSIC)
+  const src = readFileSync(new URL('../lib/video-options.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(src, /^import /m, 'nothing the browser can\'t load')
+})
+
+test('Series is in the top bar and the phone menu, at /series, with its own page', () => {
+  const page = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
+  assert.match(page, /<button type="button" class="topnav-item nav-pill" id="nav-series" data-panel="series" onclick="switchPanel\('series',this\)">Series<\/button>/)
+  assert.ok(page.indexOf('id="nav-agent"') < page.indexOf('id="nav-series"') && page.indexOf('id="nav-series"') < page.indexOf('id="nav-mcp"'), 'between Home and MCP')
+  assert.match(page, /data-panel="series" onclick="closeMobileNav\(\);switchPanel\('series',this\)">Series</)
+  assert.match(page, /<div class="panel content-glow" id="panel-series"><div id="series-root"><\/div><\/div>/)
+  assert.match(page, /series:'\/series'/)
+  assert.match(page, /window\.seriesStudio = initBrandStudio\(\{ root: document\.getElementById\('series-root'\), mode: 'series' \}\)/)
+  assert.match(page, /if \(id === 'series'\) \{ try \{ window\.seriesStudio\?\.show\(\) \} catch \(_\) \{\} \}/)
+  const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
+  assert.ok(vercel.rewrites.some((r) => r.source === '/series' && r.destination === '/dashboard/index.html'))
+  assert.match(readFileSync(new URL('../scripts/local-preview.mjs', import.meta.url), 'utf8'), /\['\/series', '\/dashboard\/index\.html'\]/)
+})
+
+test('Create series is the channel steps, then music, YouTube and schedule', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.match(src, /const STEPS = SERIES \? \[\.\.\.BRAND_STEPS, \.\.\.SERIES_STEPS\] : BRAND_STEPS/)
+  assert.match(src, /export const SERIES_STEPS = \[\n  \{ id: 'music'[^\n]*\n  \{ id: 'youtube'[^\n]*\n  \{ id: 'schedule'/)
+  // Inside the page module every step list is STEPS, so the Channels page keeps its five and Series gets eight.
+  const body = src.slice(src.indexOf('export function initBrandStudio'))
+  assert.equal((body.match(/BRAND_STEPS/g) || []).length, 2, 'only in the line that makes STEPS')
+  // A new channel reaches the server with its series, and the series posts to the YouTube channel picked.
+  assert.match(src, /await seriesSave\(p\.id, \{ on: !!account, account,/)
+  const api = readFileSync(new URL('../lib/series-api.js', import.meta.url), 'utf8')
+  assert.match(api, /if \(body\?\.profile && String\(body\.profile\.id \|\| ''\) === channel/)
+  assert.match(api, /const account = want\.account && usable\(want\.account\) \? String\(want\.account\)/)
+})
+
+test('Create new series always opens the steps; only saving says why it can\'t, before and when Create is pressed', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.match(src, /<button type="button" class="bs-ep is-new" data-bs-snew><span/, 'never a dead button')
+  const start = src.slice(src.indexOf('function newSeries()'), src.indexOf('function restoreSeriesDraft()'))
+  assert.doesNotMatch(start, /available/, 'starting the steps is never blocked')
+  assert.match(src, /if \(!srData\?\.available\) \{ toast\(seriesOffNote\(\)/)
+  assert.match(src, /This local copy can’t save series/)
+})
+
+test('the Channel step has Reference and Let agent choose, as the home start box does', async () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.match(src, /data-bs-ref-open aria-expanded="\$\{refOpen\}">\$\{ICO\.link\}Reference<\/button><button type="button" class="bs-chip" data-bs-auto/)
+  // The same sources: ideas ranked by how their niche does on YouTube, and the reference reader.
+  assert.match(src, /fetch\('\/api\/youtube\/niches\?type=' \+ encodeURIComponent\(genre\)\)/)
+  assert.match(src, /const out = await window\.fvReadReference\(url\)/)
+  const { GENRES, GENRE_IDEAS } = await import('../lib/onboarding.js')
+  for (const g of GENRES) assert.ok(GENRE_IDEAS[g.id]?.length >= 3, `ready-made ideas for ${g.id}`)
+  assert.match(readFileSync(new URL('../lib/channel-creator.js', import.meta.url), 'utf8'), /const HERO_IDEAS = GENRE_IDEAS/)
+})
+
+test('the Captions step shows the nine word-by-word styles as tiles, first in the shared list', async () => {
+  const { CAPTION_LOOKS, CAPTION_STYLES, captionFx } = await import('../lib/video-options.js')
+  assert.deepEqual(CAPTION_STYLES.map((id) => CAPTION_LOOKS[id].name), ['Bold Stroke', 'Red Highlight', 'Sleek', 'Karaoke', 'Majestic', 'Beast', 'Elegant', 'Pixel', 'Clarity'])
+  assert.deepEqual(Object.keys(CAPTION_LOOKS).slice(0, 9), CAPTION_STYLES, 'shown first wherever looks are listed')
+  for (const id of CAPTION_STYLES) assert.ok(['word', 'box'].includes(captionFx(CAPTION_LOOKS[id]).mode), id + ' is drawn word by word')
+  assert.equal(captionFx(CAPTION_LOOKS.karaoke_box).box, '#7c3aed')
+  assert.equal(captionFx(CAPTION_LOOKS.bold).mode, undefined, 'older looks keep the karaoke fill')
+  // Every way a video is made sends the style: the app, Claude/ChatGPT and daily series.
+  const page = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
+  assert.match(page, /function fvCaptionExtras\(\) \{\n  return captionFx\(FV_CAPTION_LOOKS\[fvState\.captionLook\]\)\n\}/)
+  assert.match(readFileSync(new URL('../lib/tubeops-mcp.js', import.meta.url), 'utf8'), /\.\.\.captionFx\(L\),/)
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.match(src, /<div class="bs-ctiles" role="radiogroup" aria-label="Caption style">\$\{CAPTION_STYLES\.map/)
+  assert.match(src, /<details class="bs-cap-more"\$\{custom \? ' open' : ''\}><summary>More options<\/summary>/)
+  const { GENRES } = await import('../lib/onboarding.js')
+  for (const g of GENRES) assert.ok(CAPTION_STYLES.includes(g.captions), g.id + ' starts on a Captions step style')
+})
+
+test('signed out, narrator pickers show the narrators TubeOps adds itself, each with a sample', async () => {
+  const { withNewVoices, VOICE_SWITCH } = await import('../lib/voice-switch.js')
+  const list = withNewVoices([])
+  assert.equal(list.length, VOICE_SWITCH.length)
+  assert.ok(list.every((v) => v.id && v.name && /^https:\/\/.+\.mp3$/.test(v.preview_url)))
+  const page = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
+  assert.match(page, /voices = e\?\.status === 401 \? withNewVoices\(\[\]\) : \[\]/)
+})
+
+test('the Voice step uses Create channel\'s narrator cards: best fits first, play with a filling wave', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  const step = src.slice(src.indexOf("    if (tab === 'voice') {"), src.indexOf("    if (tab === 'captions') {"))
+  assert.match(step, /const list = rankVoices\(raw, key\)/)
+  assert.match(step, /'Best for ' \+ voiceGroup\(key\)\.label/)
+  assert.match(step, /class="bs-vcard\$\{on \? ' is-on' : ''\}" role="radio"/)
+  assert.match(step, /data-bs-vwave=/)
+  assert.doesNotMatch(step, /bs-voice-txt/, 'not the old plain list')
+  assert.match(src, /audio\.ontimeupdate = \(\) => \{\n      const bars = root\.querySelectorAll\(`\[data-bs-vwave=/)
+})
+
+test('a Documentary is real footage: no image style step, no still or animated choice, documentary lengths', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.match(src, /const steps = \(\) => \(draft && usesFootage\(draft\.visualStyle\) \? STEPS\.filter\(\(x\) => x\.id !== 'style'\) : STEPS\)/)
+  assert.match(src, /if \(g\.id === 'documentary'\) makeDocumentary\(\)/)
+  assert.match(src, /function makeDocumentary\(\) \{\n    draft\.visualStyle = 'doc_footage'\n    draft\.visualMode = 'cheapest'/)
+  assert.match(src, /\$\{usesFootage\(d\.visualStyle\) \? '<div class="bs-note">Real archive film and photos/)
+  assert.match(src, /if \(usesFootage\(draft\.visualStyle\)\) Object\.assign\(draft, documentaryFormat\(/)
+  assert.match(src, /VISUAL_STYLES\.filter\(\(x\) => !sug\.includes\(x\.id\)\)\]\.filter\(\(x\) => !usesFootage\(x\.id\)\)/, 'never offered as a drawn style')
+})
+
+test('a new channel or series shows no look until a genre or style is picked, and can\'t be created without one', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.match(src, /lookPicked = !!existing\n    if \(!existing\) draft\.genre = ''/)
+  assert.match(src, /\$\{tab === 'genre' && lookPicked \? heroFrameHtml\(d\) : lookPicked \? frameHtml\(d, d\.aspect === '9:16'\) : `<div class="bs-frame bs-frame-empty/)
+  assert.match(src, /function applyGenre\(id\) \{\n    const g = genreById\(id\)\n    if \(!g \|\| !draft\) return\n    lookPicked = true/)
+  assert.equal((src.match(/if \(!lookPicked\) \{ toast\('Pick what kind of channel it is first\.'\)/g) || []).length, 2, 'Create channel and Create series')
+})
+
+test('on a desktop window each step fits on one screen: buttons always shown, only long lists scroll', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.match(src, /function fitEditor\(\) \{/)
+  assert.match(src, /    bind\(\)\n    fitEditor\(\)/, 'measured after every draw')
+  assert.match(src, /const on = window\.innerWidth > 900 && avail >= 420/, 'phones and tiny windows keep a normal scrolling page')
+  assert.match(src, /\.bs-edit\.is-fit\{height:var\(--bs-fit-h\);align-items:stretch;/)
+  assert.match(src, /html:has\(\.bs-edit\.is-fit\) \.content::before\{bottom:0\}/)
+  assert.match(src, /\.bs-edit\.is-fit \.bs-styles,\.bs-edit\.is-fit \.bs-vcards,\.bs-edit\.is-fit \.bs-mlist\{flex:1;min-height:0;max-height:none;overflow-y:auto\}/)
+})
+
+test('the preview draws a Captions-step style as its tile does, at the size Railway renders it', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.match(src, /const styledLook = \(p\) => \(!p\?\.captionStyle && CAPTION_STYLES\.includes\(p\?\.captions\) \? CAPTION_LOOKS\[p\.captions\] : null\)/)
+  assert.match(src, /data-bs-cstyle="\$\{esc\(p\.captions\)\}" style="\$\{tileCss\(L\)\}">\$\{tileCapHtml\(L\)\}/)
+  // karaokeAss: size × short side / 720, i.e. 1.5× the app's 1080p numbers; cqmin is the frame's short side.
+  assert.match(src, /capCss\(\{ \.\.\.s, size: s\.size \* 1\.5, strokeWidth: \(Number\(s\.strokeWidth\) \|\| 0\) \* 1\.5 \}\)\.replace\(\/cqh\/g, 'cqmin'\)/)
+  assert.match(src, /const L = c\.dataset\.bsCstyle && CAPTION_LOOKS\[c\.dataset\.bsCstyle\]; c\.innerHTML = L \? tileCapHtml\(L\) : capLine\(\)/)
+})
+
+test('no browser dropdowns in the pages people use: one TubeOps dropdown that stands in for them', async () => {
+  for (const f of ['../lib/brand-studio.js', '../lib/agents-chat.js', '../lib/channel-creator.js']) {
+    assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /<select/, f)
+  }
+  const { ddHtml } = await import('../lib/dropdown.js')
+  const html = ddHtml({ label: 'Niche', attrs: 'id="bs-niche" data-bs-niche', value: 'space', options: [{ v: '', l: 'Not set' }, { v: 'space', l: 'Space & science' }] })
+  // The <select>'s own name and value live on a hidden input, so code reading .value or listening for change still works.
+  assert.match(html, /<input type="hidden" id="bs-niche" data-bs-niche value="space">/)
+  assert.match(html, /<span class="tdd-val">Space &amp; science<\/span>/)
+  assert.match(html, /class="tdd-opt is-on" role="option" aria-selected="true" data-v="space"/)
+  const src = readFileSync(new URL('../lib/dropdown.js', import.meta.url), 'utf8')
+  assert.match(src, /input\.dispatchEvent\(new Event\('change', \{ bubbles: true \}\)\)/)
+  assert.match(src, /document\.body\.appendChild\(pop\)/, 'the menu opens above the page, so a scrolling step cannot cut it off')
+})
+
+test('the Channel step offers the landing\'s five types with their hero videos, and its preview plays the hero scene without captions', async () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.match(src, /export const HERO_TYPES = \['history', 'education', 'kids', 'storytelling', 'documentary'\]/)
+  assert.match(src, /\$\{HERO_TYPES\.map\(\(id\) => genreById\(id\)\)/)
+  assert.match(src, /\$\{tab === 'genre' && lookPicked \? heroFrameHtml\(d\)/)
+  const hero = src.slice(src.indexOf('function heroFrameHtml'), src.indexOf('const styledLook'))
+  assert.match(hero, /class="bs-frame-vid"/)
+  assert.doesNotMatch(hero, /data-bs-cap/, 'no captions over the scene')
+  // The same files the landing hero plays (lib/channel-creator.js).
+  const creator = readFileSync(new URL('../lib/channel-creator.js', import.meta.url), 'utf8')
+  assert.match(creator, /site\/vid\/bg-\$\{id\}/)
+  assert.match(src, /bgVid: `\$\{R2\}\/site\/vid\/bg-\$\{id\}\.mp4`/)
+  assert.match(creator, /site\/vid\/bg-documentary\.mp4/)
+  assert.match(src, /bgVid: `\$\{DOC_R2\}\/vid\/bg-documentary\.mp4`/)
+})
+
+test('the Captions-step styles render at a usual YouTube caption size: 60–80px on 1080p, wide or Short', async () => {
+  const { CAPTION_LOOKS, CAPTION_STYLES } = await import('../lib/video-options.js')
+  for (const id of CAPTION_STYLES) {
+    const px = CAPTION_LOOKS[id].size * 1080 / 720 // karaokeAss: size × short side / 720
+    assert.ok(px >= 60 && px <= 80, `${id} renders at ${px}px`)
+  }
+})
+
+test('the Video step has no script angle choice: the genre sets it', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(src, /Script angle<\/span>/)
+  assert.match(src, /draft\.angle = g\.angle/)
+})
+
+test('the Music step: music by niche, pick several, the channel type\'s own music picked to start with', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  const step = src.slice(src.indexOf("    if (tab === 'music') {"), src.indexOf("    if (tab === 'youtube') {"))
+  assert.match(step, /if \(!Array\.isArray\(sdraft\.music\)\) sdraft\.music = defaultMusicFor\(d\.genre\)/)
+  assert.match(step, /role="tablist" aria-label="Music by niche">\$\{MUSIC_NICHES\.map/)
+  assert.match(step, /role="checkbox" aria-checked="\$\{on\}" data-bs-mpick=/)
+  assert.match(step, /data-bs-vplay="\$\{esc\(musicUrl\(t\)\)\}"/)
+  assert.match(step, /Each video gets one of them at random/)
+})
+
+test('the top bar shows the series or channel name as a title; the name is typed once, on the Channel step', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(src, /data-bs-name/, 'no second name box in the top bar')
+  assert.match(src, /<span class="bs-name" data-bs-title title="\$\{esc\(d\.name \|\| ''\)\}">\$\{esc\(d\.name \|\| \(SERIES \? 'New series' : 'New channel'\)\)\}<\/span>/)
+  assert.match(src, /if \(draft\) \{ draft\.name = ''; render\(\) \}/, 'a new series starts unnamed')
+})
+
+test('Make now starts an episode straight away, outside the schedule, and the daily ones carry on as planned', async () => {
+  store.clear()
+  await series.saveSeries(WHO, 'ch1', { on: true, time: '15:00', tz: 'America/New_York', topics: ['The fall of Rome', 'Gladiators'] }, at('14:00'))
+  const due = get(series._test.DUE_KEY)['user-1|ch1']
+  const { d, calls } = deps()
+  // 9 AM in New York, hours before today's episode is due.
+  const out = await series.makeEpisodeNow(OWNER, 'ch1', d, { topic: 'How Romans built roads', post: 'public' }, at('14:00'))
+  assert.equal(out.started, 'run1')
+  assert.equal(out.topic, 'How Romans built roads', 'its own topic, not the list’s')
+  assert.deepEqual(calls.started[0].series, { channel: 'ch1', day: '2026-12-09', sub: 'user-1', email: 'a@b.co', now: true, post: 'public' })
+  assert.equal(calls.started[0].token, calls.pass, 'made on the series pass, exactly as the daily job makes them')
+  const s = (await series.loadAllSeries(OWNER)).ch1
+  assert.deepEqual(s.topics, ['The fall of Rome', 'Gladiators'], 'the list is kept for the daily episodes')
+  assert.equal(s.lastDay, '', 'today’s daily episode is still to come')
+  assert.equal(s.made, 1)
+  assert.equal(s.history[0].now, true)
+  assert.equal(get(series._test.DUE_KEY)['user-1|ch1'], due, 'the daily job’s time is unchanged')
+  // Without a topic it takes the first on the list, and posts private unless asked otherwise.
+  const two = await series.makeEpisodeNow(OWNER, 'ch1', d, {}, at('14:10'))
+  assert.equal(two.topic, 'The fall of Rome')
+  assert.equal(calls.started[1].series.post, 'private')
+  // Today's daily episode is still made at its time.
+  await series.sweepSeries(d, at('17:00'))
+  assert.equal(calls.started.length, 3)
+  assert.equal(calls.started[2].settings.topic, 'Gladiators')
+})
+
+test('Make now that can’t start says why, and never counts as a missed day', async () => {
+  store.clear()
+  await series.saveSeries(WHO, 'ch1', { on: true, topics: ['The fall of Rome'] }, at('14:00'))
+  const poor = deps({ accountView: async () => ({ plan_active: true, credits_left: 120 }) })
+  const out = await series.makeEpisodeNow(OWNER, 'ch1', poor.d, {}, at('14:00'))
+  assert.equal(out.failed, true)
+  assert.match(out.note, /Not enough credits for this episode.*300.*120/)
+  const noYt = deps({ uploadsReady: async () => 'off' })
+  assert.equal((await series.makeEpisodeNow(OWNER, 'ch1', noYt.d, {}, at('14:00'))).note, 'Automatic YouTube uploads are off for this channel.')
+  // …unless it isn't going to YouTube at all.
+  assert.ok((await series.makeEpisodeNow(OWNER, 'ch1', noYt.d, { post: 'none' }, at('14:00'))).started)
+  const busy = deps({ startRun: async () => ({ status: 409, body: {} }) })
+  assert.match((await series.makeEpisodeNow(OWNER, 'ch1', busy.d, {}, at('14:00'))).note, /still making another video/)
+  const s = (await series.loadAllSeries(OWNER)).ch1
+  assert.equal(s.skipped, 0)
+  assert.equal(s.error, '')
+  assert.equal(s.on, true)
+  assert.equal(s.history.filter((h) => h.status === 'skipped').length, 0)
+  assert.equal((await series.makeEpisodeNow(OWNER, 'nope', poor.d, {}, at('14:00'))).note, 'This channel has no series yet.')
+})
+
+test('a Make now episode goes up as asked, not into the daily schedule’s next slot', async () => {
+  store.clear()
+  const yt = await import('../lib/youtube-auto.js')
+  await yt.saveAutoSettings(OWNER, 'ch1', { on: true, account: 'UC1', mode: 'schedule', time: '15:00', tz: 'America/New_York' })
+  const run = (id, post) => ({ id, owner: OWNER, status: 'done', videoUrl: 'https://x/v.mp4', settings: { channel: 'ch1' }, series: { channel: 'ch1', sub: 'user-1', ...(post ? { now: true, post } : {}) } })
+  assert.equal((await yt.enqueueAutoUpload(run('daily'))).mode, 'schedule')
+  const priv = await yt.enqueueAutoUpload(run('p1', 'private'))
+  assert.equal(priv.mode, 'review')
+  assert.equal(priv.reviewPrivacy, 'private')
+  assert.equal((await yt.enqueueAutoUpload(run('p2', 'public'))).mode, 'now')
+  assert.equal(await yt.enqueueAutoUpload(run('p3', 'none')), null)
+})
+
+test('the Series page ends with a Make now step that creates the series and starts episode 1', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.match(src, /\{ id: 'make', agent: 'manager', name: 'Make now'/)
+  assert.match(src, /data-bs-smakenow/)
+  assert.match(src, /seriesSave\(p\.id, \{[^\n]*\}, p, make\)/)
+  assert.match(src, /data-bs-smake="\$\{esc\(p\.id\)\}"/, 'a running series can make one now from its card')
+  const api = readFileSync(new URL('../lib/series-api.js', import.meta.url), 'utf8')
+  assert.match(api, /makeEpisodeNow\(owner, channel, seriesDeps\(deps\), opts\)/)
+  const route = readFileSync(new URL('../api/youtube/[...path].js', import.meta.url), 'utf8')
+  assert.match(route, /handleSeries\(req, res, user, \{ origin: requestOrigin\(req\), ideas: ideasFor \}\)/)
 })

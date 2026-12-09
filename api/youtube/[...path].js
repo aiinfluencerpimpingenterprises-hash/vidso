@@ -928,7 +928,7 @@ export default async function handler(req, res) {
   // Where a video's upload stands is shown even after a plan ends.
   if (sub === 'auto-status' && req.method === 'GET') return handleAutoStatus(req, res, user)
   // Daily series (lib/series-api.js): seen and turned off after a plan ends; turning one on checks the plan itself.
-  if (sub === 'series' && (req.method === 'GET' || req.method === 'POST')) return handleSeries(req, res, user)
+  if (sub === 'series' && (req.method === 'GET' || req.method === 'POST')) return handleSeries(req, res, user, { origin: requestOrigin(req), ideas: ideasFor })
 
   const plan = evaluatePlan(user)
   if (!plan.ok && sub !== 'status') {
