@@ -99,3 +99,16 @@ test('aiinfluencerpimpingenterprises gets unlimited (Studio); look-alike domains
   assert.equal(compedTierForEmail('aiinfluencerpimpingenterprises@gamil.com'), null)
   assert.equal(compedTierForEmail('xenonforyou@gmai.com'), null)
 })
+
+test('aipimp@gmail.com is on free Agency with Agency credits', async () => {
+  const { compedTierForEmail } = await import('../lib/comped.js')
+  const { resolveAccess } = await import('../lib/enforce.js')
+  const { creditsLimitForUser } = await import('../lib/studio-credits.js')
+  assert.equal(compedTierForEmail('aipimp@gmail.com'), 'agency')
+  assert.equal(compedTierForEmail('AI.Pimp+x@gmail.com'), 'agency')
+  const user = { id: 'u1', email: 'aipimp@gmail.com' }
+  const access = resolveAccess(user)
+  assert.equal(access.tier, 'agency')
+  assert.equal(access.active, true)
+  assert.equal(creditsLimitForUser(user), 7750)
+})
