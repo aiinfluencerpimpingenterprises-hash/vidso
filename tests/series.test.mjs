@@ -730,6 +730,9 @@ test('Series works the same on every account: load errors said, YouTube looked u
   assert.match(src, /JSON\.stringify\(\{ who: whoKey\(\), draft, sdraft \}\)/)
   assert.match(src, /if \(!saved\.who \|\| saved\.who !== whoKey\(\)\) return false/)
   assert.match(src, /function forgetOtherAccount\(\)/)
+  // While loading, the layout the account had last time: no series (or never loaded here) shows the hero, not empty cards.
+  assert.match(src, /const empty = srData \? !rows\.length : lastSeriesCount\(\) <= 0/)
+  assert.match(src, /localStorage\.setItem\(srCountKey\(\), String\(Object\.keys\(srData\?\.series \|\| \{\}\)\.length\)\)/)
   const page = readFileSync(new URL('../dashboard/index.html', import.meta.url), 'utf8')
   assert.match(page, /window\.brandStudio = initBrandStudio\(\{ root: document\.getElementById\('brand-root'\), getUser: \(\) => currentUser \}\)/)
   // The episode price on screen is the plan's, as the server charges it (lib/tubeops-mcp.js estimateFor).
