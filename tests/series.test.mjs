@@ -612,3 +612,13 @@ test('Make now opens the channel with the episode being made, and the Daily seri
   assert.match(page, /window\.fvFollowRun = async \(runId, channel\) => \{/)
   assert.match(page, /if \(!runId \|\| !getToken\(\) \|\| fvServerRunActive\(\) \|\| fvState\.starting\) return false/, 'never takes over a video this tab is making')
 })
+
+test('deleting a channel asks in TubeOps’ own pop-up, never the browser’s confirm box; Edit channel’s buttons are real buttons', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(src, /window\.confirm\(/)
+  assert.match(src, /await confirmDialog\(\{ title: `Delete \$\{p\.name\}\?`/)
+  assert.match(src, /<button type="button" class="bs-btn" data-bs-edit="\$\{esc\(p\.id\)\}">Style, narrator and captions<\/button><button type="button" class="bs-btn is-danger" data-bs-qdel>Delete channel<\/button>/)
+  const dlg = readFileSync(new URL('../lib/confirm-dialog.js', import.meta.url), 'utf8')
+  assert.match(dlg, /role="alertdialog" aria-modal="true"/)
+  assert.match(dlg, /if \(e\.key === 'Escape'\)/)
+})
