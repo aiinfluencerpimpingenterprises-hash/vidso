@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 // A pretend shared store (the Upstash form of lib/kv.js), so series, runs and their due times really save and load.
 process.env.UPSTASH_REDIS_REST_URL = 'https://kv.test'
@@ -363,7 +363,7 @@ test('Create series is the channel steps, then music, YouTube and schedule', () 
 test('Create new series always opens the steps; only saving says why it can\'t, before and when Create is pressed', () => {
   const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
   assert.match(src, /<button type="button" class="bs-ep is-new" data-bs-snew><span/, 'never a dead button')
-  const start = src.slice(src.indexOf('function newSeries()'), src.indexOf('function restoreSeriesDraft()'))
+  const start = src.slice(src.indexOf('function newSeries('), src.indexOf('function restoreSeriesDraft()'))
   assert.doesNotMatch(start, /available/, 'starting the steps is never blocked')
   assert.match(src, /if \(!srData\?\.available\) \{ toast\(seriesOffNote\(\)/)
   assert.match(src, /This local copy can’t save series/)
@@ -594,7 +594,7 @@ test('the Series page ends with a Make now step that creates the series and star
 
 test('at the plan’s channel limit, Create series explains it on the page instead of popping up the paywall', () => {
   const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
-  const fn = src.slice(src.indexOf('function newSeries()'), src.indexOf('function restoreSeriesDraft()'))
+  const fn = src.slice(src.indexOf('function newSeries('), src.indexOf('function restoreSeriesDraft()'))
   assert.doesNotMatch(fn, /openPaywall/, 'a paid account out of channel room never gets the paywall by itself')
   assert.match(fn, /srCap = \{ message:/)
   assert.match(src, /<b>All your channels are in use<\/b>/)
@@ -744,4 +744,17 @@ test('Series works the same on every account: load errors said, YouTube looked u
     assert.equal(videoCost({ seconds: 600, mode: ch.mode, style: ch.style, tier }), estimateFor(ch, 'long_600', tier).credits, tier)
   }
   assert.ok(videoCost({ seconds: 600, tier: 'plus' }) < videoCost({ seconds: 600 }), 'pictures cost less on Plus')
+})
+
+test('the Series hero: headline and buttons on the left, the banner on the right, no prompt box or style cards', () => {
+  const src = readFileSync(new URL('../lib/brand-studio.js', import.meta.url), 'utf8')
+  const hero = src.slice(src.indexOf('const heroHtml = `'), src.indexOf('</section>`', src.indexOf('const heroHtml = `')))
+  assert.doesNotMatch(hero, /<form|<textarea|data-bs-hpick/, 'no prompt box or style cards')
+  assert.match(hero, /data-bs-snew>\$\{ICO\.plus\}Create series<\/button>\$\{existing\}/)
+  assert.match(hero, /<div class="bs-srb">[\s\S]*<p class="bs-srb-eyebrow">New · Daily series<\/p>/, 'a wide banner: words and buttons on the left')
+  assert.match(src, /function srBannerCanvas\(\)[\s\S]*series-ep-/, 'the canvas shows our History Cartoon frames')
+  for (const n of [1, 2, 3]) assert.ok(existsSync(new URL(`../assets/series-ep-${n}.jpg`, import.meta.url)), `episode frame ${n} ships`)
+  assert.match(hero, /<span class="bs-sr-bots" aria-hidden="true">\$\{bots\.map\(\(b\) => botSvg\(b\)\)/, 'each step shows the agent bots that do it')
+  const css = readFileSync(new URL('../lib/series-theme.js', import.meta.url), 'utf8')
+  assert.match(css, /\.bs-sr-hero h1\{[^}]*font-family:'Lora'/, 'the headline uses the landing page’s heading font')
 })
